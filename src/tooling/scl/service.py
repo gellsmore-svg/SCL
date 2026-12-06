@@ -49,8 +49,8 @@ OPERATIONS = {
     "update_question": "Revise one open question already in the register.",
     "list_questions": "Read the single open-question register.",
     "validate_model": "Validate a product model and its question register, without framework release checks.",
-    "validate_scopes": "Report domain, linkage and whole-model validity separately.",
-    "analyse_impact": "List explicit dependants of an internal, contract or revision change.",
+    "validate_scopes": "Report domain, linkage, global and whole-model validity separately.",
+    "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
     "get_classification": "Read consumer label groups and assignments.",
     "validate_classification": "Validate label configuration and assignments without changing the model.",
@@ -466,6 +466,7 @@ class ModelService:
         return {
             "domains": {key: self._pack_findings(value) for key, value in sorted(report["domains"].items())},
             "linkages": {key: self._pack_findings(value) for key, value in sorted(report["linkages"].items())},
+            "global": self._pack_findings(report.get("global", [])),
             "model": self._pack_findings(report["model"]),
         }
 
@@ -502,10 +503,16 @@ class ModelService:
         from scl.foundations import classification_findings
         relative, digest, document = self._read_classification()
         if document is None:
-            return {"path": relative, "revision": digest, "validation_status": "valid", "findings": []}
+            return {"path": relative, "revision": digest, "model_revision": self.revision, "validation_status": "valid", "findings": []}
         findings = classification_findings(document, self.storage.load())
         packed = self._pack_findings(findings)
-        return {"path": relative, "revision": digest, "validation_status": packed["status"], "findings": packed["findings"]}
+        return {
+            "path": relative,
+            "revision": digest,
+            "model_revision": self.revision,
+            "validation_status": packed["status"],
+            "findings": packed["findings"],
+        }
 
     def _put_classification(self, document: dict, expected_classification_revision: str):
         from scl.foundations import classification_digest, classification_findings
@@ -521,7 +528,7 @@ class ModelService:
             raise error
         payload = (json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
         self.storage.transaction({relative: payload})
-        return {"path": relative, "revision": classification_digest(payload), "validation_status": "valid"}
+        return {"path": relative, "revision": classification_digest(payload), "model_revision": self.revision, "validation_status": "valid"}
 
 
 

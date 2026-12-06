@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from copy import deepcopy
 from pathlib import Path
 
 from scl.contracts import ServiceError
@@ -71,6 +72,38 @@ def names_conflict(nodes: dict, node: dict, version: str) -> bool:
     return any(authority_context_id(other) == context for other in same)
 
 
+# Consumer edges name a foundation. They do not rewrite it.
+_ORDINARY_REFERENCE = {"depends_on", "references", "owned_by", "belongs_to"}
+
+
+def _resulting_node(node: dict, change: dict) -> dict:
+    """Apply the same metadata merge as a committed update, without writing."""
+    patch = change.get("patch")
+    if not isinstance(patch, dict):
+        return node
+    updated = deepcopy(node)
+    metadata_patch = patch.get("metadata") if isinstance(patch.get("metadata"), dict) else None
+    for key, value in patch.items():
+        if key != "metadata":
+            updated[key] = value
+    if metadata_patch is not None:
+        metadata = dict(updated.get("metadata") or {})
+        metadata.update(metadata_patch)
+        updated["metadata"] = metadata
+    return updated
+
+
+def _relationship_rewrites_foundation(relationship: dict, nodes: dict) -> bool:
+    """An incoming edge rewrites foundation meaning unless it is only a reference."""
+    if not isinstance(relationship, dict):
+        return False
+    kind = relationship.get("type")
+    if not isinstance(kind, str) or kind in _ORDINARY_REFERENCE:
+        return False
+    target = nodes.get(relationship.get("to"))
+    return isinstance(target, dict) and foundation_governed(target, nodes)
+
+
 def foundation_violation(candidate: Loaded, change: dict, nodes: dict, links: dict) -> tuple[str, str] | None:
     """Return (record id, message) when a change rewrites foundation meaning without the flag."""
     if active_version(candidate) != "2.1.0":
@@ -90,7 +123,14 @@ def foundation_violation(candidate: Loaded, change: dict, nodes: dict, links: di
         return None
     if op in {"update_record", "retire_record"}:
         node = nodes.get(change.get("id"))
-        if node and foundation_governed(node, nodes):
+        if not isinstance(node, dict):
+            return None
+        resulting = _resulting_node(node, change)
+        was = foundation_governed(node, nodes)
+        becomes = foundation_governed(resulting, nodes)
+        if was != becomes:
+            return (str(change.get("id")), "Moving a record into or out of foundation authority requires foundation_change. The flag does not approve the proposal.")
+        if was:
             return (str(change.get("id")), "Changing a foundation record requires foundation_change. The flag does not approve the proposal.")
         return None
     if op == "add_relationship":
@@ -98,12 +138,18 @@ def foundation_violation(candidate: Loaded, change: dict, nodes: dict, links: di
         source = nodes.get(relationship.get("from"))
         if source and foundation_governed(source, nodes):
             return (str(relationship.get("from")), "A relationship from a foundation record requires foundation_change. The flag does not approve the proposal.")
+        if _relationship_rewrites_foundation(relationship, nodes):
+            return (str(relationship.get("to")), "A relationship that changes foundation meaning requires foundation_change. The flag does not approve the proposal.")
         return None
     if op == "remove_relationship":
         relationship = links.get(change.get("id"))
-        source = nodes.get(relationship.get("from")) if isinstance(relationship, dict) else None
+        if not isinstance(relationship, dict):
+            return None
+        source = nodes.get(relationship.get("from"))
         if source and foundation_governed(source, nodes):
             return (str(relationship.get("from")), "Removing a foundation relationship requires foundation_change. The flag does not approve the proposal.")
+        if _relationship_rewrites_foundation(relationship, nodes):
+            return (str(relationship.get("to")), "Removing a relationship that changes foundation meaning requires foundation_change. The flag does not approve the proposal.")
     return None
 
 
@@ -349,22 +395,6 @@ def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
     return findings
 
 
-def explicit_dependants(loaded: Loaded, record_id: str) -> list[str]:
-    seen: set[str] = set()
-    pending = [record_id]
-    while pending:
-        current = pending.pop()
-        for relationship in loaded.relationships:
-            if not isinstance(relationship, dict):
-                continue
-            if relationship.get("type") == "depends_on" and relationship.get("to") == current:
-                source = relationship.get("from")
-                if isinstance(source, str) and source not in seen:
-                    seen.add(source)
-                    pending.append(source)
-    return sorted(seen)
-
-
 def _foundation_ids(loaded: Loaded, record_id: str) -> set[str]:
     node = loaded.by_id.get(record_id)
     if node is None:
@@ -394,26 +424,147 @@ def pinned_realisations(loaded: Loaded, record_id: str, compatibility: str | Non
     return sorted(set(found))
 
 
+def _dependant_closure(record_id: str, incoming: dict[str, list[str]]) -> tuple[list[str], bool]:
+    """Records that depend on record_id, including through other dependants. Cycles stop."""
+    affected: list[str] = []
+    seen: set[str] = set()
+    stack = {record_id}
+    frames = [(record_id, iter(incoming.get(record_id, [])))]
+    cyclic = False
+    while frames:
+        _current, children = frames[-1]
+        try:
+            source = next(children)
+        except StopIteration:
+            finished, _children = frames.pop()
+            stack.discard(finished)
+            continue
+        if source in stack:
+            cyclic = True
+            continue
+        if source in seen:
+            continue
+        seen.add(source)
+        affected.append(source)
+        stack.add(source)
+        frames.append((source, iter(incoming.get(source, []))))
+    return sorted(seen), cyclic
+
+
+def _global_impact_error(loaded: Loaded) -> str | None:
+    identities = [node.get("id") for node in loaded.nodes if isinstance(node, dict) and isinstance(node.get("id"), str) and node.get("id")]
+    if len(identities) != len(set(identities)):
+        return "The model has a duplicate record id. Domain impact is unknown."
+    if any(not isinstance(node, dict) for node in loaded.nodes):
+        return "The model has a record that is not an object. Domain impact is unknown."
+    if any(not isinstance(relationship, dict) for relationship in loaded.relationships):
+        return "The model has a relationship that is not an object. Domain impact is unknown."
+    return None
+
+
+def _domains_of(idents: set[str] | list[str], owners: dict[str, list[str]], domain_ids: set[str]) -> set[str]:
+    found: set[str] = set()
+    for ident in idents:
+        if ident in domain_ids:
+            found.add(ident)
+        for domain in owners.get(ident, []):
+            if domain in domain_ids:
+                found.add(domain)
+    return found
+
+
 def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
+    """Impact from the changed record and explicit dependencies.
+
+    `internal` does not erase dependants. A domain that owns an affected record
+    is not reported as unaffected. Compatible pins are unknown: this report does
+    not decide compatibility. `pins_rewritten` stays false.
+    """
     if record_id not in loaded.by_id:
         raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
     if change_kind not in {"internal", "contract", "revision"}:
         raise ServiceError("impact.kind", "change_kind must be internal, contract or revision.", record_id)
     owners = _owners(loaded)
-    owner = owners.get(record_id, [None])[0]
-    domains = sorted(node["id"] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Domain")
-    if change_kind == "internal":
-        affected: list[str] = []
-    elif change_kind == "contract":
-        affected = explicit_dependants(loaded, record_id)
+    domain_ids = {node["id"] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Domain" and isinstance(node.get("id"), str)}
+    domains = sorted(domain_ids)
+    incoming: dict[str, list[str]] = {}
+    invalid_edges: list[tuple[str, str, str]] = []
+    uncertainty: list[str] = []
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict) or relationship.get("type") != "depends_on":
+            continue
+        source = relationship.get("from")
+        target = relationship.get("to")
+        rel_id = relationship.get("id") if isinstance(relationship.get("id"), str) else ""
+        source_ok = isinstance(source, str) and source in loaded.by_id
+        target_ok = isinstance(target, str) and target in loaded.by_id
+        if source_ok and target_ok:
+            incoming.setdefault(target, []).append(source)
+            continue
+        invalid_edges.append((source if isinstance(source, str) else "", target if isinstance(target, str) else "", rel_id))
+    affected, cyclic = _dependant_closure(record_id, incoming)
+    affected_set = set(affected)
+    if cyclic:
+        uncertainty.append("A depends_on cycle includes this record. Affected ids are the records reached before the cycle repeated.")
+    invalid: list[str] = []
+    invalid_records: set[str] = set()
+    for source, target, rel_id in invalid_edges:
+        ends = [item for item in (source, target) if item]
+        if record_id not in ends and not any(item in affected_set for item in ends):
+            continue
+        if rel_id:
+            invalid.append(rel_id)
+        for item in ends:
+            if item not in loaded.by_id:
+                invalid.append(item)
+            elif item != record_id and item not in affected_set:
+                invalid.append(item)
+                invalid_records.add(item)
+        uncertainty.append("A depends_on edge does not connect two records. Unresolved ids are invalid, not unaffected.")
+    unknown: set[str] = set()
+    if change_kind == "revision":
+        affected_set.update(pinned_realisations(loaded, record_id, "exact"))
+        compatible = pinned_realisations(loaded, record_id, "compatible")
+        unknown.update(compatible)
+        if compatible:
+            uncertainty.append(
+                "Compatible pins are unknown until compatibility evidence exists: " + ", ".join(compatible)
+            )
+        for relationship in loaded.relationships:
+            if not isinstance(relationship, dict) or relationship.get("type") != "references":
+                continue
+            if relationship.get("to") not in _foundation_ids(loaded, record_id):
+                continue
+            pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
+            if pin.get("compatibility") in PIN_COMPATIBILITY:
+                continue
+            source = relationship.get("from")
+            rel_id = relationship.get("id") if isinstance(relationship.get("id"), str) else ""
+            invalid.append(rel_id or (source if isinstance(source, str) else "references"))
+            uncertainty.append("A references pin has no exact or compatible marker. It is invalid, not unaffected.")
+    unknown -= affected_set
+    affected_domains = _domains_of({record_id}, owners, domain_ids) | _domains_of(affected_set, owners, domain_ids)
+    invalid_domains = _domains_of(invalid_records, owners, domain_ids)
+    unknown_domains = _domains_of(unknown, owners, domain_ids)
+    global_error = _global_impact_error(loaded)
+    if global_error:
+        uncertainty.append(global_error)
+        unknown_domains = domain_ids - affected_domains - invalid_domains
+        unaffected: list[str] = []
     else:
-        affected = pinned_realisations(loaded, record_id, "exact")
+        blocked = affected_domains | invalid_domains | unknown_domains
+        unaffected = [domain for domain in domains if domain not in blocked]
     return {
         "record_id": record_id,
         "change_kind": change_kind,
-        "affected": affected,
-        "unaffected_domains": [domain for domain in domains if domain != owner],
+        "affected": sorted(affected_set),
+        "invalid": sorted(set(invalid)),
+        "unknown": sorted(unknown),
+        "affected_domains": sorted(affected_domains),
+        "unaffected_domains": unaffected,
+        "unknown_domains": sorted(unknown_domains),
         "pins_rewritten": False,
+        "uncertainty": sorted(set(uncertainty)),
     }
 
 
@@ -427,16 +578,55 @@ def scope_report(loaded: Loaded) -> dict:
     owners = _owners(loaded)
     domains = {node["id"]: [] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Domain"}
     linkages = {node["id"]: [] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Linkage"}
+    relationships: dict[str, dict] = {}
+    for relationship in loaded.relationships:
+        if isinstance(relationship, dict) and isinstance(relationship.get("id"), str):
+            relationships.setdefault(relationship["id"], relationship)
+    global_findings: list[Finding] = []
+    placed_marker: set[tuple] = set()
+
+    def place(bucket: dict, key: str, finding: Finding) -> None:
+        marker = (id(bucket), key, finding.rule, finding.record_id, finding.message)
+        if marker in placed_marker:
+            return
+        placed_marker.add(marker)
+        bucket[key].append(finding)
+
     for finding in structural:
+        if not finding.record_id:
+            global_findings.append(finding)
+            continue
         node = by_id.get(finding.record_id)
         if finding.rule.startswith("linkage.") or (node and node.get("type") == "Linkage"):
             if finding.record_id in linkages:
-                linkages[finding.record_id].append(finding)
+                place(linkages, finding.record_id, finding)
+            else:
+                global_findings.append(finding)
             continue
+        placed = False
         for domain in owners.get(finding.record_id, []):
             if domain in domains:
-                domains[domain].append(finding)
-    return {"domains": domains, "linkages": linkages, "model": model}
+                place(domains, domain, finding)
+                placed = True
+        if placed:
+            continue
+        relationship = relationships.get(finding.record_id)
+        if relationship is None:
+            continue
+        for end in ("from", "to"):
+            ident = relationship.get(end)
+            if not isinstance(ident, str):
+                continue
+            if ident in linkages:
+                place(linkages, ident, finding)
+                placed = True
+            for domain in owners.get(ident, []):
+                if domain in domains:
+                    place(domains, domain, finding)
+                    placed = True
+        if not placed:
+            global_findings.append(finding)
+    return {"domains": domains, "linkages": linkages, "model": model, "global": global_findings}
 
 
 def migration_plan(loaded: Loaded, target: str) -> dict:
@@ -472,23 +662,91 @@ def migration_plan(loaded: Loaded, target: str) -> dict:
     }
 
 
+def _normalise_relative(root: Path, raw: str) -> str | None:
+    resolved = contained_path(root, raw)
+    if resolved is None:
+        return None
+    try:
+        return resolved.relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
+def _path_uses_alias(root: Path, relative: str) -> bool:
+    """True when a path uses `..` or a symlink. Those can name a protected file."""
+    current = root.resolve()
+    for part in Path(relative).parts:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            return True
+        current = current / part
+        if current.is_symlink():
+            return True
+        if not current.exists():
+            return False
+    return False
+
+
+def _consumer_classification_path(relative: str) -> bool:
+    if relative == "classification.json":
+        return True
+    parts = relative.split("/")
+    if len(parts) < 2 or parts[0] != "classification":
+        return False
+    if any(part in ("", ".", "..") or part.startswith(".") for part in parts):
+        return False
+    name = parts[-1]
+    return name.endswith(".json") and name != ".json"
+
+
+def _protected_classification_target(relative: str, config: dict, model_location: str) -> str | None:
+    model = model_location.strip("/")
+    generated = {"TRACEABILITY.md", "docs/IOMR-developer-narrative.md"}
+    for role in ("developer", "tester", "power-user"):
+        generated.add(f"docs/REQUIREMENTS-{role}.md")
+        generated.add(f"docs/REQUIREMENTS-{role}-appendix.md")
+    if relative in {"imk.json", "meta/open-questions.md", "meta/required-skills.md", "validate-framework.py", "imk"} or relative in generated:
+        return "configuration or generated output"
+    if relative.startswith("docs/REQUIREMENTS-") or relative.startswith("docs/IOMR-"):
+        return "generated documents"
+    if model and (relative == model or relative.startswith(model + "/")):
+        return "canonical model"
+    if relative in {".git", ".scl", "src"} or relative.startswith((".git/", ".scl/", "src/", "releases/", "release-candidates/")):
+        return "git metadata, service state or trusted code"
+    for source in config.get("sources") or []:
+        if isinstance(source, dict) and source.get("path") == relative:
+            return "declared evidence"
+    return None
+
+
 def classification_relative(root: Path, config: dict, model_location: str) -> str:
+    """Consumer classification lives at classification.json or under classification/.
+
+    The allow-list is the constraint. Normalised aliases, symlinks and protected
+    targets are rejected as well, so a path cannot stand in for evidence, the
+    model, generated documents, configuration, service state, git metadata or
+    trusted code.
+    """
     raw = config.get("classification", "classification.json")
     if not isinstance(raw, str) or not raw.strip() or "\x00" in raw or "\\" in raw or raw.startswith("/"):
         raise ServiceError("storage.path", "Classification path must be a repository-relative file.")
-    if contained_path(root, raw) is None:
+    if _path_uses_alias(root, raw):
+        raise ServiceError("storage.path", "Classification path must not use a symlink or a '..' alias.", raw)
+    relative = _normalise_relative(root, raw)
+    if relative is None:
         raise ServiceError("storage.path", "Classification path must stay inside the project.", raw)
-    relative = Path(raw).as_posix()
-    model = model_location.strip("/")
-    if (
-        relative in {"imk.json", "TRACEABILITY.md", "meta/open-questions.md"}
-        or relative == ".scl"
-        or relative.startswith(".scl/")
-        or relative == model
-        or relative.startswith(model + "/")
-        or relative.startswith("docs/REQUIREMENTS-")
-    ):
-        raise ServiceError("storage.path", "Classification stays outside the semantic model and service state.", relative)
+    if _path_uses_alias(root, relative):
+        raise ServiceError("storage.path", "Classification path must not use a symlink or a '..' alias.", relative)
+    if not _consumer_classification_path(relative):
+        raise ServiceError(
+            "storage.path",
+            "Classification must be classification.json or a JSON file under classification/.",
+            relative,
+        )
+    protected = _protected_classification_target(relative, config, model_location)
+    if protected:
+        raise ServiceError("storage.path", f"Classification must not replace {protected}.", relative)
     return relative
 
 
@@ -521,7 +779,24 @@ def _scope_applies(group: dict, record: dict, owners: dict[str, list[str]]) -> t
     return True, None
 
 
+def _scope_blocked(group: dict) -> bool:
+    for key in SCOPE_KEYS:
+        if key not in group:
+            continue
+        values = group.get(key)
+        if values is None or not isinstance(values, list) or any(not isinstance(item, str) or not item.strip() for item in values):
+            return True
+    return False
+
+
 def classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
+    try:
+        return _classification_findings(document, loaded)
+    except (TypeError, ValueError, RecursionError):
+        return [Finding("classification.shape", "Classification contains a value that cannot be validated.")]
+
+
+def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
     if not isinstance(document, dict) or set(document) - DOCUMENT_KEYS:
         return [Finding("classification.shape", "Classification needs groups and assignments, and no other keys.")]
     groups = document.get("groups")
@@ -531,8 +806,8 @@ def classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
     findings: list[Finding] = []
     seen_groups: dict[str, dict] = {}
     allowed_types = {"Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Foundation", "Realisation", "Domain", "Linkage"}
-    known_domains = {node["id"] for node in loaded.nodes if node.get("type") == "Domain"}
-    known_realisations = {node["id"] for node in loaded.nodes if node.get("type") == "Realisation"}
+    known_domains = {node["id"] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Domain"}
+    known_realisations = {node["id"] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Realisation"}
     for index, group in enumerate(groups):
         if not isinstance(group, dict) or set(group) - GROUP_KEYS or not {"id", "namespace", "name", "labels", "min", "max"} <= set(group):
             findings.append(Finding("classification.shape", f"Group {index} has missing or unknown keys.", str(index)))
@@ -559,6 +834,8 @@ def classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
             findings.append(Finding("classification.vocabulary", "labels must be unique non-empty strings.", group_id))
         if not _integer(group.get("min")) or not _integer(group.get("max")) or group["min"] < 0 or group["max"] < group["min"] or group["max"] > 32:
             findings.append(Finding("classification.cardinality", "min and max must be integers with 0 <= min <= max <= 32.", group_id))
+        elif isinstance(labels, list) and all(isinstance(item, str) for item in labels) and group["min"] > len({item for item in labels if item.strip()}):
+            findings.append(Finding("classification.cardinality", "min exceeds the number of distinct labels.", group_id))
         for key, known in (("entity_types", allowed_types), ("domains", known_domains), ("realisations", known_realisations)):
             if key not in group:
                 continue
@@ -595,7 +872,11 @@ def classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
         if not isinstance(labels, list) or not all(isinstance(item, str) for item in labels) or len(set(labels)) != len(labels):
             findings.append(Finding("classification.vocabulary", "Assignment labels must be unique strings.", record_id))
             continue
-        unknown = sorted(set(labels) - set(group.get("labels") or []))
+        vocabulary = group.get("labels")
+        if isinstance(vocabulary, list) and all(isinstance(item, str) for item in vocabulary):
+            unknown = sorted(set(labels) - set(vocabulary))
+        else:
+            unknown = []
         if unknown:
             findings.append(Finding("classification.vocabulary", "Unknown labels: " + ", ".join(unknown), record_id))
         if _integer(group.get("min")) and _integer(group.get("max")) and not group["min"] <= len(labels) <= group["max"]:
@@ -605,4 +886,19 @@ def classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
             findings.append(Finding("classification.scope", problem, group_id))
         elif not applies:
             findings.append(Finding("classification.scope", "Assignment is outside the group scope. An explicit empty scope matches nothing.", record_id))
+    for group_id, group in seen_groups.items():
+        if not _integer(group.get("min")) or group["min"] <= 0 or _scope_blocked(group):
+            continue
+        for node in loaded.nodes:
+            if not isinstance(node, dict) or not isinstance(node.get("id"), str) or not node["id"]:
+                continue
+            applies, problem = _scope_applies(group, node, owners)
+            if problem or not applies:
+                continue
+            if (group_id, node["id"]) not in seen_assignments:
+                findings.append(Finding(
+                    "classification.cardinality",
+                    f"Required assignment for {group_id} is missing.",
+                    node["id"],
+                ))
     return sorted(findings, key=lambda item: (item.rule, item.record_id, item.message))

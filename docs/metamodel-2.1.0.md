@@ -69,28 +69,43 @@ does not approve the proposal, and a commit without `approve_change` still retur
 when the host set `SCL_ALLOWED_SIGNERS` outside the checkout. A record is foundation-governed when its type is
 Foundation, its authority kind is `foundation`, or its authority context is a
 Foundation. The marker is required for add, update and retire of such a
-record, and for adding or removing a relationship whose source is
-foundation-governed. A realisation `depends_on` a foundation record does not
-require the marker.
+record, and for a patch that moves a record into or out of foundation
+authority. It is also required for adding or removing a relationship whose
+source is foundation-governed, and for an incoming relationship that changes
+foundation meaning. A realisation `depends_on` or `references` a foundation
+record does not require the marker. The flag still does not approve the proposal.
 
-`analyse_impact(record_id, change_kind)` returns affected ids and
-unaffected domains. `pins_rewritten` is false. There is no invalid list.
+`analyse_impact(record_id, change_kind)` returns `affected`, `invalid` and
+`unknown` ids, plus `affected_domains`, `unaffected_domains` and
+`unknown_domains`. `pins_rewritten` is false. A domain that owns an affected
+record is never listed as unaffected. Calling the change `internal` does not
+clear explicit dependants.
 
-- `internal`: affected is empty. Membership in a domain does not propagate.
-- `contract`: transitive incoming `depends_on` only. Affected is not invalid.
-- `revision`: realisations whose pin to that foundation is `exact`.
-  `compatible` pins are omitted. Pins are not rewritten.
+- `internal` and `contract`: transitive incoming `depends_on`. A cycle is
+  reported and does not loop. A `depends_on` edge that does not connect two
+  records is `invalid` when it touches this closure.
+- `revision`: those dependants, plus realisations whose pin is `exact`.
+  A `compatible` pin is `unknown`. This report does not decide compatibility.
+  Pins are not rewritten.
+- A duplicate record id, or a record or relationship that is not an object,
+  leaves `unaffected_domains` empty. The remaining domains are `unknown`.
 
-`validate_scopes` returns every domain scope, every linkage scope and the
-model scope. `validate_model` with `domain:<id>` or `linkage:<id>` raises
-only for that scope. Linkage findings stay out of domain scopes.
+`validate_scopes` returns every domain scope, every linkage scope, global
+findings that have no record, and the model scope. Relationship findings are
+mapped through the relationship's endpoints to the owning domain or linkage.
+`validate_model` with `domain:<id>` or `linkage:<id>` raises only for that
+scope. Linkage findings stay out of domain scopes.
 
 ## Classification
 
-Labels live in a consumer file, default `classification.json`, or the
-relative path in `imk.json` key `classification`. The file is outside the
-model snapshot. Editing it does not change `model_revision` and does not
-require model approval. A label is not an authorisation decision.
+Labels live in a consumer file, default `classification.json`, or a JSON
+file under `classification/` named by `imk.json` key `classification`.
+`..`, symlinks, and any path that resolves to evidence, canonical nodes,
+generated documents, configuration, service state, git metadata or trusted
+code are rejected. The file is outside the model snapshot. Editing it does
+not change `model_revision` and does not require model approval. A label is
+not an authorisation decision. `validate_classification` reports its result
+separately from model validity and includes the model revision it used.
 
 The document has exactly `groups` and `assignments`. A group id is
 `namespace.name`. Scope keys `entity_types`, `domains` and `realisations`
@@ -99,8 +114,12 @@ matches nothing. Null is an error and is not coerced. Present dimensions
 combine with AND. Values inside one dimension combine with OR.
 
 `min` and `max` are integers, `0 <= min <= max <= 32`. Cardinality 0 is
-`min` 0, `max` 0 and an empty label list. An invalid document is not written.
-A stale `expected_classification_revision` returns `classification.conflict`.
+`min` 0, `max` 0 and an empty label list. `min` cannot exceed the number of
+distinct labels. A group with `min` greater than 0 must assign that many
+labels on every record in scope, including a record with no assignment.
+`min` 0 permits omission. An invalid document is not written. A stale
+`expected_classification_revision` returns `classification.conflict`.
+Validation runs against the model and scope at the time of the call.
 
 ## Migration
 

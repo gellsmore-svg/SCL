@@ -67,6 +67,12 @@ class ExampleTests(unittest.TestCase):
             impact = service.execute("analyse_impact", record_id="requirement-shared-meaning", change_kind="contract")
             self.assertEqual(impact["data"]["affected"], users)
             self.assertNotIn("requirement-worship-local", impact["data"]["affected"])
+            self.assertEqual(impact["data"]["invalid"], [])
+            self.assertNotIn("domain-narrative", impact["data"]["unaffected_domains"])
+            self.assertNotIn("domain-scripture", impact["data"]["unaffected_domains"])
+            self.assertIn("domain-worship", impact["data"]["unaffected_domains"])
+            self.assertIn("domain-narrative", impact["data"]["affected_domains"])
+            self.assertIn("domain-scripture", impact["data"]["affected_domains"])
 
     def test_requirement_semantic_decomposition_keeps_the_proposition(self):
         loaded = JsonStorage(EXAMPLE).load()
@@ -130,6 +136,9 @@ class ExampleTests(unittest.TestCase):
             revision = service.execute("analyse_impact", record_id="foundation-shared", change_kind="revision")["data"]
             self.assertEqual(revision["affected"], ["realisation-delivery", "realisation-research", "realisation-verification"])
             self.assertNotIn("realisation-book", revision["affected"])
+            self.assertIn("realisation-book", revision["unknown"])
+            self.assertFalse(revision["pins_rewritten"])
+            self.assertTrue(any("compatible" in item.casefold() for item in revision["uncertainty"]))
 
 
 class ServiceBoundaryTests(unittest.TestCase):
@@ -389,6 +398,12 @@ class ServiceBoundaryTests(unittest.TestCase):
         )
         self.assertEqual(scopes.returncode, 0, scopes.stderr)
         self.assertEqual(json.loads(scopes.stdout)["data"]["model"]["status"], "valid")
+        classification = subprocess.run(
+            [sys.executable, str(ROOT / "imk"), "--root", str(self.root), "api", "validate_classification", "--json", "{}"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(classification.returncode, 0, classification.stderr)
+        self.assertEqual(json.loads(classification.stdout), self.service.execute("validate_classification"))
 
     @unittest.skipUnless(MCP_AVAILABLE, "install .[mcp] to run MCP contract tests")
     def test_mcp_keeps_nested_21_fields(self):
@@ -402,6 +417,8 @@ class ServiceBoundaryTests(unittest.TestCase):
                 self.assertEqual(impact.structured_content, self.service.execute("analyse_impact", **impact_params))
                 scopes = await client.call_tool("scl_validate_scopes", {})
                 self.assertEqual(scopes.structured_content["data"]["model"]["status"], "valid")
+                classification = await client.call_tool("scl_validate_classification", {})
+                self.assertEqual(classification.structured_content, self.service.execute("validate_classification"))
                 schema = await client.call_tool("scl_get_api_schema", {"operation": "propose_change"})
                 encoded = json.dumps(schema.structured_content)
                 self.assertIn("foundation_change", encoded)
@@ -447,6 +464,335 @@ class ServiceBoundaryTests(unittest.TestCase):
                 self.assertEqual(stored["epistemic"]["adoption"], "provisional")
 
         asyncio.run(run())
+
+
+class DefectTests(unittest.TestCase):
+    """Issues 31-33. These checks name the acceptance the earlier tests missed."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "project"
+        write_project(self.root)
+        self.service = ModelService(self.root)
+        self.revision = self.service.execute("get_model_revision")["model_revision"]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _commit(self, proposal_id):
+        approved = self.service.execute(
+            "approve_change", proposal_id=proposal_id, identity="test-reviewer",
+            expected_revision=self.revision,
+        )
+        self.assertEqual(approved["status"], "ok", approved)
+        committed = self.service.execute("commit_change", proposal_id=proposal_id, expected_revision=self.revision)
+        self.assertEqual(committed["status"], "ok", committed)
+        self.revision = committed["model_revision"]
+        return committed
+
+    def _links(self):
+        path = self.root / "knowledge/relationships/links.json"
+        return path, json.loads(path.read_text(encoding="utf-8"))
+
+    def _write_links(self, path, links):
+        path.write_bytes(json_bytes(links))
+
+    def test_missing_required_assignment_and_invalid_labels(self):
+        loaded = JsonStorage(self.root).load()
+        current = self.service.execute("get_classification")["data"]["document"]
+        self.assertEqual(classification_findings(current, loaded), [])
+        required = deepcopy(current)
+        required["groups"][0]["min"] = 1
+        required["assignments"] = [item for item in required["assignments"] if item["group"] != "editorial.audience"]
+        missing = classification_findings(required, loaded)
+        missing_ids = {item.record_id for item in missing if item.message.startswith("Required assignment for editorial.audience")}
+        self.assertIn("requirement-worship-local", missing_ids)
+        self.assertIn("requirement-book-local", missing_ids)
+        self.assertNotIn("domain-scripture", missing_ids)
+        optional = deepcopy(current)
+        optional["assignments"] = [item for item in optional["assignments"] if item["record"] != "requirement-worship-local"]
+        self.assertEqual(classification_findings(optional, loaded), [])
+        narrow = deepcopy(current)
+        narrow["groups"] = [group for group in narrow["groups"] if group["id"] == "research.priority"]
+        narrow["assignments"] = [item for item in narrow["assignments"] if item["group"] == "research.priority"]
+        self.assertEqual(classification_findings(narrow, loaded), [])
+        omitted = deepcopy(narrow)
+        omitted["assignments"] = []
+        omitted_findings = classification_findings(omitted, loaded)
+        self.assertEqual(
+            [item.record_id for item in omitted_findings if "research.priority" in item.message],
+            ["requirement-research-local"],
+        )
+        impossible = deepcopy(current)
+        impossible["groups"][0]["min"] = 3
+        impossible["groups"][0]["max"] = 3
+        self.assertTrue(any(item.message == "min exceeds the number of distinct labels." for item in classification_findings(impossible, loaded)))
+        malformed = {
+            "groups": [{
+                "id": "editorial.audience",
+                "namespace": "editorial",
+                "name": "audience",
+                "labels": [{"reader": True}, "reader"],
+                "min": 1,
+                "max": 1,
+            }],
+            "assignments": [{"group": "editorial.audience", "record": "requirement-book-local", "labels": [{"reader": True}]}],
+        }
+        self.assertTrue(classification_findings(malformed, loaded))
+        duplicate = deepcopy(current)
+        duplicate["assignments"].append(deepcopy(duplicate["assignments"][0]))
+        self.assertTrue(any(item.rule == "classification.assignment" for item in classification_findings(duplicate, loaded)))
+        selected = deepcopy(current)
+        selected["groups"][0]["max"] = 2
+        selected["assignments"][1]["labels"] = ["reader", "scholar"]
+        self.assertEqual(classification_findings(selected, loaded), [])
+        stored = self.service.execute("validate_classification")
+        self.assertEqual(stored["data"]["validation_status"], "valid", stored)
+        self.assertEqual(stored["data"]["model_revision"], self.revision)
+        self.assertEqual(stored["status"], "ok")
+        record = {
+            "id": "requirement-research-extra",
+            "type": "Requirement",
+            "name": "Extra research note",
+            "description": "A second research requirement in the scripture domain.",
+            "status": "planned",
+            "metadata": {
+                "basis": "stated",
+                "acceptance": "Given the research scope, a missing label assignment is a classification finding.",
+                "authority": {"context": "realisation-research", "kind": "realisation"},
+            },
+        }
+        proposed = self.service.execute(
+            "propose_change", title="Add an unlabelled research requirement",
+            changes=[
+                {"op": "add_record", "record": record},
+                {"op": "add_relationship", "relationship": {
+                    "type": "specifies", "from": "requirement-research-extra", "to": "model-research",
+                    "rationale": "The extra note specifies the research interaction.",
+                }},
+                {"op": "add_relationship", "relationship": {
+                    "type": "owned_by", "from": "requirement-research-extra", "to": "domain-scripture",
+                    "rationale": "The extra note belongs to the scripture domain.",
+                }},
+            ],
+            expected_revision=self.revision, origin="human-authored", author="test",
+        )
+        self.assertEqual(proposed["data"]["validation_status"], "valid", proposed)
+        preview = self.service.execute("preview_change", proposal_id=proposed["data"]["proposal_id"], reviewer="test-reviewer")
+        self.assertEqual(preview["data"]["validation_status"], "valid", preview)
+        self._commit(proposed["data"]["proposal_id"])
+        model = self.service.execute("validate_model")
+        self.assertEqual(model["status"], "ok", model)
+        again = self.service.execute("validate_classification")
+        self.assertEqual(again["data"]["validation_status"], "invalid")
+        self.assertEqual(again["data"]["model_revision"], self.service.execute("get_model_revision")["model_revision"])
+        self.assertTrue(any(item["record_id"] == "requirement-research-extra" for item in again["data"]["findings"]))
+        self.assertNotIn(b"scholar", (self.root / "knowledge/nodes/records.json").read_bytes())
+        self.assertEqual((self.root / "classification.json").read_bytes(), (EXAMPLE / "classification.json").read_bytes())
+
+    def test_impact_distinguishes_affected_invalid_and_unknown(self):
+        path, links = self._links()
+        links.append({
+            "id": "requirement-worship-local-depends_on-requirement-research-local",
+            "type": "depends_on",
+            "from": "requirement-worship-local",
+            "to": "requirement-research-local",
+            "rationale": "Worship reads the research note, so an internal edit still has a dependant.",
+        })
+        links.append({
+            "id": "requirement-research-local-depends_on-requirement-worship-local",
+            "type": "depends_on",
+            "from": "requirement-research-local",
+            "to": "requirement-worship-local",
+            "rationale": "The two notes cite each other, which closes a dependency cycle.",
+        })
+        links.append({
+            "id": "requirement-research-local-depends_on-requirement-missing",
+            "type": "depends_on",
+            "from": "requirement-research-local",
+            "to": "requirement-missing",
+            "rationale": "This edge names a record that is not in the model.",
+        })
+        self._write_links(path, links)
+        contract = self.service.execute("analyse_impact", record_id="requirement-shared-meaning", change_kind="contract")["data"]
+        self.assertIn("requirement-worship-local", contract["affected"])
+        self.assertIn("requirement-book-local", contract["affected"])
+        self.assertNotIn("domain-worship", contract["unaffected_domains"])
+        self.assertNotIn("domain-narrative", contract["unaffected_domains"])
+        internal = self.service.execute("analyse_impact", record_id="requirement-research-local", change_kind="internal")["data"]
+        self.assertIn("requirement-worship-local", internal["affected"])
+        self.assertNotIn("domain-worship", internal["unaffected_domains"])
+        self.assertIn("domain-scripture", internal["affected_domains"])
+        self.assertIn("requirement-missing", internal["invalid"])
+        self.assertTrue(any("cycle" in item.casefold() for item in internal["uncertainty"]))
+        nodes = json.loads((self.root / "knowledge/nodes/records.json").read_text(encoding="utf-8"))
+        nodes.append(deepcopy(nodes[0]))
+        (self.root / "knowledge/nodes/records.json").write_bytes(json_bytes(nodes))
+        global_impact = self.service.execute("analyse_impact", record_id="requirement-research-local", change_kind="contract")["data"]
+        self.assertEqual(global_impact["unaffected_domains"], [])
+        self.assertTrue(global_impact["uncertainty"])
+        self.assertTrue(global_impact["unknown_domains"] or global_impact["affected_domains"])
+
+    def test_relationship_findings_stay_in_their_domain(self):
+        path, links = self._links()
+        for link in links:
+            if link["id"] == "requirement-research-local-depends_on-requirement-shared-meaning":
+                link["rationale"] = "too short"
+        links.append({
+            "id": "linkage-scripture-narrative-depends_on-domain-scripture",
+            "type": "depends_on",
+            "from": "linkage-scripture-narrative",
+            "to": "domain-missing",
+            "rationale": "too short",
+        })
+        self._write_links(path, links)
+        scopes = self.service.execute("validate_scopes")["data"]
+        scripture = {item["rule"] for item in scopes["domains"]["domain-scripture"]["findings"]}
+        self.assertIn("rel.rationale", scripture)
+        self.assertEqual(scopes["domains"]["domain-worship"]["status"], "valid")
+        self.assertEqual(scopes["domains"]["domain-narrative"]["status"], "valid")
+        linkage_rules = {item["rule"] for item in scopes["linkages"]["linkage-scripture-narrative"]["findings"]}
+        self.assertIn("rel.rationale", linkage_rules)
+        self.assertEqual(scopes["model"]["status"], "invalid")
+        broken = self.service.execute("validate_model", scope="domain:domain-scripture")
+        self.assertEqual(broken["findings"][0]["rule"], "rel.rationale")
+        nodes = json.loads((self.root / "knowledge/nodes/records.json").read_text(encoding="utf-8"))
+        nodes.append(deepcopy(nodes[0]))
+        (self.root / "knowledge/nodes/records.json").write_bytes(json_bytes(nodes))
+        scopes = self.service.execute("validate_scopes")["data"]
+        self.assertEqual(scopes["global"]["status"], "invalid")
+        self.assertEqual(scopes["model"]["status"], "invalid")
+
+    def test_foundation_authority_transition_requires_the_flag(self):
+        into = self.service.execute(
+            "propose_change", title="Move a book note into the foundation",
+            changes=[{"op": "update_record", "id": "requirement-book-local", "patch": {
+                "metadata": {"authority": {"context": "foundation-shared", "kind": "foundation"}},
+            }}],
+            expected_revision=self.revision, origin="human-authored", author="test",
+        )
+        self.assertEqual(into["data"]["validation_findings"][0]["rule"], "foundation.implicit")
+        flagged = self.service.execute(
+            "propose_change", title="Review the move into the foundation",
+            changes=[{"op": "update_record", "id": "requirement-book-local", "foundation_change": True, "patch": {
+                "metadata": {"authority": {"context": "foundation-shared", "kind": "foundation"}},
+            }}],
+            expected_revision=self.revision, origin="human-authored", author="test",
+        )
+        self.assertEqual(flagged["data"]["validation_status"], "valid", flagged)
+        out = self.service.execute(
+            "propose_change", title="Move shared meaning out of the foundation",
+            changes=[{"op": "update_record", "id": "requirement-shared-meaning", "patch": {
+                "metadata": {"authority": {"context": "realisation-book", "kind": "realisation"}},
+            }}],
+            expected_revision=self.revision, origin="human-authored", author="test",
+        )
+        self.assertEqual(out["data"]["validation_findings"][0]["rule"], "foundation.implicit")
+        incoming = self.service.execute(
+            "propose_change", title="Deliver worship into the shared intent",
+            changes=[{"op": "add_relationship", "relationship": {
+                "type": "delivers", "from": "outcome-worship", "to": "intent-shared",
+                "rationale": "Worship would deliver the shared intent and change its meaning.",
+            }}],
+            expected_revision=self.revision, origin="human-authored", author="test",
+        )
+        self.assertEqual(incoming["data"]["validation_findings"][0]["rule"], "foundation.implicit")
+        ordinary = self.service.execute(
+            "propose_change", title="Worship depends on the shared meaning",
+            changes=[{"op": "add_relationship", "relationship": {
+                "type": "depends_on", "from": "requirement-worship-local", "to": "requirement-shared-meaning",
+                "rationale": "Worship cites the shared meaning without rewriting it.",
+            }}],
+            expected_revision=self.revision, origin="human-authored", author="test",
+        )
+        self.assertEqual(ordinary["data"]["validation_status"], "valid", ordinary)
+        self.assertEqual(
+            self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]["metadata"]["authority"]["kind"],
+            "foundation",
+        )
+
+    def test_classification_path_rejects_protected_aliases(self):
+        records = self.root / "knowledge/nodes/records.json"
+        before_records = records.read_bytes()
+        git_dir = self.root / ".git"
+        git_dir.mkdir()
+        git_file = git_dir / "config"
+        git_file.write_text("original\n", encoding="utf-8")
+        evidence = self.root / "design-note.md"
+        evidence.write_text("evidence\n", encoding="utf-8")
+        code = self.root / "src/tooling/scl/foundations.py"
+        code.parent.mkdir(parents=True)
+        code.write_text("trusted\n", encoding="utf-8")
+        generated = self.root / "TRACEABILITY.md"
+        generated.write_text("generated\n", encoding="utf-8")
+        config = json.loads((self.root / "imk.json").read_text(encoding="utf-8"))
+        config["sources"] = [{"alias": "note", "path": "classification/evidence.json", "ref": "note-1"}]
+        (self.root / "classification").mkdir()
+        (self.root / "classification/evidence.json").write_text("cited\n", encoding="utf-8")
+        (self.root / "imk.json").write_bytes(json_bytes(config))
+        blocked = [
+            "../outside.json",
+            "knowledge/nodes/records.json",
+            "knowledge/nodes/../nodes/records.json",
+            ".git/config",
+            ".scl/receipts/forged.json",
+            "TRACEABILITY.md",
+            "docs/REQUIREMENTS-developer.md",
+            "imk.json",
+            "src/tooling/scl/foundations.py",
+            "classification/evidence.json",
+            "design-note.md",
+        ]
+        for relative in blocked:
+            config["classification"] = relative
+            (self.root / "imk.json").write_bytes(json_bytes(config))
+            result = ModelService(self.root).execute(
+                "put_classification", document={"groups": [], "assignments": []}, expected_classification_revision="x",
+            )
+            self.assertEqual(result["findings"][0]["rule"], "storage.path", relative)
+        self.assertFalse((self.root.parent / "outside.json").exists())
+        self.assertEqual(records.read_bytes(), before_records)
+        self.assertEqual(git_file.read_text(encoding="utf-8"), "original\n")
+        self.assertEqual(evidence.read_text(encoding="utf-8"), "evidence\n")
+        self.assertEqual(code.read_text(encoding="utf-8"), "trusted\n")
+        self.assertEqual(generated.read_text(encoding="utf-8"), "generated\n")
+        self.assertEqual((self.root / "classification/evidence.json").read_text(encoding="utf-8"), "cited\n")
+        link = self.root / "classification.json"
+        link.unlink()
+        link.symlink_to(git_file)
+        config["classification"] = "classification.json"
+        (self.root / "imk.json").write_bytes(json_bytes(config))
+        aliased = ModelService(self.root).execute(
+            "put_classification", document={"groups": [], "assignments": []}, expected_classification_revision="x",
+        )
+        self.assertEqual(aliased["findings"][0]["rule"], "storage.path")
+        self.assertEqual(git_file.read_text(encoding="utf-8"), "original\n")
+        link.unlink()
+        (self.root / "classification.json").write_bytes((EXAMPLE / "classification.json").read_bytes())
+        nested = self.root / "via"
+        nested.symlink_to(self.root / "classification", target_is_directory=True)
+        config["classification"] = "via/labels.json"
+        (self.root / "imk.json").write_bytes(json_bytes(config))
+        through = ModelService(self.root).execute(
+            "put_classification", document={"groups": [], "assignments": []}, expected_classification_revision="x",
+        )
+        self.assertEqual(through["findings"][0]["rule"], "storage.path")
+        self.assertFalse((self.root / "classification/labels.json").exists())
+        config.pop("sources")
+        config["classification"] = "classification/labels.json"
+        (self.root / "imk.json").write_bytes(json_bytes(config))
+        fresh = ModelService(self.root)
+        current = fresh.execute("get_classification")["data"]
+        self.assertIsNone(current["document"])
+        stored = fresh.execute(
+            "put_classification",
+            document=json.loads((EXAMPLE / "classification.json").read_text(encoding="utf-8")),
+            expected_classification_revision=current["revision"],
+        )
+        self.assertEqual(stored["status"], "ok", stored)
+        self.assertEqual(stored["data"]["path"], "classification/labels.json")
+        self.assertEqual(records.read_bytes(), before_records)
+        self.assertEqual(git_file.read_text(encoding="utf-8"), "original\n")
 
 
 class CompatibilityTests(unittest.TestCase):

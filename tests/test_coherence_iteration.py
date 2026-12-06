@@ -6,6 +6,7 @@ A passing validator is not a claim that natural-language wording is true.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import subprocess
@@ -171,7 +172,7 @@ class IterationTests(unittest.TestCase):
             "analyse_impact", record_id=key, change_kind="revision",
         )["data"]
         self.assertNotIn("realisation-book", legacy["affected"])
-        self.assertNotIn("realisation-book", legacy["unknown"])
+        self.assertIn("realisation-book", legacy["unknown"])
         self.assertTrue(any("legacy contract projection" in item for item in legacy["uncertainty"]))
         quiet = self.tree()
         self.service.execute("get_record", record_id=key, revision=legacy_id)
@@ -218,16 +219,16 @@ class IterationTests(unittest.TestCase):
             )
 
         refused = assign("requirement-aside")
-        self.assertTrue(any(item["rule"] == "classification.scope" for item in refused["findings"]), refused)
+        self.assertTrue(any(item["rule"] == "classification.context" for item in refused["findings"]), refused)
         shared = assign("requirement-shared-meaning")
-        self.assertEqual(shared["status"], "ok", shared)
+        self.assertTrue(any(item["rule"] == "classification.context" for item in shared["findings"]), shared)
         selected = self.propose("Whole foundation context", [{
             "op": "update_record", "id": "realisation-book",
             "patch": {"metadata": {"context_selection": "foundation"}},
         }])
         self.commit(selected["data"]["proposal_id"])
         included = assign("requirement-aside")
-        self.assertEqual(included["status"], "ok", included)
+        self.assertTrue(any(item["rule"] == "classification.context" for item in included["findings"]), included)
         invalid = self.service.execute(
             "propose_change", title="Invalid context selection",
             changes=[{"op": "update_record", "id": "realisation-book",
@@ -255,6 +256,20 @@ class IterationTests(unittest.TestCase):
         }])
         self.commit(restored["data"]["proposal_id"])
         self.repin("realisation-book", pinned)
+        shared_now = assign("requirement-shared-meaning")
+        self.assertEqual(shared_now["status"], "ok", shared_now)
+        selected_now = self.propose("Whole foundation after the pin", [{
+            "op": "update_record", "id": "realisation-book",
+            "patch": {"metadata": {"context_selection": "foundation"}},
+        }])
+        self.commit(selected_now["data"]["proposal_id"])
+        included_now = assign("requirement-aside")
+        self.assertEqual(included_now["status"], "ok", included_now)
+        closed = self.propose("Closure after the pin", [{
+            "op": "update_record", "id": "realisation-book",
+            "patch": {"metadata": {"context_selection": "closure"}},
+        }])
+        self.commit(closed["data"]["proposal_id"])
         later = self.propose("Later dependency", [
             {"op": "add_record", "foundation_change": True, "record": {
                 "id": "requirement-later", "type": "Requirement", "name": "Later meaning",
@@ -516,6 +531,190 @@ class IterationTests(unittest.TestCase):
         self.assertEqual(broken_body["rule"], "revision.corrupt")
         text = HARNESS.read_text(encoding="utf-8")
         self.assertIn("This harness is not a general execution adapter.", text)
+
+    def test_scoped_reads_stay_on_the_verified_slice(self):
+        old = self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]["description"]
+        changed = self.propose("Foundation wording for scoped reads", [{
+            "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
+            "patch": {"description": "Reviewed foundation wording."},
+        }])
+        info = self.commit(changed["data"]["proposal_id"])["data"]["foundation_revisions"]
+        self.repin("realisation-book", info["before"], "compatible")
+        selected = self.propose("Book reads the whole pinned foundation", [{
+            "op": "update_record", "id": "realisation-book",
+            "patch": {"metadata": {"context_selection": "foundation"}},
+        }])
+        self.commit(selected["data"]["proposal_id"])
+        quiet = self.tree()
+        historical = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        self.assertEqual(historical["status"], "ok", historical)
+        self.assertEqual(historical["data"]["record"]["description"], old)
+        self.assertEqual(historical["data"]["revision"], info["before"])
+        self.assertNotIn("metadata", historical["data"]["record"])
+        live = self.service.execute("get_record", record_id="requirement-shared-meaning")
+        self.assertEqual(live["data"]["record"]["description"], "Reviewed foundation wording.")
+        found = self.service.execute("find_records", query=old, realisation="realisation-book", limit=100)
+        self.assertEqual(
+            [item["description"] for item in found["data"]["items"] if item["id"] == "requirement-shared-meaning"],
+            [old],
+        )
+        missed = self.service.execute(
+            "find_records", query="Reviewed foundation wording.", realisation="realisation-book", limit=100,
+        )
+        self.assertNotIn("requirement-shared-meaning", {item["id"] for item in missed["data"]["items"]})
+        foreign = self.service.execute(
+            "get_record", record_id="requirement-research-local", realisation="realisation-book",
+        )
+        self.assertEqual(foreign["findings"][0]["rule"], "revision.context")
+        self.assertNotIn("record", foreign["data"])
+        traced = self.service.execute(
+            "get_trace", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        self.assertIn("model-shared", {item["id"] for item in traced["data"]["records"]["items"]})
+        self.assertEqual(self.tree(), quiet)
+        completed = subprocess.run(
+            [sys.executable, str(ROOT / "imk"), "--root", str(self.root), "api", "get_record", "--json",
+             json.dumps({"record_id": "requirement-shared-meaning", "realisation": "realisation-book"})],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(json.loads(completed.stdout), historical)
+        try:
+            from mcp import Client
+        except ImportError:
+            Client = None
+        if Client is not None:
+            from scl.mcp_server import create_server
+
+            async def run():
+                server = create_server(self.root)
+                async with Client(server) as client:
+                    via_mcp = await client.call_tool(
+                        "scl_get_record",
+                        {"record_id": "requirement-shared-meaning", "realisation": "realisation-book"},
+                    )
+                    self.assertEqual(via_mcp.structured_content, historical)
+
+            asyncio.run(run())
+        later = self.propose("Later refinement outside the pin", [
+            {"op": "add_record", "foundation_change": True, "record": {
+                "id": "requirement-later", "type": "Requirement", "name": "Later meaning",
+                "description": "The later requirement shall not enter an older trace.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "acceptance": "Given the older pin, this requirement is absent from the trace.",
+                    "authority": {"context": "foundation-shared", "kind": "foundation"},
+                },
+            }},
+            {"op": "add_relationship", "foundation_change": True, "relationship": {
+                "type": "specifies", "from": "requirement-later", "to": "model-shared",
+                "rationale": "The later requirement reaches the shared intent.",
+            }},
+            {"op": "add_relationship", "foundation_change": True, "relationship": {
+                "type": "refines", "from": "requirement-shared-meaning", "to": "requirement-later",
+                "rationale": "A later refinement must not enter the older pin.",
+            }},
+        ])
+        self.commit(later["data"]["proposal_id"])
+        traced_again = self.service.execute(
+            "get_trace", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        self.assertNotIn("requirement-later", {item["id"] for item in traced_again["data"]["records"]["items"]})
+        self.assertIn("model-shared", {item["id"] for item in traced_again["data"]["records"]["items"]})
+        other = self.propose("Second foundation at its own revision", [
+            {"op": "add_record", "foundation_change": True, "record": {
+                "id": "foundation-other", "type": "Foundation", "name": "Other context",
+                "description": "A second foundation with its own pin.",
+                "status": "planned", "metadata": {"basis": "stated"},
+            }},
+            {"op": "add_record", "foundation_change": True, "record": {
+                "id": "requirement-other-meaning", "type": "Requirement", "name": "Other meaning",
+                "description": "Other historical wording.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "acceptance": "Given the other foundation, this wording stays on its own pin.",
+                    "authority": {"context": "foundation-other", "kind": "foundation"},
+                },
+            }},
+            {"op": "add_relationship", "foundation_change": True, "relationship": {
+                "type": "specifies", "from": "requirement-other-meaning", "to": "model-shared",
+                "rationale": "The other requirement reaches the shared intent.",
+            }},
+        ])
+        other_rev = self.commit(other["data"]["proposal_id"])["data"]["foundation_revisions"]["after"]
+        pinned_other = self.propose("Pin the other foundation", [{
+            "op": "add_relationship", "relationship": {
+                "type": "references", "from": "realisation-book", "to": "foundation-other",
+                "rationale": "The book realisation pins the other foundation at its own revision.",
+                "pin": {"revision": other_rev, "compatibility": "exact"},
+            },
+        }])
+        self.commit(pinned_other["data"]["proposal_id"])
+        self.assertEqual(self.service.execute("validate_model")["status"], "ok")
+        self.assertFalse(any(
+            item.rule == "realisation.pin"
+            for item in structural_findings(JsonStorage(self.root).load())
+        ))
+        other_read = self.service.execute(
+            "get_record", record_id="requirement-other-meaning", realisation="realisation-book",
+        )
+        self.assertEqual(other_read["data"]["record"]["description"], "Other historical wording.")
+        still_old = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        self.assertEqual(still_old["data"]["record"]["description"], old)
+        moved = self.propose("Move shared meaning out of the foundation", [{
+            "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
+            "patch": {"metadata": {"authority": {"context": "realisation-book", "kind": "realisation"}}},
+        }])
+        self.commit(moved["data"]["proposal_id"])
+        after_move = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        self.assertEqual(after_move["data"]["record"]["description"], old)
+        self.assertEqual(
+            self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]["metadata"]["authority"]["context"],
+            "realisation-book",
+        )
+        missing_pin = self.propose("Mark the other pin unavailable", [
+            {"op": "remove_relationship", "id": "realisation-book-references-foundation-other",
+             "reason": "Replace the other foundation pin with one that does not resolve."},
+            {"op": "add_relationship", "relationship": {
+                "type": "references", "from": "realisation-book", "to": "foundation-other",
+                "rationale": "The other foundation pin is now a name, not a stored revision.",
+                "pin": {"revision": "rev-missing", "compatibility": "compatible"},
+            }},
+        ])
+        self.commit(missing_pin["data"]["proposal_id"])
+        for operation, params in (
+            ("get_record", {"record_id": "requirement-other-meaning", "realisation": "realisation-book"}),
+            ("find_records", {"query": "Other historical wording.", "realisation": "realisation-book", "limit": 20}),
+            ("get_trace", {"record_id": "requirement-other-meaning", "realisation": "realisation-book"}),
+        ):
+            missing = self.service.execute(operation, **params)
+            self.assertEqual(missing["findings"][0]["rule"], "revision.unavailable", missing)
+            self.assertNotIn("record", missing["data"])
+            self.assertNotIn("items", missing.get("data", {}))
+        impact = self.service.execute(
+            "analyse_impact", record_id="requirement-other-meaning", change_kind="revision",
+        )["data"]
+        self.assertIn("realisation-book", impact["unknown"])
+        self.assertNotIn("realisation-book", impact["affected"])
+        nodes_path = self.root / "knowledge/nodes/records.json"
+        nodes = json.loads(nodes_path.read_text(encoding="utf-8"))
+        for node in nodes:
+            if node["id"] == "realisation-book":
+                node["metadata"]["context_selection"] = "all"
+        nodes_path.write_bytes(json_bytes(nodes))
+        malformed = self.service.execute(
+            "find_records", query=old, realisation="realisation-book", limit=20,
+        )
+        self.assertEqual(malformed["findings"][0]["rule"], "realisation.context", malformed)
+        self.assertNotIn("items", malformed["data"])
 
 
 if __name__ == "__main__":

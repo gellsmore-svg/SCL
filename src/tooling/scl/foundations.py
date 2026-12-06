@@ -28,6 +28,13 @@ GROUP_KEYS = {"id", "namespace", "name", "entity_types", "domains", "realisation
 ASSIGNMENT_KEYS = {"group", "record", "labels"}
 DOCUMENT_KEYS = {"groups", "assignments"}
 SCOPE_KEYS = ("entity_types", "domains", "realisations")
+CONTEXT_UNRESOLVED = "Realisation pin is not a verified context. Live foundation data was not used."
+_LIVE_WITHHELD = "Pinned revision is not available. The live record was not returned."
+_LEGACY_LIMIT = (
+    "Pinned revision is a legacy contract projection. Relationships and later fields were not in that snapshot. "
+    "The live foundation was not returned."
+)
+_PIN_DISAGREE = "Referenced pins disagree on a shared record. The live record was not returned."
 
 
 def authority_block(node: dict) -> dict | None:
@@ -714,10 +721,6 @@ def _context_findings(loaded: Loaded) -> list[Finding]:
     return findings
 
 
-def _live_edges(loaded: Loaded) -> list[dict]:
-    return [relationship for relationship in loaded.relationships if isinstance(relationship, dict)]
-
-
 def _referenced_revisions(loaded: Loaded, realisation_id: str) -> list[str]:
     revisions = []
     for relationship in loaded.relationships:
@@ -733,47 +736,223 @@ def _referenced_revisions(loaded: Loaded, realisation_id: str) -> list[str]:
 
 
 def _snapshot_for(loaded: Loaded, realisation_id: str) -> dict | None:
-    """One verified current-format document when every referenced pin resolves to it.
+    """Verified composed context, or None when the pins do not resolve.
 
-    An unresolved pin, a legacy snapshot, or two different verified documents are
-    not one historical context. Callers then use the live graph and must not
-    present that result as the pinned past.
+    None is not permission to read the live foundation. Callers use
+    `context_view` and return its diagnostic.
     """
-    revisions = _referenced_revisions(loaded, realisation_id)
-    if not revisions:
+    view = context_view(loaded, realisation_id)
+    if view is None or view["status"] != "resolved":
         return None
-    documents = []
-    for revision in revisions:
-        document, rule, _message = resolve_revision(loaded.root, revision)
-        if rule or document is None or document.get("legacy"):
-            return None
-        documents.append(document)
-    if len({canonical(item) for item in documents}) != 1:
+    return {
+        "format": CONTRACT_FORMAT,
+        "records": view["records"],
+        "relationships": view["edges"],
+        "endpoints": view["endpoints"],
+    }
+
+
+def _foundation_pins(loaded: Loaded, realisation_id: str) -> list[tuple[str, str]]:
+    """(foundation id, revision) for each references pin on this realisation."""
+    found = []
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict) or relationship.get("type") != "references":
+            continue
+        if relationship.get("from") != realisation_id:
+            continue
+        target = relationship.get("to")
+        pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
+        revision = pin.get("revision")
+        if isinstance(target, str) and isinstance(revision, str) and revision.strip():
+            found.append((target, revision))
+    return found
+
+
+def _record_foundation(item: dict, record_id: str) -> str | None:
+    if item.get("type") == "Foundation":
+        return record_id
+    authority = item.get("authority") if isinstance(item.get("authority"), dict) else {}
+    context = authority.get("context")
+    if authority.get("kind") == "foundation" and isinstance(context, str):
+        return context
+    return None
+
+
+def _live_local_ids(loaded: Loaded, realisation_id: str) -> set[str]:
+    """Current local records of this realisation. Foundation records are excluded."""
+    found = set()
+    for record_id, item in loaded.by_id.items():
+        if not isinstance(record_id, str) or not isinstance(item, dict):
+            continue
+        if foundation_governed(item, loaded.by_id):
+            continue
+        if authority_context_id(item) == realisation_id:
+            found.add(record_id)
+    return found
+
+
+def _owners_from_edges(edges: list) -> dict[str, list[str]]:
+    owners: dict[str, list[str]] = {}
+    for relationship in edges:
+        if isinstance(relationship, dict) and relationship.get("type") == "owned_by":
+            owners.setdefault(str(relationship.get("from")), []).append(str(relationship.get("to")))
+    return owners
+
+
+def _incomplete_view(local: set[str], revisions: list[str], rule: str, message: str, status: str) -> dict:
+    return {
+        "status": status,
+        "rule": rule,
+        "message": message,
+        "ids": set(local),
+        "local": set(local),
+        "records": {},
+        "endpoints": {},
+        "edges": [],
+        "owners": {},
+        "revisions": list(revisions),
+        "complete": False,
+    }
+
+
+def _foundation_slice(document: dict, foundation_id: str) -> tuple[dict, list, dict]:
+    """Records, edges and endpoints that belong to one foundation inside a contract."""
+    stored = document.get("records") if isinstance(document.get("records"), dict) else {}
+    records = {}
+    for record_id, item in stored.items():
+        if isinstance(record_id, str) and isinstance(item, dict) and _record_foundation(item, record_id) == foundation_id:
+            records[record_id] = item
+    record_ids = set(records)
+    edges = []
+    for relationship in document.get("relationships") or []:
+        if not isinstance(relationship, dict):
+            continue
+        ends = {relationship.get("from"), relationship.get("to")}
+        if ends & record_ids:
+            edges.append(relationship)
+    stored_endpoints = document.get("endpoints") if isinstance(document.get("endpoints"), dict) else {}
+    endpoints = {}
+    for relationship in edges:
+        for end in (relationship.get("from"), relationship.get("to")):
+            info = stored_endpoints.get(end)
+            if isinstance(end, str) and end not in record_ids and isinstance(info, dict):
+                endpoints[end] = info
+    return records, edges, endpoints
+
+
+def _remember(found: dict, key: str, value: dict) -> str | None:
+    previous = found.get(key)
+    if previous is not None and previous != value:
+        return _PIN_DISAGREE
+    found[key] = value
+    return None
+
+
+def context_view(loaded: Loaded, realisation_id: str) -> dict | None:
+    """Historical context for one realisation, or a typed reason it is not resolved.
+
+    Each pin contributes its own foundation slice. Two foundations may sit at
+    different verified revisions. The same record with two different bodies is
+    a conflict. A missing, corrupt or legacy pin does not fall back to live
+    foundation records. Current local records stay visible and are incomplete.
+    """
+    node = loaded.by_id.get(realisation_id)
+    if not isinstance(node, dict) or node.get("type") != "Realisation":
         return None
-    return documents[0]
+    selection = _context_selection(node)
+    local_live = _live_local_ids(loaded, realisation_id)
+    if selection not in {"closure", "foundation"}:
+        return _incomplete_view(
+            set(), [], "realisation.context",
+            "context_selection must be closure or foundation.", "invalid",
+        )
+    pins = _foundation_pins(loaded, realisation_id)
+    revisions = [revision for _foundation, revision in pins]
+    if not pins:
+        return _incomplete_view(local_live, [], "revision.unavailable", _LIVE_WITHHELD, "unresolved")
+    records: dict[str, dict] = {}
+    endpoints: dict[str, dict] = {}
+    edges_by_id: dict[str, dict] = {}
+    referenced = {foundation for foundation, _revision in pins}
+    for foundation_id, revision in pins:
+        document, rule, message = resolve_revision(loaded.root, revision)
+        if rule:
+            return _incomplete_view(local_live, revisions, rule, message or _LIVE_WITHHELD, "unresolved")
+        if document is None:
+            return _incomplete_view(local_live, revisions, "revision.unavailable", _LIVE_WITHHELD, "unresolved")
+        if document.get("legacy"):
+            return _incomplete_view(local_live, revisions, "revision.partial", _LEGACY_LIMIT, "partial")
+        sliced_records, sliced_edges, sliced_endpoints = _foundation_slice(document, foundation_id)
+        for record_id, item in sliced_records.items():
+            problem = _remember(records, record_id, item)
+            if problem:
+                return _incomplete_view(local_live, revisions, "revision.conflict", problem, "conflict")
+        for relationship in sliced_edges:
+            identity = relationship.get("id")
+            key = identity if isinstance(identity, str) and identity else canonical(relationship)
+            problem = _remember(edges_by_id, key, relationship)
+            if problem:
+                return _incomplete_view(local_live, revisions, "revision.conflict", problem, "conflict")
+        for endpoint_id, info in sliced_endpoints.items():
+            problem = _remember(endpoints, endpoint_id, info)
+            if problem:
+                return _incomplete_view(local_live, revisions, "revision.conflict", problem, "conflict")
+    foundation_ids = set()
+    for record_id, item in records.items():
+        if item.get("type") == "Foundation" and record_id in referenced:
+            foundation_ids.add(record_id)
+            continue
+        authority = item.get("authority") if isinstance(item.get("authority"), dict) else {}
+        if authority.get("kind") == "foundation" and authority.get("context") in referenced:
+            foundation_ids.add(record_id)
+    local = set()
+    for endpoint_id, info in endpoints.items():
+        authority = info.get("authority") if isinstance(info.get("authority"), dict) else {}
+        if authority.get("context") == realisation_id:
+            local.add(endpoint_id)
+    edges = list(edges_by_id.values())
+    if selection == "foundation":
+        ids = set(local) | foundation_ids
+    else:
+        reached: set[str] = set()
+        pending = list(local)
+        seen = set(local)
+        while pending:
+            current = pending.pop()
+            for relationship in edges:
+                if relationship.get("type") != "depends_on" or relationship.get("from") != current:
+                    continue
+                target = relationship.get("to")
+                if not isinstance(target, str) or target in seen:
+                    continue
+                seen.add(target)
+                pending.append(target)
+                if target in foundation_ids:
+                    reached.add(target)
+        ids = set(local) | reached
+    return {
+        "status": "resolved",
+        "rule": None,
+        "message": "",
+        "ids": ids,
+        "local": local,
+        "records": records,
+        "endpoints": endpoints,
+        "edges": edges,
+        "owners": _owners_from_edges(edges),
+        "revisions": revisions,
+        "complete": True,
+    }
 
 
 def _pin_conflict_findings(loaded: Loaded) -> list[Finding]:
+    """Disagreeing bodies of one record. Different foundation revisions are not a conflict."""
     findings = []
     for realisation_id in sorted(consumed_foundations(loaded)):
-        revisions = _referenced_revisions(loaded, realisation_id)
-        if len(revisions) < 2:
+        view = context_view(loaded, realisation_id)
+        if view is None or view["status"] != "conflict":
             continue
-        fingerprints = []
-        unresolved = False
-        for revision in revisions:
-            document, rule, _message = resolve_revision(loaded.root, revision)
-            if rule or document is None or document.get("legacy"):
-                unresolved = True
-                break
-            fingerprints.append(canonical(document))
-        if unresolved or len(set(fingerprints)) < 2:
-            continue
-        findings.append(Finding(
-            "realisation.pin",
-            "Referenced foundation pins resolve to different semantic revisions.",
-            realisation_id,
-        ))
+        findings.append(Finding("realisation.pin", view["message"], realisation_id))
     return findings
 
 
@@ -782,69 +961,29 @@ def resolved_context(loaded: Loaded, realisation_id: str) -> set[str] | None:
 
     The default follows depends_on from that realisation into the referenced
     foundation. context_selection "foundation" includes the whole referenced
-    foundation. A verified current-format pin supplies historical edges and
-    historical local membership, so a later live dependency or authority move
-    does not rewrite the old context. An unresolved pin uses the live graph.
-    An invalid context_selection matches nothing.
+    foundation. A verified pin supplies historical edges and historical local
+    membership. An unresolved or legacy pin does not add live foundation
+    records. An invalid context_selection matches nothing.
     """
-    node = loaded.by_id.get(realisation_id)
-    if not isinstance(node, dict) or node.get("type") != "Realisation":
+    view = context_view(loaded, realisation_id)
+    if view is None:
         return None
-    selection = _context_selection(node)
-    if selection not in {"closure", "foundation"}:
+    if view["status"] == "invalid":
         return set()
-    referenced = consumed_foundations(loaded).get(realisation_id, set())
-    snapshot = _snapshot_for(loaded, realisation_id)
-    if snapshot is None:
-        edges = _live_edges(loaded)
-        foundation_ids = {
-            record_id for record_id, item in loaded.by_id.items()
-            if isinstance(record_id, str) and isinstance(item, dict)
-            and foundation_governed(item, loaded.by_id) and (_foundation_ids(loaded, record_id) & referenced)
-        }
-        local = {
-            record_id for record_id, item in loaded.by_id.items()
-            if isinstance(record_id, str) and isinstance(item, dict) and authority_context_id(item) == realisation_id
-        }
-    else:
-        edges = [item for item in snapshot.get("relationships") or [] if isinstance(item, dict)]
-        records = snapshot.get("records") if isinstance(snapshot.get("records"), dict) else {}
-        foundation_ids = set()
-        for record_id, item in records.items():
-            if not isinstance(record_id, str) or not isinstance(item, dict):
-                continue
-            if item.get("type") == "Foundation" and record_id in referenced:
-                foundation_ids.add(record_id)
-                continue
-            authority = item.get("authority") if isinstance(item.get("authority"), dict) else {}
-            if authority.get("kind") == "foundation" and authority.get("context") in referenced:
-                foundation_ids.add(record_id)
-        local = set()
-        endpoints = snapshot.get("endpoints") if isinstance(snapshot.get("endpoints"), dict) else {}
-        for endpoint_id, info in endpoints.items():
-            if not isinstance(endpoint_id, str) or not isinstance(info, dict):
-                continue
-            authority = info.get("authority") if isinstance(info.get("authority"), dict) else {}
-            if authority.get("context") == realisation_id:
-                local.add(endpoint_id)
-    if selection == "foundation":
-        return local | foundation_ids
-    reached: set[str] = set()
-    pending = list(local)
-    seen = set(local)
-    while pending:
-        current = pending.pop()
-        for relationship in edges:
-            if relationship.get("type") != "depends_on" or relationship.get("from") != current:
-                continue
-            target = relationship.get("to")
-            if not isinstance(target, str) or target in seen:
-                continue
-            seen.add(target)
-            pending.append(target)
-            if target in foundation_ids:
-                reached.add(target)
-    return local | reached
+    if view["status"] != "resolved":
+        return set(view["local"])
+    return set(view["ids"])
+
+
+def pinned_record_revision(loaded: Loaded, realisation_id: str, record_id: str, stored: dict | None = None) -> str | None:
+    """Revision of the foundation slice that holds this historical record."""
+    foundation_id = _record_foundation(stored, record_id) if isinstance(stored, dict) else None
+    if foundation_id is None:
+        return _pin_revision(loaded, realisation_id, record_id)
+    for target, revision in _foundation_pins(loaded, realisation_id):
+        if target == foundation_id:
+            return revision
+    return None
 
 
 def consumed_foundations(loaded: Loaded) -> dict[str, set[str]]:
@@ -994,6 +1133,7 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
             elif not _views_match(stored_document, live_document, record_id):
                 affected_set.add(realisation_id)
             elif stored_document.get("legacy"):
+                unknown.add(realisation_id)
                 uncertainty.append(
                     "Compatible pin "
                     + realisation_id
@@ -1246,6 +1386,31 @@ def _consumed_by_realisation(record: dict, values: list, loaded: Loaded, consume
     return False
 
 
+def _unresolved_named_scope(loaded: Loaded, values: list) -> bool:
+    """True when every named realisation fails to resolve and at least one was asked."""
+    saw = False
+    for realisation_id in values:
+        if not isinstance(realisation_id, str):
+            continue
+        view = context_view(loaded, realisation_id)
+        if view is None:
+            continue
+        if view["status"] == "resolved":
+            return False
+        if view["status"] in {"unresolved", "partial", "conflict"}:
+            saw = True
+    return saw
+
+
+def _historical_domain_owners(loaded: Loaded, record_id: str, live: list[str]) -> list[str]:
+    """Domain ownership from a verified foundation slice when one contains the record."""
+    for realisation_id in consumed_foundations(loaded):
+        view = context_view(loaded, realisation_id)
+        if view and view["status"] == "resolved" and record_id in view["records"]:
+            return list(view["owners"].get(record_id, []))
+    return live
+
+
 def _scope_applies(
     group: dict,
     record: dict,
@@ -1257,8 +1422,8 @@ def _scope_applies(
 
     A realisation scope includes that realisation's local records and the
     foundation records reached by depends_on. context_selection "foundation"
-    includes the whole referenced foundation. An unresolved pin uses the live
-    graph. A verified pin keeps the historical context.
+    includes the whole referenced foundation. An unresolved pin does not use
+    live foundation membership. A verified pin keeps the historical context.
     """
     for key in SCOPE_KEYS:
         if key not in group:
@@ -1272,9 +1437,13 @@ def _scope_applies(
             return False, None
         if key == "entity_types" and record.get("type") not in values:
             return False, None
-        if key == "domains" and not any(domain in values for domain in owners.get(record["id"], [])):
-            return False, None
+        if key == "domains":
+            domain_owners = _historical_domain_owners(loaded, record["id"], owners.get(record["id"], []))
+            if not any(domain in values for domain in domain_owners):
+                return False, None
         if key == "realisations" and not _consumed_by_realisation(record, values, loaded, consumed):
+            if _unresolved_named_scope(loaded, values):
+                return False, CONTEXT_UNRESOLVED
             return False, None
     return True, None
 
@@ -1384,7 +1553,8 @@ def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
             findings.append(Finding("classification.cardinality", "Label count is outside min and max.", record_id))
         applies, problem = _scope_applies(group, loaded.by_id[record_id], owners, loaded, consumed)
         if problem:
-            findings.append(Finding("classification.scope", problem, group_id))
+            rule = "classification.context" if problem == CONTEXT_UNRESOLVED else "classification.scope"
+            findings.append(Finding(rule, problem, record_id if rule == "classification.context" else group_id))
         elif not applies:
             findings.append(Finding("classification.scope", "Assignment is outside the group scope. An explicit empty scope matches nothing.", record_id))
     for group_id, group in seen_groups.items():

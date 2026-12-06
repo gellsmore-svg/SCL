@@ -1186,7 +1186,22 @@ class CoherenceTests(unittest.TestCase):
                 "rationale": "The requirement is attached so the candidate reaches an intent.",
             }},
         ])
-        self.commit(added["data"]["proposal_id"])
+        committed = self.commit(added["data"]["proposal_id"])
+        current = self.service.execute("get_classification")["data"]
+        early = deepcopy(current["document"])
+        early["groups"].append({
+            "id": "book.early", "namespace": "book", "name": "early",
+            "entity_types": ["Requirement"], "realisations": ["realisation-book"],
+            "labels": ["noted"], "min": 0, "max": 1,
+        })
+        early["assignments"].append({"group": "book.early", "record": "requirement-shared-meaning", "labels": ["noted"]})
+        unresolved = self.service.execute(
+            "put_classification", document=early, expected_classification_revision=current["revision"],
+        )
+        self.assertTrue(any(item["rule"] == "classification.context" for item in unresolved["findings"]), unresolved)
+        info = committed["data"]["foundation_revisions"]
+        self.repin("realisation-book", info["after"], "compatible")
+        self.repin("realisation-research", info["after"], "exact")
         current = self.service.execute("get_classification")["data"]
         before_revision = self.service.execute("get_model_revision")["model_revision"]
         document = deepcopy(current["document"])

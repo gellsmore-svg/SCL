@@ -148,10 +148,10 @@ def project_documents() -> dict[str, object]:
             "One pair surface holding two distinct meanings.",
             metadata={
                 "basis": "stated",
-                "endpoints": ["domain-narrative", "domain-scripture"],
+                "endpoints": ["requirement-book-local", "requirement-research-local"],
                 "relations": [
-                    {"from": "domain-scripture", "meaning": "cites", "rationale": RATIONALE, "to": "domain-narrative"},
-                    {"from": "domain-narrative", "meaning": "illustrates", "rationale": RATIONALE, "to": "domain-scripture"},
+                    {"from": "requirement-research-local", "meaning": "cites", "rationale": RATIONALE, "to": "requirement-book-local"},
+                    {"from": "requirement-book-local", "meaning": "illustrates", "rationale": RATIONALE, "to": "requirement-research-local"},
                 ],
             },
         ),
@@ -159,10 +159,10 @@ def project_documents() -> dict[str, object]:
             "linkage-irreducible", "Linkage", "Irreducible three-domain proposition", PROPOSITION,
             metadata={
                 "basis": "stated",
-                "endpoints": ["domain-narrative", "domain-scripture", "domain-worship"],
+                "endpoints": ["requirement-book-local", "requirement-research-local", "requirement-worship-local"],
                 "relations": [{
                     "meaning": PROPOSITION,
-                    "participants": ["domain-narrative", "domain-scripture", "domain-worship"],
+                    "participants": ["requirement-book-local", "requirement-research-local", "requirement-worship-local"],
                     "rationale": RATIONALE,
                 }],
             },

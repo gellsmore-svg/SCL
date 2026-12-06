@@ -32,7 +32,7 @@ RECORD_SCHEMA = {
     "type": "object", "required": ["name", "description"],
     "properties": {
         "id": {"type": "string", "description": "Optional for semantic additions; generated from the name."},
-        "type": {"type": "string", "enum": ["Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Foundation", "Realisation", "Domain", "Linkage"]},
+        "type": {"type": "string", "enum": ["Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Proposition", "Foundation", "Realisation", "Domain", "Linkage"]},
         "name": {"type": "string", "minLength": 1}, "description": {"type": "string", "minLength": 1},
         "status": {"type": "string", "enum": ["planned", "proposed", "implemented", "partial", "retired"]},
         "metadata": {"type": "object", "properties": {

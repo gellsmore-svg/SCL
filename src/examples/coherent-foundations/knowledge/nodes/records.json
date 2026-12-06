@@ -185,17 +185,17 @@
     "metadata": {
       "basis": "stated",
       "endpoints": [
-        "domain-narrative",
-        "domain-scripture",
-        "domain-worship"
+        "requirement-book-local",
+        "requirement-research-local",
+        "requirement-worship-local"
       ],
       "relations": [
         {
           "meaning": "Worship, scripture and narrative together state one proposition that none of the pairs states alone.",
           "participants": [
-            "domain-narrative",
-            "domain-scripture",
-            "domain-worship"
+            "requirement-book-local",
+            "requirement-research-local",
+            "requirement-worship-local"
           ],
           "rationale": "This relationship is explicit, reviewable and long enough to be stored."
         }
@@ -211,21 +211,21 @@
     "metadata": {
       "basis": "stated",
       "endpoints": [
-        "domain-narrative",
-        "domain-scripture"
+        "requirement-book-local",
+        "requirement-research-local"
       ],
       "relations": [
         {
-          "from": "domain-scripture",
+          "from": "requirement-research-local",
           "meaning": "cites",
           "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
-          "to": "domain-narrative"
+          "to": "requirement-book-local"
         },
         {
-          "from": "domain-narrative",
+          "from": "requirement-book-local",
           "meaning": "illustrates",
           "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
-          "to": "domain-scripture"
+          "to": "requirement-research-local"
         }
       ]
     },

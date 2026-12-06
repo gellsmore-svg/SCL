@@ -7,6 +7,7 @@ Outcomes that need human judgement are not treated as proven by these checks.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import shutil
 import subprocess
@@ -96,7 +97,7 @@ class ExampleTests(unittest.TestCase):
         extra["id"] = "linkage-scripture-narrative-again"
         extra["name"] = "Second pair surface"
         copy.nodes.append(extra)
-        self.assertEqual(pair_linkage_report(copy)[0]["endpoints"], ["domain-narrative", "domain-scripture"])
+        self.assertEqual(pair_linkage_report(copy)[0]["endpoints"], ["requirement-book-local", "requirement-research-local"])
         self.assertFalse(any(item.rule == "linkage.pair" for item in structural_findings(copy)))
 
     def test_requirement_validation_scopes_separate_linkage_failure(self):
@@ -833,6 +834,424 @@ class ExampleSyncTests(unittest.TestCase):
             write_project(root)
             for relative in project_documents():
                 self.assertEqual((root / relative).read_bytes(), (EXAMPLE / relative).read_bytes(), relative)
+
+
+class CoherenceTests(unittest.TestCase):
+    """Issues 35–38. OQ-003 through OQ-006 stay open; these checks are the candidate behaviour."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "project"
+        write_project(self.root)
+        self.service = ModelService(self.root)
+        self.revision = self.service.execute("get_model_revision")["model_revision"]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def commit(self, proposal_id):
+        self.revision = self.service.execute("get_model_revision")["model_revision"]
+        preview = self.service.execute("preview_change", proposal_id=proposal_id, reviewer="test-reviewer")
+        self.assertEqual(preview["data"]["validation_status"], "valid", preview)
+        approved = self.service.execute(
+            "approve_change", proposal_id=proposal_id, identity="test-reviewer", expected_revision=self.revision,
+        )
+        self.assertEqual(approved["status"], "ok", approved)
+        committed = self.service.execute("commit_change", proposal_id=proposal_id, expected_revision=self.revision)
+        self.assertEqual(committed["status"], "ok", committed)
+        self.revision = committed["model_revision"]
+        return committed
+
+    def propose(self, title, changes):
+        result = self.service.execute(
+            "propose_change", title=title, changes=changes,
+            expected_revision=self.service.execute("get_model_revision")["model_revision"],
+            origin="human-authored", author="test",
+        )
+        self.assertEqual(result["data"]["validation_status"], "valid", result)
+        return result
+
+    def repin(self, realisation, revision, compatibility):
+        proposed = self.propose(f"Pin {realisation} {compatibility}", [
+            {"op": "remove_relationship", "id": f"{realisation}-references-foundation-shared",
+             "reason": "Replace the pin with a stored or explicit revision."},
+            {"op": "add_relationship", "relationship": {
+                "type": "references", "from": realisation, "to": "foundation-shared",
+                "rationale": "The realisation now pins a chosen foundation contract.",
+                "pin": {"revision": revision, "compatibility": compatibility},
+            }},
+        ])
+        return self.commit(proposed["data"]["proposal_id"])
+
+    def test_revision_pins_keep_historical_content_and_evidence(self):
+        before = self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]["description"]
+        local = self.propose("Local research note", [{
+            "op": "update_record", "id": "requirement-research-local",
+            "patch": {"description": "Research note revised locally."},
+        }])
+        self.assertNotIn("foundation_revisions", self.commit(local["data"]["proposal_id"])["data"])
+        self.assertFalse((self.root / "revisions").exists())
+        base = Path(self.tmp.name) / "base"
+        shutil.copytree(self.root, base)
+        changed = "Reviewed foundation wording."
+        flagged = self.propose("Explicit foundation edit", [{
+            "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
+            "patch": {"description": changed},
+        }])
+        committed = self.commit(flagged["data"]["proposal_id"])
+        info = committed["data"]["foundation_revisions"]
+        self.assertNotEqual(info["before"], info["after"])
+        for key in ("before", "after"):
+            payload = (self.root / "revisions" / f"{info[key]}.json").read_bytes()
+            self.assertEqual(hashlib.sha256(payload).hexdigest(), info[key])
+        self.assertEqual(verify_transition(base, self.root, self.service.approval), [])
+        old = self.service.execute("get_record", record_id="requirement-shared-meaning", revision=info["before"])
+        new = self.service.execute("get_record", record_id="requirement-shared-meaning", revision=info["after"])
+        self.assertEqual(old["data"]["record"]["description"], before)
+        self.assertEqual(new["data"]["record"]["description"], changed)
+        self.assertEqual(new["data"]["revision"], info["after"])
+        live = self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]
+        self.assertEqual(live["description"], changed)
+        self.assertIn("metadata", live)
+        missing = self.service.execute("get_record", record_id="requirement-shared-meaning", revision="rev-2026-12-06")
+        self.assertEqual(missing["findings"][0]["rule"], "revision.unavailable")
+        self.assertNotIn("record", missing["data"])
+        unavailable = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        self.assertEqual(unavailable["findings"][0]["rule"], "revision.unavailable")
+        local_read = self.service.execute(
+            "get_record", record_id="requirement-research-local", realisation="realisation-research",
+        )
+        self.assertEqual(local_read["status"], "ok", local_read)
+        self.assertIn("metadata", local_read["data"]["record"])
+        unknown = self.service.execute(
+            "analyse_impact", record_id="requirement-shared-meaning", change_kind="revision",
+        )["data"]
+        self.assertIn("realisation-book", unknown["unknown"])
+        self.assertNotIn("realisation-book", unknown["affected"])
+        self.assertIn("realisation-research", unknown["affected"])
+        self.assertFalse(unknown["pins_rewritten"])
+        self.repin("realisation-book", info["before"], "compatible")
+        breaking = self.service.execute(
+            "analyse_impact", record_id="requirement-shared-meaning", change_kind="revision",
+        )["data"]
+        self.assertIn("realisation-book", breaking["affected"])
+        self.assertNotIn("realisation-book", breaking["unknown"])
+        self.repin("realisation-book", info["after"], "compatible")
+        matching = self.service.execute(
+            "analyse_impact", record_id="requirement-shared-meaning", change_kind="revision",
+        )["data"]
+        self.assertNotIn("realisation-book", matching["affected"])
+        self.assertNotIn("realisation-book", matching["unknown"])
+        self.assertIn("realisation-research", matching["affected"])
+        self.repin("realisation-book", "rev-missing", "compatible")
+        again = self.service.execute(
+            "analyse_impact", record_id="requirement-shared-meaning", change_kind="revision",
+        )["data"]
+        self.assertIn("realisation-book", again["unknown"])
+        self.assertNotIn("realisation-book", again["affected"])
+        self.repin("realisation-research", info["after"], "exact")
+        self.repin("realisation-book", info["before"], "compatible")
+        research = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-research",
+        )
+        book = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        self.assertEqual(research["data"]["record"]["description"], changed)
+        self.assertEqual(book["data"]["record"]["description"], before)
+        self.repin("realisation-book", info["after"], "compatible")
+        book_now = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-book",
+        )
+        research_still = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-research",
+        )
+        self.assertEqual(book_now["data"]["record"]["description"], changed)
+        self.assertEqual(research_still["data"]["record"]["description"], changed)
+        pins = {
+            item["from"]: item["pin"]["revision"]
+            for item in json.loads((self.root / "knowledge/relationships/links.json").read_text())
+            if item["type"] == "references"
+        }
+        self.assertEqual(pins["realisation-verification"], "rev-contract-0")
+        untouched = self.service.execute(
+            "get_record", record_id="requirement-shared-meaning", realisation="realisation-verification",
+        )
+        self.assertEqual(untouched["findings"][0]["rule"], "revision.unavailable")
+        files = sorted(path.name for path in (self.root / "revisions").glob("*.json"))
+        quiet = self.propose("Status without a new contract", [{
+            "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
+            "patch": {
+                "status": "partial",
+                "metadata": {"gaps": "Acceptance is unchanged, so this is not a new contract revision."},
+            },
+        }])
+        self.assertNotIn("foundation_revisions", self.commit(quiet["data"]["proposal_id"])["data"])
+        self.assertEqual(sorted(path.name for path in (self.root / "revisions").glob("*.json")), files)
+
+    def test_entity_linkage_derives_the_domain_surface(self):
+        scopes = self.service.execute("validate_scopes")["data"]
+        surface = {item["id"]: item for item in scopes["linkage_surface"]}
+        pair = surface["linkage-scripture-narrative"]
+        self.assertEqual(pair["endpoints"], ["requirement-book-local", "requirement-research-local"])
+        self.assertEqual(pair["domains"], ["domain-narrative", "domain-scripture"])
+        self.assertEqual(pair["relations"], 2)
+        nary = surface["linkage-irreducible"]
+        self.assertEqual(sorted(nary["endpoints"]), [
+            "requirement-book-local", "requirement-research-local", "requirement-worship-local",
+        ])
+        self.assertEqual(nary["domains"], ["domain-narrative", "domain-scripture", "domain-worship"])
+        self.assertEqual(nary["relations"], 1)
+        meanings = {
+            relation["meaning"]
+            for relation in self.service.execute("get_record", record_id="linkage-scripture-narrative")["data"]["record"]["metadata"]["relations"]
+        }
+        self.assertEqual(meanings, {"cites", "illustrates"})
+        second = self.propose("Second entity pair in the same domains", [
+            {"op": "add_record", "record": {
+                "id": "requirement-scripture-again", "type": "Requirement", "name": "Scripture again",
+                "description": "A second scripture requirement shall stay a distinct endpoint.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "acceptance": "Given domain scripture, this requirement is not the first research note.",
+                    "authority": {"context": "realisation-research", "kind": "realisation"},
+                },
+            }},
+            {"op": "add_relationship", "relationship": {
+                "type": "specifies", "from": "requirement-scripture-again", "to": "model-research",
+                "rationale": "The second scripture requirement reaches the research intent.",
+            }},
+            {"op": "add_relationship", "relationship": {
+                "type": "owned_by", "from": "requirement-scripture-again", "to": "domain-scripture",
+                "rationale": "The second scripture requirement belongs to the scripture domain.",
+            }},
+            {"op": "add_record", "record": {
+                "id": "requirement-narrative-again", "type": "Requirement", "name": "Narrative again",
+                "description": "A second narrative requirement shall stay a distinct endpoint.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "acceptance": "Given domain narrative, this requirement is not the book note.",
+                    "authority": {"context": "realisation-book", "kind": "realisation"},
+                },
+            }},
+            {"op": "add_relationship", "relationship": {
+                "type": "specifies", "from": "requirement-narrative-again", "to": "model-book",
+                "rationale": "The second narrative requirement reaches the book intent.",
+            }},
+            {"op": "add_relationship", "relationship": {
+                "type": "owned_by", "from": "requirement-narrative-again", "to": "domain-narrative",
+                "rationale": "The second narrative requirement belongs to the narrative domain.",
+            }},
+            {"op": "add_record", "record": {
+                "id": "linkage-second-pair", "type": "Linkage", "name": "Second scripture narrative pair",
+                "description": "Another entity pair in the same two domains.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "endpoints": ["requirement-narrative-again", "requirement-scripture-again"],
+                    "relations": [
+                        {"from": "requirement-scripture-again", "to": "requirement-narrative-again",
+                         "meaning": "grounds", "rationale": "The second pair has its own direction and meaning."},
+                        {"from": "requirement-narrative-again", "to": "requirement-scripture-again",
+                         "meaning": "answers", "rationale": "The reverse direction stays on the same linkage."},
+                    ],
+                },
+            }},
+        ])
+        self.commit(second["data"]["proposal_id"])
+        model = self.service.execute("validate_model")
+        self.assertEqual(model["status"], "ok", model)
+        self.assertFalse(any(item.rule == "linkage.pair" for item in structural_findings(JsonStorage(self.root).load())))
+        refreshed = {item["id"]: item for item in self.service.execute("validate_scopes")["data"]["linkage_surface"]}
+        self.assertEqual(refreshed["linkage-second-pair"]["domains"], ["domain-narrative", "domain-scripture"])
+        self.assertEqual(sorted(refreshed["linkage-second-pair"]["endpoints"]), [
+            "requirement-narrative-again", "requirement-scripture-again",
+        ])
+        self.assertNotEqual(sorted(refreshed["linkage-scripture-narrative"]["endpoints"]), sorted(refreshed["linkage-second-pair"]["endpoints"]))
+        nodes = json.loads((self.root / "knowledge/nodes/records.json").read_text())
+        for node in nodes:
+            if node["id"] == "linkage-scripture-narrative":
+                node["metadata"]["endpoints"] = ["domain-narrative", "domain-scripture"]
+                node["metadata"]["relations"] = [
+                    {"from": "domain-scripture", "to": "domain-narrative", "meaning": "cites", "rationale": "Domain endpoints remain a valid surface."},
+                ]
+        (self.root / "knowledge/nodes/records.json").write_bytes(json_bytes(nodes))
+        loaded = JsonStorage(self.root).load()
+        self.assertFalse(any(item.rule == "linkage.endpoint" for item in structural_findings(loaded)))
+        for node in nodes:
+            if node["id"] == "linkage-scripture-narrative":
+                node["metadata"]["endpoints"] = ["requirement-delivery-local", "requirement-book-local"]
+                node["metadata"]["relations"] = [{
+                    "from": "requirement-delivery-local", "to": "requirement-book-local",
+                    "meaning": "uses", "rationale": "Delivery has no owning domain in this fixture.",
+                }]
+        (self.root / "knowledge/nodes/records.json").write_bytes(json_bytes(nodes))
+        findings = structural_findings(JsonStorage(self.root).load())
+        self.assertTrue(any("no owning domain" in item.message for item in findings))
+
+    def test_proposition_carries_claims_without_becoming_a_requirement(self):
+        warrants = [
+            {"kind": "empirical", "grounds": ["requirement-shared-meaning"]},
+            {"kind": "deduction", "grounds": ["requirement-shared-meaning"]},
+            {"kind": "revelation", "grounds": ["requirement-shared-meaning"]},
+        ]
+        proposed = self.propose("Observation and unresolved claim", [
+            {"op": "add_record", "record": {
+                "id": "proposition-observed-reading", "type": "Proposition", "name": "Observed reading",
+                "description": "An observation stays a proposition.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "authority": {"context": "realisation-research", "kind": "realisation"},
+                    "epistemic": {
+                        "statement_type": "observation",
+                        "warrant": {"kind": "empirical", "grounds": ["requirement-shared-meaning"]},
+                        "warrants": warrants,
+                        "adoption": "provisional",
+                    },
+                },
+            }},
+            {"op": "add_relationship", "relationship": {
+                "type": "owned_by", "from": "proposition-observed-reading", "to": "domain-scripture",
+                "rationale": "The observation is owned by the scripture domain.",
+            }},
+            {"op": "add_record", "record": {
+                "id": "proposition-unresolved-claim", "type": "Proposition", "name": "Unresolved claim",
+                "description": "An unresolved claim is not adopted and is not a requirement.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "epistemic": {
+                        "statement_type": "hypothesis",
+                        "warrant": {"kind": "unresolved", "grounds": []},
+                        "adoption": "undetermined",
+                    },
+                },
+            }},
+        ])
+        self.commit(proposed["data"]["proposal_id"])
+        self.assertEqual(self.service.execute("validate_model")["status"], "ok")
+        observed = self.service.execute("get_record", record_id="proposition-observed-reading")["data"]["record"]
+        self.assertEqual(observed["type"], "Proposition")
+        self.assertEqual(observed["metadata"]["epistemic"]["statement_type"], "observation")
+        self.assertEqual(len(observed["metadata"]["epistemic"]["warrants"]), 3)
+        unresolved = self.service.execute("get_record", record_id="proposition-unresolved-claim")["data"]["record"]
+        self.assertEqual(unresolved["metadata"]["epistemic"]["warrant"]["kind"], "unresolved")
+        self.assertNotIn("epistemic", self.service.execute("get_record", record_id="requirement-worship-local")["data"]["record"]["metadata"])
+        hypothesis = self.service.execute("get_record", record_id="decision-adopted-hypothesis")["data"]["record"]
+        self.assertEqual(hypothesis["metadata"]["epistemic"]["warrant"]["kind"], "coherence")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = seed(Path(tmp) / "project")
+            (root / "meta").mkdir()
+            (root / "meta" / "open-questions.md").write_text(
+                "# Open questions\n\nThis is the only independent list. Refer to a question by its ID.\n",
+                encoding="utf-8",
+            )
+            service = ModelService(root)
+            revision = service.execute("get_model_revision")["model_revision"]
+            rejected = service.execute(
+                "propose_change", title="Proposition on 2.0.0",
+                changes=[{"op": "add_record", "record": {
+                    "id": "proposition-observation", "type": "Proposition", "name": "Observation",
+                    "description": "A claim that is not valid on 2.0.0.", "metadata": {"basis": "stated"},
+                }}],
+                expected_revision=revision, origin="human-authored", author="test",
+            )
+            self.assertTrue(any("Proposition" in item["message"] for item in rejected["data"]["validation_findings"]))
+
+    def test_realisation_scope_includes_consumed_foundation_records(self):
+        self.assertEqual(self.service.execute("validate_classification")["data"]["validation_status"], "valid")
+        added = self.propose("Unreferenced foundation", [
+            {"op": "add_record", "foundation_change": True, "record": {
+                "id": "foundation-other", "type": "Foundation", "name": "Other context",
+                "description": "A foundation the book realisation does not reference.",
+                "status": "planned", "metadata": {"basis": "stated"},
+            }},
+            {"op": "add_record", "foundation_change": True, "record": {
+                "id": "requirement-other-meaning", "type": "Requirement", "name": "Other meaning",
+                "description": "The other foundation shall stay outside the book consumer.",
+                "status": "planned",
+                "metadata": {
+                    "basis": "stated",
+                    "acceptance": "Given the book realisation, this requirement is outside its reference set.",
+                    "authority": {"context": "foundation-other", "kind": "foundation"},
+                },
+            }},
+            {"op": "add_relationship", "foundation_change": True, "relationship": {
+                "type": "specifies", "from": "requirement-other-meaning", "to": "model-book",
+                "rationale": "The requirement is attached so the candidate reaches an intent.",
+            }},
+        ])
+        self.commit(added["data"]["proposal_id"])
+        current = self.service.execute("get_classification")["data"]
+        before_revision = self.service.execute("get_model_revision")["model_revision"]
+        document = deepcopy(current["document"])
+        document["groups"].extend([
+            {
+                "id": "book.marker", "namespace": "book", "name": "marker",
+                "entity_types": ["Requirement"], "realisations": ["realisation-book"],
+                "labels": ["noted"], "min": 1, "max": 1,
+            },
+            {
+                "id": "research.marker", "namespace": "research", "name": "marker",
+                "entity_types": ["Requirement"], "realisations": ["realisation-research"],
+                "labels": ["open"], "min": 0, "max": 1,
+            },
+        ])
+        document["assignments"].extend([
+            {"group": "book.marker", "record": "requirement-shared-meaning", "labels": ["noted"]},
+            {"group": "book.marker", "record": "requirement-book-local", "labels": ["noted"]},
+            {"group": "research.marker", "record": "requirement-shared-meaning", "labels": ["open"]},
+        ])
+        stored = self.service.execute(
+            "put_classification", document=document, expected_classification_revision=current["revision"],
+        )
+        self.assertEqual(stored["status"], "ok", stored)
+        self.assertEqual(self.service.execute("get_model_revision")["model_revision"], before_revision)
+        checked = self.service.execute("validate_classification")
+        self.assertEqual(checked["data"]["validation_status"], "valid", checked)
+        labels = {
+            (item["group"], item["record"]): item["labels"]
+            for item in self.service.execute("get_classification")["data"]["document"]["assignments"]
+        }
+        self.assertEqual(labels[("book.marker", "requirement-shared-meaning")], ["noted"])
+        self.assertEqual(labels[("research.marker", "requirement-shared-meaning")], ["open"])
+        outside = deepcopy(document)
+        outside["assignments"].append({"group": "book.marker", "record": "requirement-research-local", "labels": ["noted"]})
+        refused = self.service.execute(
+            "put_classification", document=outside,
+            expected_classification_revision=self.service.execute("get_classification")["data"]["revision"],
+        )
+        self.assertTrue(any(item["rule"] == "classification.scope" for item in refused["findings"]))
+        other = deepcopy(document)
+        other["assignments"].append({"group": "book.marker", "record": "requirement-other-meaning", "labels": ["noted"]})
+        refused_other = self.service.execute(
+            "put_classification", document=other,
+            expected_classification_revision=self.service.execute("get_classification")["data"]["revision"],
+        )
+        self.assertTrue(any(item["rule"] == "classification.scope" for item in refused_other["findings"]))
+        missing = deepcopy(document)
+        missing["assignments"] = [
+            item for item in missing["assignments"] if item["record"] != "requirement-book-local" or item["group"] != "book.marker"
+        ]
+        refused_missing = self.service.execute(
+            "put_classification", document=missing,
+            expected_classification_revision=self.service.execute("get_classification")["data"]["revision"],
+        )
+        self.assertTrue(any(
+            item["rule"] == "classification.cardinality" and item["record_id"] == "requirement-book-local"
+            for item in refused_missing["findings"]
+        ))
+        self.assertFalse(any(item["record_id"] == "requirement-other-meaning" for item in refused_missing["findings"]))
+
+    def test_skill_does_not_treat_a_recorded_identity_as_authentication(self):
+        text = (ROOT / ".kiro/skills/intent-modelling/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("A recorded reviewer identity is not authentication.", text)
+        self.assertIn("Do not fabricate a human approval or a signature.", text)
 
 
 if __name__ == "__main__":

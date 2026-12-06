@@ -15,8 +15,9 @@ with `metamodel.identity`.
 The chain remains Intent → Outcome → Model → Requirement. Actor, System,
 Policy, Decision and Project keep their meanings. Participants, evidence,
 basis, status, refinement depth and trace-to-intent rules are unchanged.
-2.0.0 projects reject Foundation, Realisation, Domain and Linkage, and they
-reject `references` and `owned_by`. Same-type names still collide on 2.0.0.
+2.0.0 projects reject Proposition, Foundation, Realisation, Domain and
+Linkage, and they reject `references` and `owned_by`. Same-type names still
+collide on 2.0.0.
 `get_metamodel` on a 2.0.0 project has no `experimental` field.
 
 ## What 2.1.0 adds
@@ -29,21 +30,25 @@ need evidence, and they do not trace to an Intent.
 | Foundation | `foundation-` | Shared context other records may address |
 | Realisation | `realisation-` | A purpose-specific use of that context |
 | Domain | `domain-` | An organisational working context |
-| Linkage | `linkage-` | An explicit surface between domains |
+| Linkage | `linkage-` | An explicit surface between canonical endpoints |
+| Proposition | `proposition-` | A claim that is not an Intent, Outcome, Model or Requirement |
 
 `references` goes from Realisation to Foundation and carries `pin` with exactly
 `revision` (non-empty string) and `compatibility` (`exact` or `compatible`).
 `owned_by` goes from a member record to one Domain. Foundation, Realisation,
-Domain and Linkage are not members. Zero `owned_by` links means the record is
-shared and domain-independent.
+Domain and Linkage are not members. A Proposition is a member when it has an
+owner. Zero `owned_by` links means the record is shared and domain-independent.
 
 Optional `metadata.authority` has exactly `context` and `kind`. `kind` is
 `foundation` or `realisation`, and `context` must be an existing record of
 that type. Omitted authority is allowed.
 
-Optional `metadata.epistemic` has exactly `statement_type`, `warrant` and
-`adoption`. It is checked only when present on a 2.1.0 project. Requirements
-do not need it. The validator does not change adoption, status or basis.
+Optional `metadata.epistemic` has `statement_type`, `warrant` and `adoption`.
+`warrants` is an optional list of additional `{kind, grounds}` objects. No
+other key is accepted. It is checked only when present on a 2.1.0 project.
+Requirements do not need it. A Proposition can carry an observation or a
+hypothesis without being stored as a Requirement or a Decision. The validator
+does not change adoption, status or basis, and coherence is not treated as proof.
 
 Statement types: premise, observation, definition, inference, hypothesis.
 Adoption: adopted, provisional, undetermined, rejected.
@@ -85,14 +90,26 @@ clear explicit dependants.
   reported and does not loop. A `depends_on` edge that does not connect two
   records is `invalid` when it touches this closure.
 - `revision`: those dependants, plus realisations whose pin is `exact`.
-  A `compatible` pin is `unknown`. This report does not decide compatibility.
-  Pins are not rewritten.
+  A `compatible` pin with no stored contract is `unknown`. When the stored
+  contract of the changed record differs in name, description or acceptance,
+  that realisation is `affected`. When it matches, the realisation is neither
+  affected nor unknown. Pins are not rewritten.
+- A foundation-contract change on a 2.1.0 project writes
+  `revisions/<sha256>.json` for the previous contract, when it is non-empty,
+  and for the resulting contract. The id is the SHA-256 of the canonical
+  contract. Provenance-only edits, local realisation edits and pin moves do
+  not write a revision. `get_record` with `revision` or `realisation` returns
+  that stored contract. A missing pin is `revision.unavailable` and is not
+  replaced with the live record. An unscoped `get_record` stays live.
 - A duplicate record id, or a record or relationship that is not an object,
   leaves `unaffected_domains` empty. The remaining domains are `unknown`.
 
 `validate_scopes` returns every domain scope, every linkage scope, global
-findings that have no record, and the model scope. Relationship findings are
-mapped through the relationship's endpoints to the owning domain or linkage.
+findings that have no record, the model scope, and `linkage_surface`.
+Relationship findings are mapped through the relationship's endpoints to the
+owning domain or linkage. `linkage_surface` lists each linkage's endpoints,
+the domains derived from `owned_by` (a Domain endpoint contributes itself),
+and the relation count.
 `validate_model` with `domain:<id>` or `linkage:<id>` raises only for that
 scope. Linkage findings stay out of domain scopes.
 
@@ -111,7 +128,11 @@ The document has exactly `groups` and `assignments`. A group id is
 `namespace.name`. Scope keys `entity_types`, `domains` and `realisations`
 are optional. An omitted dimension is unrestricted. An explicit empty list
 matches nothing. Null is an error and is not coerced. Present dimensions
-combine with AND. Values inside one dimension combine with OR.
+combine with AND. Values inside one dimension combine with OR. A realisation
+value matches a record authored in that realisation, and a foundation-governed
+record of a foundation that the realisation references. It does not match
+another realisation's local records or a foundation that realisation does not
+reference. Labels stay independent of the semantic revision.
 
 `min` and `max` are integers, `0 <= min <= max <= 32`. Cardinality 0 is
 `min` 0, `max` 0 and an empty label list. `min` cannot exceed the number of
@@ -126,9 +147,10 @@ Validation runs against the model and scope at the time of the call.
 `plan_metamodel_migration` is read-only. `dry_run` is true and `writes` is
 false. Moving 2.0.0 to 2.1.0 is a version-field change of `imk.json` and
 `metamodel.json` together, done by a person in git. Record arrays are not
-rewritten. Returning to 2.0.0 is blocked while any Foundation, Realisation,
-Domain or Linkage record exists. Ordinary Requirements are not blocking
-records.
+rewritten. Returning to 2.0.0 is blocked while any Proposition, Foundation,
+Realisation, Domain or Linkage record exists. Ordinary Requirements are not
+blocking records. A 2.1.0-only relationship does not become valid by changing
+the version field back to 2.0.0.
 
 New validator code is trusted code. Review it before it verifies a new model
 transition. This candidate does not bump `iomr-manifest.json`, does not
@@ -141,16 +163,20 @@ OQ-003, OQ-004, OQ-005 and OQ-006 are open in the canonical register
 `proposal-556331989d4edf55c5f02df0`. The experiment decides only what a reversible
 candidate needs:
 
-- Linkage endpoints are a list of at least two domains. A relation may be
-  binary (`from`/`to`) or n-ary (`participants`). One linkage per domain pair
-  is not a global failure. Set `linkagePairCheck` to `candidate` in `imk.json`
-  to report binary pairs that share an unordered endpoint set. OQ-003 stays open.
+- Linkage endpoints are canonical records. A domain endpoint remains valid.
+  Any other endpoint needs an owning domain, and the domain surface is derived
+  from that ownership. A relation may be binary (`from`/`to`) or n-ary
+  (`participants`). One linkage per endpoint pair is not a global failure.
+  Set `linkagePairCheck` to `candidate` in `imk.json` to report binary pairs
+  that share an unordered endpoint set. OQ-003 stays open.
 - A realisation may reference more than one foundation. Exactly one foundation
-  is not enforced. OQ-004 stays open.
+  is not enforced. A pin names a stored contract when that revision file
+  exists. OQ-004 stays open.
 - The epistemic vocabulary above is fixed for this candidate and is not
-  extensible. One object per record. OQ-005 stays open.
+  extensible. `warrant` remains one object. `warrants` can list more. A
+  Proposition is available for claims that are not requirements. OQ-005 stays open.
 - Explicit empty scope matches nothing. Omitted scope is unrestricted.
-  OQ-006 stays open.
+  Realisation scope follows the reference set. OQ-006 stays open.
 
 ## Example
 

@@ -115,6 +115,11 @@ class JsonStorage:
         paths.update(source["path"] for source in self.config.get("sources", []))
         for role in ROLES:
             paths.update((f"docs/REQUIREMENTS-{role}.md", f"docs/REQUIREMENTS-{role}-appendix.md"))
+        revision_dir = self.root / "revisions"
+        if revision_dir.is_dir():
+            for path in sorted(revision_dir.glob("*.json")):
+                if path.is_file() and not path.is_symlink() and len(path.stem) == 64 and all(ch in "0123456789abcdef" for ch in path.stem):
+                    paths.add(path.relative_to(self.root).as_posix())
         return paths
 
     def snapshot(self) -> dict[str, str | None]:

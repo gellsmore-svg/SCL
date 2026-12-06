@@ -1,0 +1,30 @@
+{
+  "title": "Add question: Can a consumer status label such as working definition, scriptural constraint, or a split mathematical result and hypothesis be stored without loss?",
+  "changes": [
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-007",
+        "Question": "Can a consumer status label such as working definition, scriptural constraint, or a split mathematical result and hypothesis be stored without loss?",
+        "Context": "Relational Substrate review/p3-metamodel-proving-ground at dd6ee86 records the loss as OQ-001. Working definition was stored as definition, unresolved, and provisional. The admissibility row used demonstration for the manuscript label plus an unresolved warrant. The three-level sentence says ontology and the consumer domain is named metaphysics. OQ-005 stays open.",
+        "Raised by": "implementation agent",
+        "Date raised": "2026-12-06",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "maintainer",
+        "Blocks": "model-epistemic-integrity",
+        "Resolution": "unresolved",
+        "Evidence": "Relational Substrate PR 24 commit dd6ee86 question OQ-001, https://github.com/gellsmore-svg/Relational-Substrate/pull/24"
+      }
+    }
+  ],
+  "base_revision": "3f65ab5450fad7a108b738ba5bdaa21abdbd3e4b7c81cbdd708ad586672f2066",
+  "origin": "ai-inferred",
+  "author": "grok",
+  "state": "committed",
+  "id": "proposal-8c444e3fe5c136a51e87493d",
+  "approval": {
+    "identity": "gellsmore-svg"
+  },
+  "committed_revision": "ea35d4086e97303e862e32cfa5b1794f2d4f06d00a397bfaa10bf7828de2449c"
+}

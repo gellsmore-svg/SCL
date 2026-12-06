@@ -85,3 +85,17 @@ This is the only independent list. Refer to a question by its ID.
 - Blocks: model-consumer-classification
 - Resolution: unresolved
 - Evidence: coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification
+
+## OQ-007
+
+- ID: OQ-007
+- Question: Can a consumer status label such as working definition, scriptural constraint, or a split mathematical result and hypothesis be stored without loss?
+- Context: Relational Substrate review/p3-metamodel-proving-ground at dd6ee86 records the loss as OQ-001. Working definition was stored as definition, unresolved, and provisional. The admissibility row used demonstration for the manuscript label plus an unresolved warrant. The three-level sentence says ontology and the consumer domain is named metaphysics. OQ-005 stays open.
+- Raised by: implementation agent
+- Date raised: 2026-12-06
+- Status: open
+- Risk Level: High
+- Owner: maintainer
+- Blocks: model-epistemic-integrity
+- Resolution: unresolved
+- Evidence: Relational Substrate PR 24 commit dd6ee86 question OQ-001, https://github.com/gellsmore-svg/Relational-Substrate/pull/24

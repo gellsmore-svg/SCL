@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src/tooling'))
 from test_scl import mini_model, rel
 from scl.contracts import ServiceError
-from scl.domain import digest
+from scl.approval import ReviewerApproval, verifier_from_environment
+from scl.domain import canonical, digest
 from scl.export import generated_findings, write_generated
 from scl.governance import verify_transition
 from scl.model import load_model, structural_findings
@@ -47,6 +48,7 @@ def requirement(name='New rule'):
 
 class ServiceTests(unittest.TestCase):
     def setUp(self):
+        self._signers_env = os.environ.pop('SCL_ALLOWED_SIGNERS', None)
         self.temp = tempfile.TemporaryDirectory()
         self.root = seed(Path(self.temp.name)/'project')
         self.service = ModelService(self.root)
@@ -55,6 +57,8 @@ class ServiceTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+        if self._signers_env is not None:
+            os.environ['SCL_ALLOWED_SIGNERS'] = self._signers_env
 
     def call(self, operation_name, **params):
         return self.service.execute(operation_name, **params)
@@ -214,6 +218,56 @@ class ServiceTests(unittest.TestCase):
         p=self.propose()
         r=self.call('approve_change',proposal_id=p['proposal_id'],identity='',expected_revision=self.revision)
         self.assertEqual(r['findings'][0]['rule'],'approval.invalid')
+
+    def test_signature_without_signers_is_not_accepted(self):
+        p = self.propose()
+        refused = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer',
+                            signature='not-a-signature', expected_revision=self.revision)
+        self.assertEqual(refused['findings'][0]['rule'], 'approval.unavailable')
+        self.assertFalse(self.service.approval.signature_required)
+
+    def test_configured_signers_require_a_valid_signature(self):
+        keys = tempfile.TemporaryDirectory()
+        try:
+            key = Path(keys.name) / 'review'
+            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key)], check=True)
+            signers = Path(keys.name) / 'allowed_signers'
+            signers.write_text('test-reviewer ' + key.with_suffix('.pub').read_text())
+            with patch.dict(os.environ, {'SCL_ALLOWED_SIGNERS': str(signers)}):
+                self.service = ModelService(self.root)
+            self.verifier = self.service.approval
+            self.assertTrue(self.service.approval.signature_required)
+            p = self.propose()
+            missing = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer', expected_revision=self.revision)
+            self.assertEqual(missing['findings'][0]['rule'], 'approval.invalid')
+            preview = self.call('preview_change', proposal_id=p['proposal_id'], reviewer='test-reviewer')
+            with tempfile.TemporaryDirectory() as directory:
+                payload = Path(directory) / 'payload'
+                payload.write_bytes(canonical(preview['data']['approval_payload']))
+                subprocess.run(['ssh-keygen', '-Y', 'sign', '-f', str(key), '-n', 'scl-iomr-v1', str(payload)], check=True, capture_output=True)
+                signature = payload.with_suffix('.sig').read_text()
+            base = Path(self.temp.name) / 'signed-base'
+            shutil.copytree(self.root, base)
+            approved = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer',
+                                 signature=signature, expected_revision=self.revision)
+            self.assertEqual(approved['status'], 'ok', approved)
+            self.call('commit_change', proposal_id=p['proposal_id'], expected_revision=self.revision)
+            receipt = next((self.root / '.scl/receipts').glob('*.json'))
+            data = json.loads(receipt.read_text())
+            self.assertIn('signature', data['approval'])
+            self.assertEqual(verify_transition(base, self.root, ReviewerApproval(signers)), [])
+            self.assertEqual(verify_transition(base, self.root, ReviewerApproval())[0].rule, 'approval.unavailable')
+            data['approval']['signature'] = 'forged'
+            receipt.write_bytes(json_bytes(data))
+            self.assertEqual(verify_transition(base, self.root, ReviewerApproval(signers))[0].rule, 'approval.invalid')
+        finally:
+            keys.cleanup()
+
+    def test_signers_file_inside_the_checkout_is_rejected(self):
+        with patch.dict(os.environ, {'SCL_ALLOWED_SIGNERS': str(self.root / 'keys')}):
+            with self.assertRaises(ServiceError) as caught:
+                verifier_from_environment(self.root)
+        self.assertEqual(caught.exception.findings[0].rule, 'approval.trust')
 
     def test_retries_are_idempotent(self):
         a=self.propose();b=self.propose();self.assertEqual(a['proposal_id'],b['proposal_id'])

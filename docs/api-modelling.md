@@ -12,7 +12,7 @@ HTTP, databases, remote identity providers and an execution runtime are not impl
 - `service.py`: discovery, proposal lifecycle, validation, approval and integration.
 - `storage.py`: `Storage` protocol and `JsonStorage`; project paths, stable file
   ownership, revisions, proposals, receipts, locking and recoverable writes.
-- `approval.py`: records the reviewer identity. The service does not use a signing key.
+- `approval.py`: records the reviewer identity. A detached SSH signature is optional when `SCL_ALLOWED_SIGNERS` is set outside the checkout. The service does not hold a private key.
 - `cli.py` and `mcp_server.py`: interface adapters without independent mutation rules.
 - `governance.py`: read-only trusted CI verifier for reviewed canonical transitions.
 
@@ -214,7 +214,14 @@ withdrawal, not a review decision. `approve_change` is the review record.
 The receipt stores the reviewer identity, proposal digest, prior revision and the
 before/after file-hash maps, including canonical files, metamodel configuration,
 declared source bytes and generated documents. Approval is cleared when the proposal
-changes. No signing key is used.
+changes.
+
+A detached OpenSSH signature is optional and is more than most reviews need. Leave
+`SCL_ALLOWED_SIGNERS` unset and omit `signature`. When that variable names an
+allowed-signers file outside the checkout, `approve_change` also requires
+`signature`: a detached signature of `approval_payload` for namespace `scl-iomr-v1`.
+The private key stays with the reviewer. Trusted CI passes `--allowed-signers` only
+for a host that chose this check. A signature without that file is not accepted.
 
 ## Authoritative boundary and hosting setup
 

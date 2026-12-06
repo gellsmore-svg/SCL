@@ -26,6 +26,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify the reviewed transition with trusted code
+        env:
+          SCL_REVIEW_SIGNERS: ${{ vars.SCL_REVIEW_SIGNERS }}
         run: |
-          PYTHONPATH="$GITHUB_WORKSPACE/trusted/src/tooling" python -m scl.governance \
-            --base "$GITHUB_WORKSPACE/trusted" --candidate "$GITHUB_WORKSPACE/candidate"
+          args=(--base "$GITHUB_WORKSPACE/trusted" --candidate "$GITHUB_WORKSPACE/candidate")
+          if [ -n "$SCL_REVIEW_SIGNERS" ]; then
+            printf '%s\n' "$SCL_REVIEW_SIGNERS" > "$RUNNER_TEMP/allowed_signers"
+            args+=(--allowed-signers "$RUNNER_TEMP/allowed_signers")
+          fi
+          PYTHONPATH="$GITHUB_WORKSPACE/trusted/src/tooling" python -m scl.governance "${args[@]}"

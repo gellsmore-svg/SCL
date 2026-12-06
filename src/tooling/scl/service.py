@@ -32,10 +32,10 @@ OPERATIONS = {
     "propose_change": "Store a coherent change set and validate its complete candidate.",
     "update_proposal": "Replace or rebase a proposal; invalidate earlier approval.",
     "get_proposal": "Read proposal state and its content revision.",
-    "preview_change": "Preview affected records and the exact signable approval payload.",
+    "preview_change": "Preview affected records and the approval payload. Sign that payload only when the host requires a detached signature.",
     "validate_proposal": "Validate the entire candidate graph without committing it.",
     "reject_proposal": "Close a proposal without changing canonical content.",
-    "approve_change": "Record the reviewer identity for this exact candidate.",
+    "approve_change": "Record the reviewer identity for this exact candidate. A detached signature is required only when the host configured allowed signers.",
     "commit_change": "Integrate an approved candidate and derived documents in one recoverable transaction.",
     "add_intent": "Propose an Intent; complete lower-layer coverage in the same proposal.",
     "add_outcome": "Propose an Outcome and automatically link it to its Intent.",
@@ -119,7 +119,9 @@ class ModelService:
                 "model_location": self.storage.model_location, "metamodel": self._get_metamodel(),
                 "related_records": self._find_records(query=query, limit=limit),
                 "sources": loaded.sources, "approval_available": True,
+                "signature_required": self.approval.signature_required,
                 "governance": ["Commit requires approve_change with a reviewer identity.",
+                               "A detached SSH signature is optional. Set SCL_ALLOWED_SIGNERS outside the checkout to require one.",
                                "Validation is not approval. Inferred basis is retained in provenance and approved as derived.",
                                "No record deletion. Retirement requires supersession. Complete candidate graphs are validated.",
                                "Direct canonical editing is unsupported. Required trusted CI verifies reviewed transitions."],
@@ -265,7 +267,8 @@ class ModelService:
     def _proposal_report(self, proposal, reviewer="pending-review", offset=0, limit=20):
         from dataclasses import asdict
         data = {"proposal_id": proposal["id"], "proposal_revision": proposal_revision(proposal),
-                "state": proposal["state"], "required_approvals": ["reviewer"],
+                "state": proposal["state"],
+                "required_approvals": ["detached-signature"] if self.approval.signature_required else ["reviewer"],
                 "approval_verified": False, "validation_status": "invalid",
                 "changes": proposal.get("changes", [])}
         try:
@@ -278,7 +281,12 @@ class ModelService:
             data["relationship_ids"] = self._page([r["id"] for r in candidate.relationships if r["from"] in impact["affected_records"] or r["to"] in impact["affected_records"]], offset, limit)
             data["generated_files"] = [p for p in writes if p.endswith(".md")]
             data["approval_payload"] = payload
-            data["recommended_actions"] = ["Correct findings with update_proposal."] if findings else ["Call approve_change with the reviewer identity, then commit_change."]
+            if findings:
+                data["recommended_actions"] = ["Correct findings with update_proposal."]
+            elif self.approval.signature_required:
+                data["recommended_actions"] = ["Sign approval_payload, then call approve_change with the reviewer identity, the signature, and commit_change."]
+            else:
+                data["recommended_actions"] = ["Call approve_change with the reviewer identity, then commit_change."]
         except ServiceError as exc:
             data["validation_findings"] = [asdict(f) for f in exc.findings]
             data["retryable"] = exc.retryable
@@ -300,7 +308,7 @@ class ModelService:
         self._save(proposal)
         return self._get_proposal(proposal_id)
 
-    def _approve_change(self, proposal_id: str, identity: str, expected_revision: str):
+    def _approve_change(self, proposal_id: str, identity: str, expected_revision: str, signature: str | None = None):
         self._check_revision(expected_revision)
         proposal = self.storage.read_proposal(proposal_id)
         if proposal["state"] not in {"proposed", "approved"}:
@@ -311,6 +319,8 @@ class ModelService:
             error.findings = findings
             raise error
         approval = {"identity": identity}
+        if isinstance(signature, str) and signature.strip():
+            approval["signature"] = signature
         self.approval.verify(payload, approval)
         proposal.update(state="approved", approval=approval)
         self._save(proposal)

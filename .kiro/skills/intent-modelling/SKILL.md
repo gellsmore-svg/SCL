@@ -62,6 +62,8 @@ Step endpoints must be participants. `refines` remains same-type with the existi
   Do not claim an inference was human-authored.
 - Call `scl_approve_change` with the reviewer `identity` and `expected_revision`.
   A human-authored origin does not commit by itself. Commit still requires this call.
+  A detached SSH signature is optional. Pass `signature` only when the host set
+  `SCL_ALLOWED_SIGNERS` outside the checkout. Most reviews do not.
 - Call `scl_commit_change` only after approval. It rechecks the revision and
   candidate and writes canonical records, relationships, provenance and generated documents.
   Confirm `committed_revision`; no separate regeneration is needed.

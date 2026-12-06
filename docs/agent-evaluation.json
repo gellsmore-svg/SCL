@@ -4,8 +4,8 @@
     "description": "Add a Requirement under a known Model",
     "passed": true,
     "operations": 5,
-    "response_bytes": 11646,
-    "max_response_bytes": 4672,
+    "response_bytes": 12667,
+    "max_response_bytes": 5347,
     "direct_file_knowledge_required": false,
     "calls": [
       {
@@ -15,17 +15,17 @@
       },
       {
         "operation": "add_requirement",
-        "response_bytes": 4672,
+        "response_bytes": 5347,
         "status": "ok"
       },
       {
         "operation": "preview_change",
-        "response_bytes": 4670,
+        "response_bytes": 5345,
         "status": "ok"
       },
       {
         "operation": "approve_change",
-        "response_bytes": 1574,
+        "response_bytes": 1245,
         "status": "ok"
       },
       {
@@ -40,8 +40,8 @@
     "description": "Add an interaction, participants and constraints together",
     "passed": true,
     "operations": 5,
-    "response_bytes": 16662,
-    "max_response_bytes": 6401,
+    "response_bytes": 20663,
+    "max_response_bytes": 8566,
     "direct_file_knowledge_required": false,
     "calls": [
       {
@@ -51,17 +51,17 @@
       },
       {
         "operation": "add_model",
-        "response_bytes": 6401,
+        "response_bytes": 8566,
         "status": "ok"
       },
       {
         "operation": "preview_change",
-        "response_bytes": 6397,
+        "response_bytes": 8562,
         "status": "ok"
       },
       {
         "operation": "approve_change",
-        "response_bytes": 3065,
+        "response_bytes": 2736,
         "status": "ok"
       },
       {
@@ -76,8 +76,8 @@
     "description": "Discover and reuse an existing Intent/Outcome chain",
     "passed": true,
     "operations": 7,
-    "response_bytes": 12754,
-    "max_response_bytes": 4684,
+    "response_bytes": 13805,
+    "max_response_bytes": 5374,
     "direct_file_knowledge_required": false,
     "calls": [
       {
@@ -97,17 +97,17 @@
       },
       {
         "operation": "add_requirement",
-        "response_bytes": 4684,
+        "response_bytes": 5374,
         "status": "ok"
       },
       {
         "operation": "preview_change",
-        "response_bytes": 4682,
+        "response_bytes": 5372,
         "status": "ok"
       },
       {
         "operation": "approve_change",
-        "response_bytes": 1592,
+        "response_bytes": 1263,
         "status": "ok"
       },
       {
@@ -122,8 +122,8 @@
     "description": "Correct an illegal relationship from structured findings",
     "passed": true,
     "operations": 7,
-    "response_bytes": 12377,
-    "max_response_bytes": 4097,
+    "response_bytes": 12807,
+    "max_response_bytes": 4368,
     "direct_file_knowledge_required": false,
     "calls": [
       {
@@ -133,7 +133,7 @@
       },
       {
         "operation": "link_records",
-        "response_bytes": 1522,
+        "response_bytes": 1739,
         "status": "ok"
       },
       {
@@ -143,17 +143,17 @@
       },
       {
         "operation": "update_proposal",
-        "response_bytes": 4097,
+        "response_bytes": 4368,
         "status": "ok"
       },
       {
         "operation": "preview_change",
-        "response_bytes": 4096,
+        "response_bytes": 4367,
         "status": "ok"
       },
       {
         "operation": "approve_change",
-        "response_bytes": 1166,
+        "response_bytes": 837,
         "status": "ok"
       },
       {
@@ -168,8 +168,8 @@
     "description": "Rebase after a competing revision commits",
     "passed": true,
     "operations": 13,
-    "response_bytes": 29495,
-    "max_response_bytes": 4724,
+    "response_bytes": 32152,
+    "max_response_bytes": 5389,
     "direct_file_knowledge_required": false,
     "calls": [
       {
@@ -179,22 +179,22 @@
       },
       {
         "operation": "add_requirement",
-        "response_bytes": 4660,
+        "response_bytes": 5320,
         "status": "ok"
       },
       {
         "operation": "add_requirement",
-        "response_bytes": 4664,
+        "response_bytes": 5329,
         "status": "ok"
       },
       {
         "operation": "preview_change",
-        "response_bytes": 4658,
+        "response_bytes": 5318,
         "status": "ok"
       },
       {
         "operation": "approve_change",
-        "response_bytes": 1556,
+        "response_bytes": 1227,
         "status": "ok"
       },
       {
@@ -219,17 +219,17 @@
       },
       {
         "operation": "update_proposal",
-        "response_bytes": 4724,
+        "response_bytes": 5389,
         "status": "ok"
       },
       {
         "operation": "preview_change",
-        "response_bytes": 4722,
+        "response_bytes": 5387,
         "status": "ok"
       },
       {
         "operation": "approve_change",
-        "response_bytes": 1562,
+        "response_bytes": 1233,
         "status": "ok"
       },
       {
@@ -241,11 +241,11 @@
   },
   {
     "scenario": "F",
-    "description": "Block unauthenticated inferred integration",
+    "description": "Reject an unapproved commit and a blank reviewer",
     "passed": true,
-    "operations": 5,
-    "response_bytes": 5940,
-    "max_response_bytes": 4672,
+    "operations": 7,
+    "response_bytes": 13214,
+    "max_response_bytes": 5345,
     "direct_file_knowledge_required": false,
     "calls": [
       {
@@ -255,23 +255,33 @@
       },
       {
         "operation": "add_requirement",
-        "response_bytes": 4672,
+        "response_bytes": 5345,
         "status": "ok"
       },
       {
         "operation": "commit_change",
-        "response_bytes": 331,
+        "response_bytes": 308,
         "status": "error"
       },
       {
         "operation": "approve_change",
-        "response_bytes": 304,
+        "response_bytes": 242,
         "status": "error"
       },
       {
+        "operation": "preview_change",
+        "response_bytes": 5343,
+        "status": "ok"
+      },
+      {
+        "operation": "approve_change",
+        "response_bytes": 1246,
+        "status": "ok"
+      },
+      {
         "operation": "commit_change",
-        "response_bytes": 405,
-        "status": "error"
+        "response_bytes": 502,
+        "status": "ok"
       }
     ]
   }

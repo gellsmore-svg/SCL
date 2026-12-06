@@ -24,7 +24,7 @@ def evaluate():
             ('C','Discover and reuse an existing Intent/Outcome chain'),
             ('D','Correct an illegal relationship from structured findings'),
             ('E','Rebase after a competing revision commits'),
-            ('F','Block unauthenticated inferred integration')]:
+            ('F','Reject an unapproved commit and a blank reviewer')]:
             fixture=Scenario();fixture.operations=[];fixture.setUp()
             try:
                 if label=='A':
@@ -40,7 +40,7 @@ def evaluate():
                     fixture.commit(p['proposal_id'])
                 elif label=='D': fixture.test_invalid_change_can_be_corrected()
                 elif label=='E': fixture.test_stale_revision_and_explicit_rebase()
-                else: fixture.test_self_declared_approval_and_human_origin_grant_nothing()
+                else: fixture.test_commit_requires_an_explicit_reviewer()
                 reports.append({'scenario':label,'description':description,'passed':True,
                     'operations':len(fixture.operations),'response_bytes':sum(x['response_bytes'] for x in fixture.operations),
                     'max_response_bytes':max(x['response_bytes'] for x in fixture.operations),

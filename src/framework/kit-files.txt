@@ -2,10 +2,17 @@
 .kiro/skills/before-the-message/SKILL.md
 .kiro/skills/narrative-arc/SKILL.md
 docs/api-modelling.md
+docs/metamodel-2.1.0.md
 docs/ci/gitlab-trusted-model.yml
 imk
 meta/required-skills.md
 meta/iomr-model/metamodel.json
+src/examples/coherent-foundations/README.md
+src/examples/coherent-foundations/classification.json
+src/examples/coherent-foundations/imk.json
+src/examples/coherent-foundations/knowledge/metamodel.json
+src/examples/coherent-foundations/knowledge/nodes/records.json
+src/examples/coherent-foundations/knowledge/relationships/links.json
 src/examples/consumer-imk.json
 src/examples/consumer-model.json
 src/examples/question-register.md
@@ -16,6 +23,7 @@ src/framework/kit-files.txt
 src/prompts/gap-challenge.md
 src/prompts/mode-1.md
 src/prompts/mode-2.md
+src/schemas/iomr-metamodel-2.1.0.json
 src/schemas/project-manifest.schema.json
 src/templates/project-manifest.json
 src/tooling/cairn_core/__init__.py
@@ -36,6 +44,7 @@ src/tooling/scl/contracts.py
 src/tooling/scl/domain.py
 src/tooling/scl/export.py
 src/tooling/scl/findings.py
+src/tooling/scl/foundations.py
 src/tooling/scl/framework.py
 src/tooling/scl/gap.py
 src/tooling/scl/gates.py

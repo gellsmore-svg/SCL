@@ -16,9 +16,12 @@ HTTP, databases, remote identity providers and an execution runtime are not impl
 - `cli.py` and `mcp_server.py`: interface adapters without independent mutation rules.
 - `governance.py`: read-only trusted CI verifier for signed canonical transitions.
 
-The existing metamodel remains `iomr-evolved` 2.0.0. This is not a generic arbitrary
-metamodel interpreter. Record types, legality, refinement, traceability, participants,
-evidence and status rules retain their existing meanings.
+`iomr-evolved` 2.0.0 remains supported. `iomr-evolved` 2.1.0 is an additive
+experimental candidate for a project that sets both `imk.json` and its
+`metamodel.json` to that version. It is not a release approval. The framework
+self-model stays 2.0.0. Read [Metamodel 2.1.0](metamodel-2.1.0.md). This is not
+a generic arbitrary metamodel interpreter. Record types, legality, refinement,
+traceability, participants, evidence and status rules retain their existing meanings.
 
 ## Install and discover
 

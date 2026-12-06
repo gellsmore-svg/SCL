@@ -32,13 +32,17 @@ RECORD_SCHEMA = {
     "type": "object", "required": ["name", "description"],
     "properties": {
         "id": {"type": "string", "description": "Optional for semantic additions; generated from the name."},
-        "type": {"type": "string", "enum": ["Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project"]},
+        "type": {"type": "string", "enum": ["Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Foundation", "Realisation", "Domain", "Linkage"]},
         "name": {"type": "string", "minLength": 1}, "description": {"type": "string", "minLength": 1},
         "status": {"type": "string", "enum": ["planned", "proposed", "implemented", "partial", "retired"]},
         "metadata": {"type": "object", "properties": {
             "basis": {"enum": ["stated", "derived", "inferred"]}, "inference": {"type": "string"},
             "evidence": {"type": "array", "items": {"type": "string"}},
-            "acceptance": {"type": "string"}, "measure": {"type": "string"}, "gaps": {"type": "string"}}},
+            "acceptance": {"type": "string"}, "measure": {"type": "string"}, "gaps": {"type": "string"},
+            "authority": {"type": "object"}, "epistemic": {"type": "object"},
+            "endpoints": {"type": "array", "items": {"type": "string"}},
+            "relations": {"type": "array", "items": {"type": "object"}},
+            "distinct_meaning": {"type": "boolean"}, "distinct_reason": {"type": "string"}}},
         "interaction": {"type": "array", "items": {"enum": ["human-system", "system-system"]}},
         "steps": {"type": "array", "items": {"type": "object", "required": ["from", "to", "message"],
             "properties": {"from": {"type": "string"}, "to": {"type": "string"}, "message": {"type": "string"},
@@ -46,13 +50,15 @@ RECORD_SCHEMA = {
     },
 }
 RELATIONSHIP_SCHEMA = {"type": "object", "required": ["type", "from", "to", "rationale"], "properties": {
-    k: {"type": "string"} for k in ("id", "type", "from", "to", "rationale")}}
+    **{k: {"type": "string"} for k in ("id", "type", "from", "to", "rationale")},
+    "pin": {"type": "object"}}}
+_FLAG = {"foundation_change": {"type": "boolean"}}
 CHANGE_SCHEMA = {"oneOf": [
-    {"type": "object", "required": ["op", "record"], "properties": {"op": {"const": "add_record"}, "record": RECORD_SCHEMA}},
-    {"type": "object", "required": ["op", "id", "patch"], "properties": {"op": {"const": "update_record"}, "id": {"type": "string"}, "patch": {"type": "object"}}},
-    {"type": "object", "required": ["op", "relationship"], "properties": {"op": {"const": "add_relationship"}, "relationship": RELATIONSHIP_SCHEMA}},
-    {"type": "object", "required": ["op", "id", "reason"], "properties": {"op": {"const": "remove_relationship"}, "id": {"type": "string"}, "reason": {"type": "string", "minLength": 20}}},
-    {"type": "object", "required": ["op", "id", "superseded_by", "reason"], "properties": {"op": {"const": "retire_record"}, "id": {"type": "string"}, "superseded_by": {"type": "string"}, "reason": {"type": "string", "minLength": 20}}},
+    {"type": "object", "required": ["op", "record"], "properties": {"op": {"const": "add_record"}, "record": RECORD_SCHEMA, **_FLAG}},
+    {"type": "object", "required": ["op", "id", "patch"], "properties": {"op": {"const": "update_record"}, "id": {"type": "string"}, "patch": {"type": "object"}, **_FLAG}},
+    {"type": "object", "required": ["op", "relationship"], "properties": {"op": {"const": "add_relationship"}, "relationship": RELATIONSHIP_SCHEMA, **_FLAG}},
+    {"type": "object", "required": ["op", "id", "reason"], "properties": {"op": {"const": "remove_relationship"}, "id": {"type": "string"}, "reason": {"type": "string", "minLength": 20}, **_FLAG}},
+    {"type": "object", "required": ["op", "id", "superseded_by", "reason"], "properties": {"op": {"const": "retire_record"}, "id": {"type": "string"}, "superseded_by": {"type": "string"}, "reason": {"type": "string", "minLength": 20}, **_FLAG}},
     {"type": "object", "required": ["op", "source"], "properties": {"op": {"const": "declare_source"}, "source": {"type": "object", "required": ["alias", "path", "ref"], "properties": {k: {"type": "string"} for k in ("alias", "path", "ref")}}}},
     {"type": "object", "required": ["op", "source", "content"], "properties": {"op": {"const": "capture_source"}, "source": {"type": "object", "required": ["alias", "path", "ref"], "properties": {k: {"type": "string"} for k in ("alias", "path", "ref")}}, "content": {"type": "string"}}},
     {"type": "object", "required": ["op", "question"], "properties": {"op": {"const": "add_question"}, "question": {"type": "object"}}},

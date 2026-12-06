@@ -14,6 +14,8 @@ A product can capture a UTF-8 source into its model, compile an open question in
 
 A captured source is the complete UTF-8 file, up to 32 MB, so a large research table is not split or truncated. Line endings are kept as they are in the file.
 
+An experimental `iomr-evolved` 2.1.0 candidate adds foundation, realisation, domain and linkage records, dependency impact, validation scopes, a consumer classification file, and optional epistemic metadata. It is not a release. 2.0.0 projects remain valid. The 0.4.0 candidate kit was not rebuilt.
+
 ## 0.3.0
 
 The model can be read as a Cairn process with stable step names. A Cairn document can be checked against requirement ids, and a named process can be proposed as a slice that stays out of the model until a person approves it.

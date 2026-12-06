@@ -90,3 +90,12 @@ Do not hand-edit generated traceability or role narratives. Read-only exports re
 Legacy Cairn slices can be imported with `scl_import_slice`, then completed and reviewed.
 Do not call the removed `integrate_slice` writer. For recovery, follow the administrator
 procedure in `docs/api-modelling.md`; do not improvise changes to canonical files or receipts.
+
+## Experimental 2.1.0 candidate
+
+This note is not an approval and does not change the 2.0.0 contract above.
+A project may opt into `iomr-evolved` 2.1.0 by setting both `imk.json` and
+`metamodel.json` to that version. The SCL framework self-model stays 2.0.0
+until a signed proposal says otherwise. Read `docs/metamodel-2.1.0.md`.
+Open questions OQ-003 through OQ-006 live only in unsigned proposal
+`proposal-556331989d4edf55c5f02df0`. Do not treat the candidate as a release.

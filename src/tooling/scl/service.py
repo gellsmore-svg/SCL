@@ -49,10 +49,17 @@ OPERATIONS = {
     "update_question": "Revise one open question already in the register.",
     "list_questions": "Read the single open-question register.",
     "validate_model": "Validate a product model and its question register, without framework release checks.",
+    "validate_scopes": "Report domain, linkage and whole-model validity separately.",
+    "analyse_impact": "List explicit dependants of an internal, contract or revision change.",
+    "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
+    "get_classification": "Read consumer label groups and assignments.",
+    "validate_classification": "Validate label configuration and assignments without changing the model.",
+    "put_classification": "Store a valid consumer classification file outside the semantic revision.",
 }
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
                    "get_dependants", "get_model_revision", "get_proposal", "preview_change", "validate_proposal",
-                   "list_questions", "validate_model"}
+                   "list_questions", "validate_model", "validate_scopes", "analyse_impact",
+                   "plan_metamodel_migration", "get_classification", "validate_classification"}
 
 
 def proposal_revision(proposal):
@@ -130,6 +137,16 @@ class ModelService:
         meta = deepcopy(self.storage.load().metamodel)
         meta["record_conventions"] = {"Requirement": "metadata.acceptance", "Outcome": "metadata.measure",
                                       "Model": "interaction, involves participants, steps with from/to/message"}
+        if meta.get("version") == "2.1.0":
+            meta["record_conventions"].update({
+                "Foundation": "shared context addressed by metadata.authority",
+                "Realisation": "purpose-specific context; references a foundation with a pin",
+                "Domain": "organisational context, not a truth value",
+                "Linkage": "metadata.endpoints and metadata.relations",
+                "epistemic": "optional metadata.epistemic, orthogonal to basis, status and approval",
+                "classification": "consumer file outside the semantic revision; labels are not authorisation",
+            })
+            meta["experimental"] = "2.1.0 is an additive candidate. 2.0.0 projects remain valid. It is not a release approval."
         meta["change_operations"] = ["add_record", "update_record", "add_relationship", "remove_relationship", "retire_record", "declare_source", "capture_source", "add_question", "update_question"]
         return meta
 
@@ -402,17 +419,99 @@ class ModelService:
         return {"path": "meta/open-questions.md", "present": questions_path(self.root).is_file(),
                 "questions": self._page(loaded.questions, offset, limit)}
 
-    def _validate_model(self):
+    def _validate_model(self, scope: str | None = None):
         from scl.model import metamodel_findings, structural_findings
         from scl.questions import question_findings
+        from scl.foundations import scope_report
 
         loaded = self.storage.load()
-        findings = metamodel_findings(self.root) + structural_findings(loaded) + question_findings(self.root)
+        if scope in (None, "", "model"):
+            findings = metamodel_findings(self.root) + structural_findings(loaded) + question_findings(self.root)
+        else:
+            findings = self._scope_findings(scope_report(loaded), scope)
         if findings:
             error = ServiceError("model.invalid", "Product model or question register is not valid.")
             error.findings = findings
             raise error
-        return {"validation_status": "valid", "records": len(loaded.nodes), "questions": len(loaded.questions)}
+        return {"validation_status": "valid", "scope": scope or "model", "records": len(loaded.nodes), "questions": len(loaded.questions)}
+
+    @staticmethod
+    def _pack_findings(findings) -> dict:
+        from dataclasses import asdict
+        ordered = sorted(findings, key=lambda item: (item.rule, item.record_id, item.message))
+        return {"status": "valid" if not ordered else "invalid", "findings": [asdict(item) for item in ordered]}
+
+    def _scope_findings(self, report, scope: str):
+        kind, separator, ident = scope.partition(":")
+        if separator != ":" or kind not in {"domain", "linkage"} or not ident:
+            raise ServiceError("validation.scope", "Scope must be model, domain:<id> or linkage:<id>.", scope)
+        bucket = report["domains"] if kind == "domain" else report["linkages"]
+        if ident not in bucket:
+            raise ServiceError("validation.scope", "That scope is not in the model.", ident)
+        return bucket[ident]
+
+    def _validate_scopes(self):
+        from scl.foundations import scope_report
+        report = scope_report(self.storage.load())
+        return {
+            "domains": {key: self._pack_findings(value) for key, value in sorted(report["domains"].items())},
+            "linkages": {key: self._pack_findings(value) for key, value in sorted(report["linkages"].items())},
+            "model": self._pack_findings(report["model"]),
+        }
+
+    def _analyse_impact(self, record_id: str, change_kind: str = "internal"):
+        from scl.foundations import analyse_impact
+        return analyse_impact(self.storage.load(), record_id, change_kind)
+
+    def _plan_metamodel_migration(self, target: str = "2.1.0"):
+        from scl.foundations import migration_plan
+        return migration_plan(self.storage.load(), target)
+
+    def _classification_file(self):
+        from scl.foundations import classification_digest, classification_relative
+        relative = classification_relative(self.root, self.storage.config, self.storage.model_location)
+        path = self.storage.path(relative)
+        payload = path.read_bytes() if path.is_file() else None
+        return relative, path, payload, classification_digest(payload)
+
+    def _read_classification(self):
+        relative, path, payload, digest = self._classification_file()
+        if payload is None:
+            return relative, digest, None
+        try:
+            document = json.loads(payload.decode("utf-8"))
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise ServiceError("classification.shape", "Classification file is not UTF-8 JSON.", relative) from exc
+        return relative, digest, document
+
+    def _get_classification(self):
+        relative, digest, document = self._read_classification()
+        return {"path": relative, "revision": digest, "present": document is not None, "document": document}
+
+    def _validate_classification(self):
+        from scl.foundations import classification_findings
+        relative, digest, document = self._read_classification()
+        if document is None:
+            return {"path": relative, "revision": digest, "validation_status": "valid", "findings": []}
+        findings = classification_findings(document, self.storage.load())
+        packed = self._pack_findings(findings)
+        return {"path": relative, "revision": digest, "validation_status": packed["status"], "findings": packed["findings"]}
+
+    def _put_classification(self, document: dict, expected_classification_revision: str):
+        from scl.foundations import classification_digest, classification_findings
+        if not isinstance(document, dict):
+            raise ServiceError("classification.shape", "Classification document must be an object.")
+        relative, _path, _payload, digest = self._classification_file()
+        if expected_classification_revision != digest:
+            raise ServiceError("classification.conflict", "Classification changed. Read it and retry.", relative, retryable=True)
+        findings = classification_findings(document, self.storage.load())
+        if findings:
+            error = ServiceError("classification.invalid", "Classification is not valid.")
+            error.findings = findings
+            raise error
+        payload = (json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
+        self.storage.transaction({relative: payload})
+        return {"path": relative, "revision": classification_digest(payload), "validation_status": "valid"}
 
 
 

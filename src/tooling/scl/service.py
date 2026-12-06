@@ -27,7 +27,7 @@ OPERATIONS = {
     "find_records": "Find reusable records, with bounded pagination. A realisation limits the result to that context.",
     "get_record": "Read a record by stable identity. A revision or realisation reads the verified pin and does not fall back to the live record.",
     "get_trace": "Read the upstream trace to Intent. A realisation keeps only records in that context.",
-    "get_dependants": "Inspect records affected by a dependency change.",
+    "get_dependants": "Inspect records affected by a dependency change. A realisation keeps only records in that resolved context.",
     "get_model_revision": "Read the current optimistic concurrency token.",
     "propose_change": "Store a coherent change set and validate its complete candidate.",
     "update_proposal": "Replace or rebase a proposal; invalidate earlier approval.",
@@ -172,110 +172,95 @@ class ModelService:
             raise ServiceError("revision.unavailable", "That realisation is not in the model. The live record was not returned.", record_id)
         return view
 
-    def _find_records(self, query: str = "", type: str | None = None, offset: int = 0, limit: int = 20, realisation: str | None = None):
-        from scl.foundations import authority_context_id, foundation_governed
-
+    @staticmethod
+    def _realisation_param(realisation, record_id: str = ""):
         if realisation is not None and not isinstance(realisation, str):
-            raise ServiceError("request.shape", "realisation must be a string.")
+            raise ServiceError("request.shape", "realisation must be a string.", record_id)
         if isinstance(realisation, str) and not realisation.strip():
-            realisation = None
+            return None
+        return realisation
+
+    def _resolved_view(self, loaded, realisation: str, record_id: str = ""):
+        """A resolved view or a typed error. An unresolved context is never read as success."""
+        view = self._scoped_view(loaded, realisation, record_id)
+        if view["status"] != "resolved":
+            raise ServiceError(view["rule"], view["message"], record_id)
+        return view
+
+    def _in_view(self, view, record_id: str):
+        """The resolved body of one record, or a typed error. No stub, no live fallback."""
+        if record_id in view["unavailable"]:
+            raise ServiceError(
+                "revision.incomplete",
+                "The record is required by this context but its content is not in the pinned revision. The live record was not returned.",
+                record_id,
+            )
+        if record_id not in view["ids"]:
+            raise ServiceError("revision.context", "The record is outside this realisation context. The live record was not returned.", record_id)
+        return view["bodies"][record_id]
+
+    def _find_records(self, query: str = "", type: str | None = None, offset: int = 0, limit: int = 20, realisation: str | None = None):
+        from scl.foundations import view_metadata
+
+        realisation = self._realisation_param(realisation)
         loaded = self.storage.load()
-        view = self._scoped_view(loaded, realisation)
-        if view is None:
+        context = None
+        if realisation is None:
             nodes = [node for node in loaded.nodes if isinstance(node, dict)]
         else:
-            if view["status"] != "resolved":
-                raise ServiceError(view["rule"], view["message"])
-            nodes = []
-            for record_id in sorted(view["ids"]):
-                stored = view["records"].get(record_id)
-                if isinstance(stored, dict):
-                    nodes.append(stored)
-                    continue
-                live = loaded.by_id.get(record_id)
-                if (
-                    isinstance(live, dict)
-                    and authority_context_id(live) == realisation
-                    and not foundation_governed(live, loaded.by_id)
-                ):
-                    nodes.append(live)
-                    continue
-                endpoint = view["endpoints"].get(record_id)
-                if isinstance(endpoint, dict):
-                    nodes.append(endpoint)
+            view = self._resolved_view(loaded, realisation)
+            nodes = [view["bodies"][record_id] for record_id in sorted(view["ids"])]
+            context = view_metadata(view)
         needle = query.casefold()
         matches = [
             node for node in nodes
             if (type is None or node.get("type") == type)
             and needle in " ".join(str(node.get(key, "")) for key in ("id", "name", "description")).casefold()
         ]
-        return self._page([{key: node.get(key) for key in ("id", "type", "name", "status", "description")} for node in matches], offset, limit)
+        page = self._page([{key: node.get(key) for key in ("id", "type", "name", "status", "description")} for node in matches], offset, limit)
+        if context is not None:
+            page["context"] = context
+        return page
 
     def _get_record(self, record_id: str, revision: str | None = None, realisation: str | None = None):
-        from scl.foundations import authority_context_id, foundation_governed, pinned_record_revision, resolve_revision
+        from scl.foundations import pinned_record_revision, resolve_revision, view_metadata
 
         if revision is not None and not isinstance(revision, str):
             raise ServiceError("request.shape", "revision must be a string.", record_id)
-        if realisation is not None and not isinstance(realisation, str):
-            raise ServiceError("request.shape", "realisation must be a string.", record_id)
+        realisation = self._realisation_param(realisation, record_id)
         if isinstance(revision, str) and not revision.strip():
             revision = None
-        if isinstance(realisation, str) and not realisation.strip():
-            realisation = None
         loaded = self.storage.load()
         if realisation is not None:
             view = self._scoped_view(loaded, realisation, record_id)
-            node = loaded.by_id.get(record_id)
-            outside = "The record is outside this realisation context. The live record was not returned."
             if view["status"] == "invalid":
                 raise ServiceError(view["rule"], view["message"], record_id)
             if view["status"] != "resolved":
-                local = (
-                    isinstance(node, dict)
-                    and authority_context_id(node) == realisation
-                    and not foundation_governed(node, loaded.by_id)
-                )
-                if local and revision is None:
-                    return {
-                        "record": node,
-                        "context": {"status": view["status"], "complete": False, "rule": view["rule"], "message": view["message"]},
-                    }
-                if local and revision is not None:
+                # Local records stay readable, marked incomplete. Foundation meaning is withheld.
+                if record_id in view["local"] and revision is None:
+                    return {"record": view["bodies"][record_id], "context": view_metadata(view)}
+                if record_id in view["local"]:
                     raise ServiceError(
                         "revision.conflict",
                         "An explicit revision does not apply to a record outside foundation authority. The live record was not returned.",
                         record_id,
                     )
                 raise ServiceError(view["rule"], view["message"], record_id)
-            if record_id not in view["ids"]:
-                raise ServiceError("revision.context", outside, record_id)
-            stored = view["records"].get(record_id)
-            if isinstance(stored, dict):
-                pinned = pinned_record_revision(loaded, realisation, record_id, stored)
+            body = self._in_view(view, record_id)
+            if record_id in view["records"]:
+                pinned = pinned_record_revision(loaded, realisation, record_id, body)
                 if pinned is None:
                     raise ServiceError("revision.unavailable", "The realisation has no pin for this foundation. The live record was not returned.", record_id)
                 if revision is not None and revision != pinned:
                     raise ServiceError("revision.conflict", "The realisation pin does not match the requested revision. The live record was not returned.", record_id)
-                return {
-                    "record": stored,
-                    "revision": pinned,
-                    "context": {"status": "resolved", "complete": True, "revisions": list(view["revisions"])},
-                }
+                return {"record": body, "revision": pinned, "context": view_metadata(view)}
             if revision is not None:
                 raise ServiceError(
                     "revision.conflict",
                     "An explicit revision does not apply to a record outside foundation authority. The live record was not returned.",
                     record_id,
                 )
-            if isinstance(node, dict) and authority_context_id(node) == realisation and not foundation_governed(node, loaded.by_id):
-                return {"record": node, "context": {"status": "resolved", "complete": True, "revisions": list(view["revisions"])}}
-            endpoint = view["endpoints"].get(record_id)
-            if isinstance(endpoint, dict):
-                return {
-                    "record": endpoint,
-                    "context": {"status": "resolved", "complete": True, "projection": "endpoint", "revisions": list(view["revisions"])},
-                }
-            raise ServiceError("revision.context", outside, record_id)
+            return {"record": body, "context": view_metadata(view)}
         if revision is not None:
             document, rule, message = resolve_revision(loaded.root, revision)
             if rule:
@@ -289,38 +274,21 @@ class ModelService:
             raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
         return {"record": loaded.by_id[record_id]}
 
-    def _trace_rows(self, loaded, seen: set[str], records_by_id: dict):
-        rows = []
-        for record_id in sorted(seen):
-            stored = records_by_id.get(record_id)
-            if isinstance(stored, dict):
-                rows.append(stored)
-            elif record_id in loaded.by_id:
-                rows.append(loaded.by_id[record_id])
-        return rows
-
     def _get_trace(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None):
-        if realisation is not None and not isinstance(realisation, str):
-            raise ServiceError("request.shape", "realisation must be a string.", record_id)
-        if isinstance(realisation, str) and not realisation.strip():
-            realisation = None
+        from scl.foundations import view_metadata
+
+        realisation = self._realisation_param(realisation, record_id)
         loaded = self.storage.load()
-        view = self._scoped_view(loaded, realisation, record_id)
-        if view is None:
+        if realisation is None:
             if record_id not in loaded.by_id:
                 raise ServiceError("record.missing", "No record with that id.", record_id)
-            relationships = loaded.relationships
-            allowed = None
-            records_by_id = {}
+            relationships, bodies, unavailable, context = loaded.relationships, loaded.by_id, set(), None
         else:
-            if view["status"] != "resolved":
-                raise ServiceError(view["rule"], view["message"], record_id)
-            if record_id not in view["ids"]:
-                raise ServiceError("revision.context", "The record is outside this realisation context. The live record was not returned.", record_id)
-            relationships = view["edges"]
-            allowed = view["ids"]
-            records_by_id = view["records"]
-        seen, pending, edges = {record_id}, [record_id], []
+            view = self._resolved_view(loaded, realisation, record_id)
+            self._in_view(view, record_id)
+            relationships, bodies = view["edges"], view["bodies"]
+            unavailable, context = set(view["unavailable"]), view_metadata(view)
+        seen, pending, edges, missing = {record_id}, [record_id], [], set()
         while pending:
             current = pending.pop()
             for rel in relationships:
@@ -329,18 +297,47 @@ class ModelService:
                 target = rel.get("to")
                 if not isinstance(target, str):
                     continue
-                if allowed is not None and target not in allowed:
+                if target not in bodies:
+                    if target in unavailable:
+                        missing.add(target)
                     continue
                 edges.append(rel)
                 if target not in seen:
                     pending.append(target)
                     seen.add(target)
-        return {"records": self._page(self._trace_rows(loaded, seen, records_by_id), offset, limit),
-                "relationships": self._page(edges, offset, limit)}
+        rows = [bodies[item] for item in sorted(seen)]
+        data = {"records": self._page(rows, offset, limit), "relationships": self._page(edges, offset, limit)}
+        if context is not None:
+            context["unavailable"] = sorted(set(context["unavailable"]) | missing)
+            data["context"] = context
+        return data
 
-    def _get_dependants(self, record_id: str, offset: int = 0, limit: int = 50):
-        self._get_record(record_id)
-        return self._page(dependants(self.storage.load(), [record_id]), offset, limit)
+    def _get_dependants(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None):
+        from scl.foundations import view_metadata
+
+        realisation = self._realisation_param(realisation, record_id)
+        if realisation is None:
+            self._get_record(record_id)
+            return self._page(dependants(self.storage.load(), [record_id]), offset, limit)
+        loaded = self.storage.load()
+        view = self._resolved_view(loaded, realisation, record_id)
+        self._in_view(view, record_id)
+        seen, pending = {record_id}, [record_id]
+        while pending:
+            current = pending.pop()
+            neighbours = [rel.get("from") for rel in view["edges"] if rel.get("to") == current]
+            neighbours += [
+                body["id"] for body in view["bodies"].values()
+                if any(current in step.get("binds", []) or current in (step.get("from"), step.get("to"))
+                       for step in body.get("steps", []) if isinstance(step, dict))
+            ]
+            for item in neighbours:
+                if isinstance(item, str) and item in view["ids"] and item not in seen:
+                    seen.add(item)
+                    pending.append(item)
+        page = self._page(sorted(seen - {record_id}), offset, limit)
+        page["context"] = view_metadata(view)
+        return page
 
     def _save(self, proposal):
         self.storage.save_proposal(proposal)

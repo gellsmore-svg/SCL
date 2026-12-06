@@ -301,8 +301,10 @@ class IterationTests(unittest.TestCase):
         self.assertIn("requirement-shared-meaning", context)
         self.assertNotIn("requirement-aside", context)
         self.assertNotIn("requirement-later", context)
+        # Iteration 4: the book now depends on requirement-later, but the old pin
+        # does not hold it. That is an incomplete context, not "outside" and not live.
         outside = self.service.execute("get_record", record_id="requirement-later", realisation="realisation-book")
-        self.assertEqual(outside["findings"][0]["rule"], "revision.context")
+        self.assertEqual(outside["findings"][0]["rule"], "revision.incomplete")
         self.assertNotIn("record", outside["data"])
         historical = self.service.execute(
             "get_record", record_id="requirement-shared-meaning", realisation="realisation-book",
@@ -323,15 +325,23 @@ class IterationTests(unittest.TestCase):
         self.assertIn("requirement-shared-meaning", identities)
         self.assertNotIn("requirement-later", identities)
         self.assertNotIn("requirement-research-local", identities)
+        self.assertFalse(found["data"]["context"]["complete"])
+        self.assertEqual(found["data"]["context"]["unavailable"], ["requirement-later"])
         trace = self.service.execute("get_trace", record_id="requirement-later", realisation="realisation-book")
-        self.assertEqual(trace["findings"][0]["rule"], "revision.context")
+        self.assertEqual(trace["findings"][0]["rule"], "revision.incomplete")
+        before_move = self.service.execute("find_records", realisation="realisation-book", limit=1)["data"]["context"]
         moved = self.propose("Move book membership", [{
             "op": "update_record", "id": "requirement-book-local",
             "patch": {"metadata": {"authority": {"context": "realisation-research", "kind": "realisation"}}},
         }])
         self.assertIn("foundation_revisions", self.commit(moved["data"]["proposal_id"])["data"])
+        # Iteration 4: membership follows the live local baseline. Moving a local
+        # record is a local edit: it leaves the book and changes the local revision.
         kept = resolved_context(JsonStorage(self.root).load(), "realisation-book")
-        self.assertIn("requirement-book-local", kept)
+        self.assertNotIn("requirement-book-local", kept)
+        after_move = self.service.execute("find_records", realisation="realisation-book", limit=1)["data"]["context"]
+        self.assertNotEqual(after_move["local_revision"], before_move["local_revision"])
+        self.assertEqual(after_move["pins"], before_move["pins"])
         arrived = self.propose("New book local", [
             {"op": "add_record", "record": {
                 "id": "requirement-book-arrived", "type": "Requirement", "name": "Arrived book note",
@@ -349,7 +359,8 @@ class IterationTests(unittest.TestCase):
             }},
         ])
         self.commit(arrived["data"]["proposal_id"])
-        self.assertNotIn("requirement-book-arrived", resolved_context(JsonStorage(self.root).load(), "realisation-book"))
+        # A newly authored local-only record is a member at once.
+        self.assertIn("requirement-book-arrived", resolved_context(JsonStorage(self.root).load(), "realisation-book"))
 
     def test_epistemic_slots_keep_a_claim_apart_from_its_label(self):
         bare = self.service.execute(

@@ -1,5 +1,7 @@
 # Candidate validation
 
+This checklist belongs to the frozen snapshot in this folder. Current living checks are in the repository `README.md` and `docs/install.md`. The living signature tests need the `pq` extra. This snapshot's kit still documents OpenSSH approval.
+
 From the source checkout:
 
 ```sh

@@ -5,8 +5,7 @@ scl:
   stage: test
   image: python:3.12-slim
   before_script:
-    - apt-get update && apt-get install -y --no-install-recommends openssh-client
-    - python -m pip install -e ".[mcp]"
+    - python -m pip install -e ".[mcp,pq]"
   script:
     - python3 validate-framework.py
     - ./imk validate --strict

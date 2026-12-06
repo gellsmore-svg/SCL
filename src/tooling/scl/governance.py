@@ -2,7 +2,7 @@
 
 Run this module from a pinned, protected checkout, supplying the untrusted tree
 only as data. It replays reviewed proposals and compares file maps. Pass
-`--allowed-signers` only when the host requires detached signatures.
+`--allowed-signers` only when the host requires a detached ML-DSA signature.
 """
 from __future__ import annotations
 

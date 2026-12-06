@@ -12,7 +12,7 @@ HTTP, databases, remote identity providers and an execution runtime are not impl
 - `service.py`: discovery, proposal lifecycle, validation, approval and integration.
 - `storage.py`: `Storage` protocol and `JsonStorage`; project paths, stable file
   ownership, revisions, proposals, receipts, locking and recoverable writes.
-- `approval.py`: records the reviewer identity. A detached SSH signature is optional when `SCL_ALLOWED_SIGNERS` is set outside the checkout. The service does not hold a private key.
+- `approval.py`: records the reviewer identity. A detached ML-DSA signature is optional when `SCL_ALLOWED_SIGNERS` is set outside the checkout. The service verifies only and does not hold a private key.
 - `cli.py` and `mcp_server.py`: interface adapters without independent mutation rules.
 - `governance.py`: read-only trusted CI verifier for reviewed canonical transitions.
 
@@ -216,12 +216,24 @@ before/after file-hash maps, including canonical files, metamodel configuration,
 declared source bytes and generated documents. Approval is cleared when the proposal
 changes.
 
-A detached OpenSSH signature is optional and is more than most reviews need. Leave
+A detached ML-DSA signature is optional and is more than most reviews need. Leave
 `SCL_ALLOWED_SIGNERS` unset and omit `signature`. When that variable names an
 allowed-signers file outside the checkout, `approve_change` also requires
-`signature`: a detached signature of `approval_payload` for namespace `scl-iomr-v1`.
-The private key stays with the reviewer. Trusted CI passes `--allowed-signers` only
-for a host that chose this check. A signature without that file is not accepted.
+`signature`: standard base64 of a raw ML-DSA signature over the canonical
+`approval_payload` bytes. The context string is `scl-iomr-v1`. Use ML-DSA-65.
+ML-DSA-44 and ML-DSA-87 are also accepted. Each allowed-signers line is one
+identity, one algorithm, and the raw public key:
+
+```
+reviewer@example.org mldsa65 BASE64_RAW_PUBLIC_KEY
+```
+
+A reviewer signs with a FIPS 204 implementation and keeps the private key.
+With `cryptography` 48 or later, an `MLDSA65PrivateKey` produces the field
+`base64.b64encode(private_key.sign(canonical_bytes, b"scl-iomr-v1")).decode()`.
+The service verifies that signature and does not sign. Trusted CI passes
+`--allowed-signers` only for a host that chose this check. A signature without
+that file is not accepted. File and revision digests remain SHA-256.
 
 ## Authoritative boundary and hosting setup
 

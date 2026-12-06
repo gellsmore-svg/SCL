@@ -6,10 +6,11 @@ JSON and generated documents may be read directly. They are not ordinary authori
 surfaces. Writes go through the service.
 
 Run `python3 validate-framework.py`, `./imk validate --strict` and
-`python3 -m unittest discover -s tests -v`. Install `.[mcp]` and run the same tests to
-include the real MCP contract and stdio tests. Existing release snapshots are immutable.
+`python3 -m unittest discover -s tests -v`. Install `.[mcp,pq]` and run the same tests to
+include the real MCP contract, the stdio tests, and the ML-DSA signature tests.
+Existing release snapshots are immutable.
 
 Human model approval and human release approval are separate. `approve_change`
-records the reviewer identity. A detached SSH signature is optional when
+records the reviewer identity. A detached ML-DSA signature is optional when
 `SCL_ALLOWED_SIGNERS` is set outside the checkout. Most reviews do not use a key.
 Review changes to the service and trusted CI as changes to trusted code.

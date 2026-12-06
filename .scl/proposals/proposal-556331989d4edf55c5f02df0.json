@@ -885,6 +885,11 @@
   "base_revision": "ca41459fc7826cf803ce54be88ba18f9f3481b92ce5f72bf3ac97f89d5ce954d",
   "origin": "ai-inferred",
   "author": "implementation agent, following the coherent-foundations handoff",
-  "state": "proposed",
-  "id": "proposal-556331989d4edf55c5f02df0"
+  "state": "committed",
+  "id": "proposal-556331989d4edf55c5f02df0",
+  "approval": {
+    "identity": "gellsmore-svg",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgu4Z38nYZxwMAPpJWFPVTNo8VXF\n/Gh4CGWz+9ykGevSEAAAALc2NsLWlvbXItdjEAAAAAAAAABnNoYTUxMgAAAFMAAAALc3No\nLWVkMjU1MTkAAABA7TK5l5u9seL+zoTUYgfbRFuqQq8IfSwwN9u1ft32AD7qyqjgKZp1me\nigPDOTdf/GNr+4Y2ZHXneDWWsdD1DoCw==\n-----END SSH SIGNATURE-----\n"
+  },
+  "committed_revision": "630f0e25d67f8d42d3ac6e238eb75936dbed78b7fc065ec8cd5889f73cc1b23b"
 }

@@ -7,6 +7,11 @@
       "alias": "spec",
       "ref": "2026-10-23",
       "path": "docs/IOMR-developer-narrative.md"
+    },
+    {
+      "alias": "coherent-foundations-20261206",
+      "ref": "2026-12-06-design-basis-v1",
+      "path": "design-work/coherent-foundations/design-basis.md"
     }
   ],
   "expect": []

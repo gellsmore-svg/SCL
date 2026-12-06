@@ -2006,16 +2006,17 @@
     "id": "requirement-realisation-pins",
     "type": "Requirement",
     "name": "Independent realisation revisions",
-    "description": "SCL SHALL support traceable, version-specific foundational dependencies for independently evolving realisations.",
+    "description": "SCL SHALL resolve each realisation's foundational references against an identifiable immutable revision of the same logical foundation; a pin must not silently resolve to live content. Pins move independently by explicit reviewed change.",
     "status": "planned",
     "metadata": {
       "project": "project-scl",
       "basis": "derived",
-      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
       "evidence": [
-        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations",
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact"
       ],
-      "acceptance": "Given two realisations pinned to different approved compatible revisions, each resolves its own reference set; moving one pin does not move the other.",
+      "acceptance": "Given two realisations pinned to different revisions containing different content for the same canonical identity, retrieving it in each context returns its respective historical content even after a later foundation edit; moving one pin leaves the other unchanged; invalid or unavailable revision yields an explicit diagnostic rather than fallback.",
       "category": "governance",
       "provenance": [
         {
@@ -2031,6 +2032,21 @@
           ],
           "reviewer": "gellsmore-svg",
           "previous_record_digest": null
+        },
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "derived",
+          "original_status": "planned",
+          "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": "98286055e0e2c6a6a1e3429583cf3dad2d5e01dbdf783fb26ead520bab56c4c7"
         }
       ]
     }
@@ -2142,16 +2158,17 @@
     "id": "requirement-linkage-surface",
     "type": "Requirement",
     "name": "Explicit cross-domain linkage",
-    "description": "SCL SHALL represent cross-domain connections with identifiable endpoints, meaning, dependency and validation information.",
+    "description": "SCL SHALL represent cross-domain connections using identifiable canonical semantic entity endpoints, deriving the domain linkage surface from their ownership, with meaning, rationale, dependencies, constraints and validation. Preserve distinct connections within one domain pair and irreducible n-ary meaning. Exact uniqueness/directionality remain review decisions.",
     "status": "planned",
     "metadata": {
       "project": "project-scl",
       "basis": "derived",
-      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
       "evidence": [
-        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage",
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Semantic linkage"
       ],
-      "acceptance": "Given a link between two discrete domain entities, inspect both endpoints and constraints, and detect dangling and inconsistent links. Exact uniqueness and multi-domain representation are subject to reviewed design.",
+      "acceptance": "Given A1 and A2 in domain A and B1 and B2 in domain B, A1↔B1 and A2↔B2 coexist and resolve to their actual entity endpoints on the derived surface; dangling or inconsistent endpoints are diagnosed; a genuine three-domain claim remains expressible without flattening its meaning.",
       "category": "governance",
       "provenance": [
         {
@@ -2167,6 +2184,21 @@
           ],
           "reviewer": "gellsmore-svg",
           "previous_record_digest": null
+        },
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "derived",
+          "original_status": "planned",
+          "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Semantic linkage"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": "f199a57362c131617a98f350847457f7b57708dcec9a33647fa21fa810637544"
         }
       ]
     }
@@ -2278,16 +2310,17 @@
     "id": "requirement-semantic-impact",
     "type": "Requirement",
     "name": "Impact follows explicit dependencies",
-    "description": "SCL SHALL compute impact from explicit dependencies rather than classification or membership alone.",
+    "description": "SCL SHALL compute impact through actual semantic changes and explicit dependencies, distinguish affected, invalid and unknown, and assess compatible pins using declared compatibility evidence rather than the label alone.",
     "status": "planned",
     "metadata": {
       "project": "project-scl",
       "basis": "derived",
-      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
       "evidence": [
-        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation",
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact"
       ],
-      "acceptance": "Given a domain-local change with no exposed dependency change, unrelated domain checks remain unaffected; a changed exposed contract identifies all reachable relevant dependants.",
+      "acceptance": "Given a changed contract with dependants in multiple domains, each affected domain is reported as affected and not unaffected; given a purely local change, unrelated domains are unaffected; when compatibility is unproven, affected pins are identified as unknown or requiring review, never assumed safe.",
       "category": "governance",
       "provenance": [
         {
@@ -2303,6 +2336,21 @@
           ],
           "reviewer": "gellsmore-svg",
           "previous_record_digest": null
+        },
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "derived",
+          "original_status": "planned",
+          "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": "b901cae6c2ddb7315eafa4034200bb11ee59a78556ad9959e43bf5b275862d19"
         }
       ]
     }
@@ -2414,16 +2462,17 @@
     "id": "requirement-label-group-config",
     "type": "Requirement",
     "name": "Configurable label groups",
-    "description": "SCL SHALL accept independently namespaced JSON label group declarations scoped by entity types, domains and realisations, with allowed labels and selection cardinality.",
+    "description": "SCL SHALL support independently namespaced label group declarations with optional or mandatory cardinality, scoped by entity types, domains and actual realisation consumption, including shared referenced entities in the pinned context.",
     "status": "planned",
     "metadata": {
       "project": "project-scl",
       "basis": "derived",
-      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
       "evidence": [
-        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context"
       ],
-      "acceptance": "Given groups scoped to all, one or several entity types, domains and realisations, validation uses documented intersection/union semantics, permits optional groups and checks required and multi-select cardinalities.",
+      "acceptance": "Given two realisations consuming the same shared entity, each can label it independently without copying it; unconsumed entities are out of scope; omitted scope unrestricted, explicit empty matches nothing, null invalid; AND across dimensions and OR within; cardinality applies to every eligible entity including omitted assignments.",
       "category": "governance",
       "provenance": [
         {
@@ -2439,6 +2488,21 @@
           ],
           "reviewer": "gellsmore-svg",
           "previous_record_digest": null
+        },
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "derived",
+          "original_status": "planned",
+          "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": "56572f0b2a0bc7273650984b5c1df611c1549d5c0fdd6cd35824bb194a6f761c"
         }
       ]
     }
@@ -2447,16 +2511,17 @@
     "id": "requirement-label-validation",
     "type": "Requirement",
     "name": "Deterministic classification validation",
-    "description": "SCL SHALL validate label configuration and assignments via the shared Python service without mutating semantic content or treating labels as access grants.",
+    "description": "SCL SHALL validate consumer classification deterministically and separately from semantic content, checking all eligible records and binding validation results to the classification revision and model context; classification shall not grant access or mutate governed files.",
     "status": "planned",
     "metadata": {
       "project": "project-scl",
       "basis": "derived",
-      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
       "evidence": [
-        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context"
       ],
-      "acceptance": "Given unknown labels, invalid references, duplicate group IDs, out-of-scope assignments or cardinality violations, return deterministic diagnostics; valid differing consumer classifications do not modify foundational content.",
+      "acceptance": "Given a required group and eligible record with no assignment, validation fails; optional absence passes. Unknown labels, invalid references, duplicate groups/assignments, out-of-scope labels and protected-path aliases are rejected. Relevant changes cause revalidation and result identifies classification revision and model context.",
       "category": "governance",
       "provenance": [
         {
@@ -2472,6 +2537,21 @@
           ],
           "reviewer": "gellsmore-svg",
           "previous_record_digest": null
+        },
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "derived",
+          "original_status": "planned",
+          "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": "5b6aa98b84c79502bc045f3edf9ddbe0d01dbf75bc3b6d6ffc886fd3d1e958e0"
         }
       ]
     }
@@ -2583,16 +2663,17 @@
     "id": "requirement-warrant-grounding",
     "type": "Requirement",
     "name": "Warrant refers to grounds",
-    "description": "SCL SHALL enable warrant to reference inspectable supporting grounds, distinguishing compatibility from positive support.",
+    "description": "SCL SHALL support multiple independently typed warrants referencing inspectable evidence or propositions for one claim, distinguish compatibility from positive support, and keep unresolved grounds visible without inferring truth or adoption.",
     "status": "planned",
     "metadata": {
       "project": "project-scl",
       "basis": "derived",
-      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
       "evidence": [
-        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance",
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Epistemic representation"
       ],
-      "acceptance": "Given a claim with only compatibility evidence, the representation does not automatically adopt or mark it proven; unresolved warrant stays visible.",
+      "acceptance": "Given a claim with empirical, deductive and revelatory grounds, each is independently inspectable and retains its type and references; a compatibility-only claim does not automatically become adopted or proven; missing or invalid grounds are diagnosed according to declared rules.",
       "category": "governance",
       "provenance": [
         {
@@ -2605,6 +2686,120 @@
           "inference": "Formal IOMR representation inferred from the design discussion; review required.",
           "evidence": [
             "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        },
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "derived",
+          "original_status": "planned",
+          "inference": "Review-derived clarification of the existing requirement, grounded in the owner's direction and source-level review.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Epistemic representation"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": "a0e0e0442eee67e68a958662768cefa7f7d7636531d5c26ec5d15c235a8cfe3d"
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-default-keyless-authoring",
+    "type": "Requirement",
+    "name": "Default keyless model authoring",
+    "description": "SCL SHALL allow direct canonical reads and require skill-guided ordinary authoring through the Python semantic service, with validation and review, without requiring cryptographic signing, signer provisioning or external authentication by default.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal outcome constraint derived from owner direction and review; submit for review.",
+      "category": "governance",
+      "evidence": [
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Governance intent"
+      ],
+      "acceptance": "Given an ordinary installation without signers or optional crypto package, an AI can read canonical JSON, propose a valid change through Python, record genuine review under the default identity policy and commit; invalid candidates cannot commit. Instructions forbid ordinary direct writes without claiming filesystem isolation.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal outcome constraint derived from owner direction and review; submit for review.",
+          "evidence": [
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Governance intent"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-optional-authenticated-approval",
+    "type": "Requirement",
+    "name": "Optional authenticated model approval",
+    "description": "SCL SHALL support opt-in authenticated approval independently of the default policy, using configured trust and protected writer boundaries where strong enforcement is required; recorded identity alone SHALL NOT be described as authentication.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal outcome constraint derived from owner direction and review; submit for review.",
+      "category": "governance",
+      "evidence": [
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Governance intent"
+      ],
+      "acceptance": "Given strict mode configured with trusted public signers, missing or invalid signatures fail closed; valid approval permits the governed transition. Given default mode without signers, no manual key is required. The agent/service does not hold approver private keys; approval identity claims and authenticated approval are distinguishable.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal outcome constraint derived from owner direction and review; submit for review.",
+          "evidence": [
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Governance intent"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-semantic-claim-representation",
+    "type": "Requirement",
+    "name": "Preserve semantic claims outside interaction chain",
+    "description": "SCL SHALL allow referenceable epistemic claims without requiring them to be misrepresented as normative requirements, decisions or IOMR interactions; the IOMR chain retains its existing meaning.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal outcome constraint derived from owner direction and review; submit for review.",
+      "category": "governance",
+      "evidence": [
+        "coherence-review-20261206:design-work/coherence-review/review-basis.md#Epistemic representation"
+      ],
+      "acceptance": "Given an observation, hypothesis and a normative requirement in a shared research model, the first two have canonical inspectable identities and epistemic metadata without artificial IOMR roles; the requirement still meets normal traceability constraints and need not have epistemic metadata.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-6949159a29c64e235770778a",
+          "change_digest": "a9632ea435f1846250c9c9a055f843fa6ab88f24e6e08c5e05188fd32b91bfdb",
+          "origin": "ai-inferred",
+          "author_claim": "agent",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal outcome constraint derived from owner direction and review; submit for review.",
+          "evidence": [
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Epistemic representation"
           ],
           "reviewer": "gellsmore-svg",
           "previous_record_digest": null

@@ -12,6 +12,11 @@
       "alias": "coherent-foundations-20261206",
       "ref": "2026-12-06-design-basis-v1",
       "path": "design-work/coherent-foundations/design-basis.md"
+    },
+    {
+      "alias": "coherence-review-20261206",
+      "path": "design-work/coherence-review/review-basis.md",
+      "ref": "2026-12-06-review-basis-v1"
     }
   ],
   "expect": []

@@ -100,5 +100,8 @@ procedure in `docs/api-modelling.md`; do not improvise changes to canonical file
 This note does not change the 2.0.0 contract above.
 A project may opt into `iomr-evolved` 2.1.0 by setting both `imk.json` and
 `metamodel.json` to that version. The SCL framework self-model stays 2.0.0.
-Read `docs/metamodel-2.1.0.md`. OQ-003 through OQ-006 are open in
-`meta/open-questions.md`. Do not treat the candidate as a release.
+Read `docs/metamodel-2.1.0.md`. The meaning of a record is the claim it states.
+A source reference, a provenance note, and a status label are not that claim
+and are not proof. A validator does not establish that the wording is true.
+OQ-003 through OQ-007 are open in `meta/open-questions.md`. Do not treat the
+candidate as a release.

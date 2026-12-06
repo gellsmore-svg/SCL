@@ -30,4 +30,4 @@ This is the only independent list. Refer to a question by its ID.
 The same operations are MCP tools named `scl_validate_model`,
 `scl_validate_scopes`, `scl_analyse_impact` and `scl_get_classification`.
 Read `docs/metamodel-2.1.0.md` for the compatibility boundary. OQ-003 through
-OQ-006 remain open in `meta/open-questions.md`.
+OQ-007 remain open in `meta/open-questions.md`.

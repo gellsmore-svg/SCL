@@ -44,19 +44,24 @@ Optional `metadata.authority` has exactly `context` and `kind`. `kind` is
 that type. Omitted authority is allowed.
 
 Optional `metadata.epistemic` has `statement_type`, `warrant` and `adoption`.
-`warrants` is an optional list of additional `{kind, grounds}` objects. No
-other key is accepted. It is checked only when present on a 2.1.0 project.
-Requirements do not need it. A Proposition can carry an observation or a
-hypothesis without being stored as a Requirement or a Decision. The validator
-does not change adoption, status or basis, and coherence is not treated as proof.
+`warrants` is an optional list of additional `{kind, grounds}` objects.
+`role` and `applicability` are optional non-empty strings. They are not a
+universal enum. No other epistemic key is accepted. It is checked only when
+present on a 2.1.0 project. Requirements do not need it. A Proposition can
+carry an observation, a definition or a hypothesis without being stored as a
+Requirement or a Decision. `metadata.statement` can hold the claim itself
+when the description is only a source note. The validator does not change
+adoption, status or basis, and coherence is not treated as proof. A status
+label cited as evidence is not that proof.
 
 Statement types: premise, observation, definition, inference, hypothesis.
 Adoption: adopted, provisional, undetermined, rejected.
 Warrant kind: empirical, deduction, revelation, demonstration, coherence,
-compatibility, unresolved.
+compatibility, unresolved, contrary.
 `warrant.grounds` is a list of record ids or `alias:path#anchor` citations.
-Empirical, deduction, revelation, demonstration and coherence need at least
-one ground. Compatibility and unresolved may be empty.
+Empirical, deduction, revelation, demonstration, coherence and contrary need
+at least one ground. Contrary is not positive support. Compatibility and
+unresolved may be empty.
 
 ## Identity, isolation and impact
 
@@ -90,17 +95,27 @@ clear explicit dependants.
   reported and does not loop. A `depends_on` edge that does not connect two
   records is `invalid` when it touches this closure.
 - `revision`: those dependants, plus realisations whose pin is `exact`.
-  A `compatible` pin with no stored contract is `unknown`. When the stored
-  contract of the changed record differs in name, description or acceptance,
-  that realisation is `affected`. When it matches, the realisation is neither
-  affected nor unknown. Pins are not rewritten.
+  A `compatible` pin with no stored contract is `unknown`. A current-format
+  snapshot compares the changed record and the relationships that touch it.
+  A legacy snapshot compares only the fields it stored and adds an uncertainty
+  that the match is partial. A digest, shape, identity or symlink failure is
+  `invalid`, not unaffected. When the compared view matches, the realisation
+  is neither affected nor unknown. Pins are not rewritten.
 - A foundation-contract change on a 2.1.0 project writes
   `revisions/<sha256>.json` for the previous contract, when it is non-empty,
   and for the resulting contract. The id is the SHA-256 of the canonical
-  contract. Provenance-only edits, local realisation edits and pin moves do
-  not write a revision. `get_record` with `revision` or `realisation` returns
-  that stored contract. A missing pin is `revision.unavailable` and is not
-  replaced with the live record. An unscoped `get_record` stays live.
+  file bytes. The current envelope is `scl-contract-v1`: foundation records,
+  relationships that touch them, the authority of the other endpoints, and
+  cited sources. Provenance, status, basis, inference and gaps stay outside
+  that envelope. A local description edit and a pin move do not write a
+  revision. A warrant change does. `get_record` verifies the digest, the
+  envelope and the embedded identity before it returns a pin. A missing pin
+  is `revision.unavailable`. Corrupt bytes, a bad envelope, a mismatched
+  identity and a symlink path use `revision.corrupt`, `revision.shape`,
+  `revision.identity` and `revision.alias`. None of those return the live
+  record. An explicit revision that disagrees with the realisation pin is
+  `revision.conflict`. An unscoped `get_record` stays live. A legacy file
+  with no `format` key remains readable as a limited projection.
 - A duplicate record id, or a record or relationship that is not an object,
   leaves `unaffected_domains` empty. The remaining domains are `unknown`.
 
@@ -129,10 +144,14 @@ The document has exactly `groups` and `assignments`. A group id is
 are optional. An omitted dimension is unrestricted. An explicit empty list
 matches nothing. Null is an error and is not coerced. Present dimensions
 combine with AND. Values inside one dimension combine with OR. A realisation
-value matches a record authored in that realisation, and a foundation-governed
-record of a foundation that the realisation references. It does not match
-another realisation's local records or a foundation that realisation does not
-reference. Labels stay independent of the semantic revision.
+value matches that realisation's local records and the foundation records
+reached by `depends_on`. `metadata.context_selection` set to `foundation` on
+the Realisation includes the whole referenced foundation instead. Any other
+value is `realisation.context` and matches nothing. When every referenced pin
+resolves to the same current-format snapshot, membership and `depends_on`
+edges come from that snapshot, so a later live dependency does not enter the
+old context. An unresolved pin uses the live graph and is not a historical
+context. Labels stay independent of the semantic revision.
 
 `min` and `max` are integers, `0 <= min <= max <= 32`. Cardinality 0 is
 `min` 0, `max` 0 and an empty label list. `min` cannot exceed the number of
@@ -158,9 +177,10 @@ rebuild `release-candidates/v0.4.0`, and does not publish a release.
 
 ## Open questions and assumptions
 
-OQ-003, OQ-004, OQ-005 and OQ-006 are open in the canonical register
-`meta/open-questions.md`. They were recorded through proposal
-`proposal-556331989d4edf55c5f02df0`. The experiment decides only what a reversible
+OQ-003, OQ-004, OQ-005, OQ-006 and OQ-007 are open in the canonical register
+`meta/open-questions.md`. OQ-003 through OQ-006 were recorded through proposal
+`proposal-556331989d4edf55c5f02df0`. OQ-007 records the consumer-label gap from
+the Relational Substrate proving ground. The experiment decides only what a reversible
 candidate needs:
 
 - Linkage endpoints are canonical records. A domain endpoint remains valid.
@@ -168,15 +188,18 @@ candidate needs:
   from that ownership. A relation may be binary (`from`/`to`) or n-ary
   (`participants`). One linkage per endpoint pair is not a global failure.
   Set `linkagePairCheck` to `candidate` in `imk.json` to report binary pairs
-  that share an unordered endpoint set. OQ-003 stays open.
+  that share an unordered endpoint set. A retired endpoint is reported and
+  stays in the historical surface. OQ-003 stays open.
 - A realisation may reference more than one foundation. Exactly one foundation
   is not enforced. A pin names a stored contract when that revision file
   exists. OQ-004 stays open.
-- The epistemic vocabulary above is fixed for this candidate and is not
-  extensible. `warrant` remains one object. `warrants` can list more. A
-  Proposition is available for claims that are not requirements. OQ-005 stays open.
+- `warrant` remains one object. `warrants` can list more. `role` and
+  `applicability` are free strings, not new universal primitives. `contrary`
+  requires grounds and is not positive support. A Proposition is available
+  for claims that are not requirements. OQ-005 and OQ-007 stay open.
 - Explicit empty scope matches nothing. Omitted scope is unrestricted.
-  Realisation scope follows the reference set. OQ-006 stays open.
+  Realisation scope follows `depends_on` unless `context_selection` is
+  `foundation`. OQ-006 stays open as a proposal.
 
 ## Example
 

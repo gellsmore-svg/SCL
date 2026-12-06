@@ -17,9 +17,10 @@ from scl.findings import Finding
 from scl.model import Loaded, active_version, contained_path
 
 STATEMENT_TYPES = {"premise", "observation", "definition", "inference", "hypothesis"}
-WARRANT_KINDS = {"empirical", "deduction", "revelation", "demonstration", "coherence", "compatibility", "unresolved"}
+WARRANT_KINDS = {"empirical", "deduction", "revelation", "demonstration", "coherence", "compatibility", "unresolved", "contrary"}
 ADOPTION = {"adopted", "provisional", "undetermined", "rejected"}
 POSITIVE_WARRANTS = {"empirical", "deduction", "revelation", "demonstration", "coherence"}
+GROUNDED_WARRANTS = POSITIVE_WARRANTS | {"contrary"}
 PIN_COMPATIBILITY = {"exact", "compatible"}
 ORGANISATIONAL = {"Foundation", "Realisation", "Domain", "Linkage"}
 
@@ -177,6 +178,8 @@ def extension_findings(loaded: Loaded) -> list[Finding]:
     findings.extend(_domain_findings(loaded))
     findings.extend(_linkage_findings(loaded, by_id))
     findings.extend(_epistemic_findings(loaded, by_id))
+    findings.extend(_context_findings(loaded))
+    findings.extend(_pin_conflict_findings(loaded))
     return findings
 
 
@@ -301,6 +304,12 @@ def _linkage_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
                     f"Endpoint {endpoint} has no owning domain, so its domain surface is unknown.",
                     record_id,
                 ))
+            if isinstance(target, dict) and target.get("status") == "retired":
+                findings.append(Finding(
+                    "linkage.endpoint",
+                    f"Endpoint {endpoint} is retired.",
+                    record_id,
+                ))
         for index, relation in enumerate(relations):
             if not isinstance(relation, dict):
                 findings.append(Finding("linkage.relation", f"Relation {index} is not an object.", record_id))
@@ -412,7 +421,7 @@ def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
             continue
         record_id = str(node.get("id", ""))
         epistemic = metadata.get("epistemic")
-        allowed = {"statement_type", "warrant", "adoption", "warrants"}
+        allowed = {"statement_type", "warrant", "adoption", "warrants", "role", "applicability"}
         if (
             not isinstance(epistemic, dict)
             or not {"statement_type", "warrant", "adoption"} <= set(epistemic)
@@ -420,12 +429,15 @@ def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
         ):
             findings.append(Finding(
                 "epistemic.shape",
-                "epistemic needs statement_type, warrant and adoption. warrants is optional and is the only extra key.",
+                "epistemic needs statement_type, warrant and adoption. warrants, role and applicability are the only extra keys.",
                 record_id,
             ))
             continue
         if epistemic.get("statement_type") not in STATEMENT_TYPES or epistemic.get("adoption") not in ADOPTION:
             findings.append(Finding("epistemic.vocabulary", "statement_type or adoption is outside the experimental vocabulary.", record_id))
+        for key in ("role", "applicability"):
+            if key in epistemic and (not isinstance(epistemic.get(key), str) or not epistemic[key].strip()):
+                findings.append(Finding("epistemic.shape", f"{key} must be a non-empty string. It is not a universal enum.", record_id))
         findings.extend(_warrant_findings(epistemic.get("warrant"), loaded, record_id, "warrant"))
         if "warrants" in epistemic:
             warrants = epistemic.get("warrants")
@@ -448,8 +460,12 @@ def _warrant_findings(warrant, loaded: Loaded, record_id: str, label: str) -> li
     if not isinstance(grounds, list) or not all(isinstance(item, str) for item in grounds):
         findings.append(Finding("epistemic.grounds", f"{label} grounds must be a list of strings.", record_id))
         return findings
-    if kind in POSITIVE_WARRANTS and not grounds:
-        findings.append(Finding("epistemic.grounds", f"{label} is a positive warrant and needs at least one ground. Compatibility and unresolved may be empty.", record_id))
+    if kind in GROUNDED_WARRANTS and not grounds:
+        findings.append(Finding(
+            "epistemic.grounds",
+            f"{label} needs at least one ground. Compatibility and unresolved may be empty. Contrary evidence is not positive support.",
+            record_id,
+        ))
     for ground in grounds:
         if not _ground_ok(ground, loaded):
             findings.append(Finding("epistemic.grounds", f"Ground {ground} is not a record or a resolvable citation.", record_id))
@@ -468,6 +484,12 @@ def _foundation_ids(loaded: Loaded, record_id: str) -> set[str]:
     return set()
 
 
+# Meaning that a historical pin must reproduce. Provenance, basis, inference,
+# gaps and status stay operational and do not by themselves mint a revision.
+_CONTRACT_METADATA = ("acceptance", "measure", "statement", "authority", "epistemic", "evidence", "verification")
+CONTRACT_FORMAT = "scl-contract-v1"
+
+
 def contract_record(node: dict) -> dict:
     """The fields a pin compares. Provenance and status are not part of the contract."""
     metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
@@ -477,12 +499,29 @@ def contract_record(node: dict) -> dict:
         "name": node.get("name"),
         "description": node.get("description"),
     }
-    if "acceptance" in metadata:
-        item["acceptance"] = metadata["acceptance"]
+    for key in _CONTRACT_METADATA:
+        if key in metadata:
+            item[key] = deepcopy(metadata[key])
+    return item
+
+
+def _edge_record(relationship: dict) -> dict:
+    item = {key: relationship.get(key) for key in ("id", "type", "from", "to", "rationale") if key in relationship}
+    if "pin" in relationship:
+        item["pin"] = deepcopy(relationship["pin"])
+    return item
+
+
+def _endpoint_record(node: dict) -> dict:
+    item = {"id": node.get("id"), "type": node.get("type")}
+    authority = authority_block(node)
+    if authority is not None:
+        item["authority"] = deepcopy(authority)
     return item
 
 
 def contract_document(loaded: Loaded) -> dict:
+    """Full semantic snapshot of foundation meaning. A legacy file may be narrower."""
     by_id = loaded.by_id
     records = {}
     for node in loaded.nodes:
@@ -492,14 +531,46 @@ def contract_document(loaded: Loaded) -> dict:
         if not isinstance(record_id, str) or not record_id or not foundation_governed(node, by_id):
             continue
         records[record_id] = contract_record(node)
-    return {"records": records}
+    governed = set(records)
+    relationships = []
+    endpoints: dict[str, dict] = {}
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict):
+            continue
+        ends = {relationship.get("from"), relationship.get("to")}
+        if not ends & governed:
+            continue
+        relationships.append(_edge_record(relationship))
+        for end in ends - governed:
+            node = by_id.get(end)
+            if isinstance(end, str) and isinstance(node, dict):
+                endpoints[end] = _endpoint_record(node)
+    cited: set[str] = set()
+    for record in records.values():
+        evidence = record.get("evidence") if isinstance(record.get("evidence"), list) else []
+        for item in evidence:
+            if isinstance(item, str) and ":" in item:
+                cited.add(item.split(":", 1)[0])
+    sources = []
+    for source in loaded.sources:
+        if isinstance(source, dict) and source.get("alias") in cited:
+            sources.append({key: source.get(key) for key in ("alias", "path", "ref")})
+    relationships.sort(key=lambda item: str(item.get("id", "")))
+    sources.sort(key=lambda item: str(item.get("alias", "")))
+    return {
+        "format": CONTRACT_FORMAT,
+        "records": records,
+        "relationships": relationships,
+        "endpoints": dict(sorted(endpoints.items())),
+        "sources": sources,
+    }
 
 
 def foundation_revision_writes(base: Loaded, candidate: Loaded) -> tuple[dict[str, bytes], dict]:
     """Write content-addressed contracts when foundation meaning changes.
 
-    A local edit or a pin move leaves this empty. The revision id is the SHA-256
-    of the canonical contract. Missing files are not invented here.
+    A local description edit or a pin move leaves this empty. The revision id
+    is the SHA-256 of the canonical contract bytes. Missing files are not invented.
     """
     if active_version(candidate) != "2.1.0":
         return {}, {}
@@ -517,17 +588,61 @@ def foundation_revision_writes(base: Loaded, candidate: Loaded) -> tuple[dict[st
     return writes, info
 
 
-def revision_records(root: Path, revision: str) -> dict | None:
+def _revision_aliased(root: Path, revision: str) -> bool:
+    current = root
+    for part in ("revisions", f"{revision}.json"):
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
+def resolve_revision(root: Path, revision: str) -> tuple[dict | None, str | None, str | None]:
+    """Return (document, rule, message).
+
+    A missing or non-address revision is (None, None, None). An untrustworthy
+    file returns a rule and no document. This function does not write and does
+    not return the live model.
+    """
     if not isinstance(revision, str) or len(revision) != 64 or any(ch not in "0123456789abcdef" for ch in revision):
-        return None
+        return None, None, None
     path = root / "revisions" / f"{revision}.json"
-    if not path.is_file() or path.is_symlink():
-        return None
+    if _revision_aliased(root, revision):
+        return None, "revision.alias", "Pinned revision path is a symlink. The live record was not returned."
+    if not path.is_file():
+        return None, None, None
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
+        payload = path.read_bytes()
+    except OSError:
+        return None, "revision.unavailable", "Pinned revision could not be read. The live record was not returned."
+    if hashlib.sha256(payload).hexdigest() != revision:
+        return None, "revision.corrupt", "Pinned revision bytes do not match its content address. The live record was not returned."
+    try:
+        document = json.loads(payload.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        return None, "revision.shape", "Pinned revision is not UTF-8 JSON. The live record was not returned."
+    if not isinstance(document, dict):
+        return None, "revision.shape", "Pinned revision envelope is not an object. The live record was not returned."
+    records = document.get("records")
+    if not isinstance(records, dict) or not all(isinstance(key, str) and isinstance(value, dict) for key, value in records.items()):
+        return None, "revision.shape", "Pinned revision records are not an object of records. The live record was not returned."
+    for key, record in records.items():
+        if record.get("id") != key:
+            return None, "revision.identity", "Pinned revision record identity does not match its key. The live record was not returned."
+    embedded = document.get("revision")
+    if embedded is not None and embedded != revision:
+        return None, "revision.identity", "Pinned revision envelope identity does not match its content address. The live record was not returned."
+    if document.get("format") not in (None, CONTRACT_FORMAT):
+        return None, "revision.shape", "Pinned revision format is not a known contract envelope. The live record was not returned."
+    document["legacy"] = document.get("format") != CONTRACT_FORMAT
+    return document, None, None
+
+
+def revision_records(root: Path, revision: str) -> dict | None:
+    document, rule, _message = resolve_revision(root, revision)
+    if rule or document is None:
         return None
-    records = document.get("records") if isinstance(document, dict) else None
+    records = document.get("records")
     return records if isinstance(records, dict) else None
 
 
@@ -545,15 +660,191 @@ def _pin_revision(loaded: Loaded, realisation_id: str, record_id: str) -> str | 
     return None
 
 
-def _pinned_contract(loaded: Loaded, realisation_id: str, record_id: str) -> dict | None:
+def _touching_edges(document: dict, record_id: str) -> list:
+    relationships = document.get("relationships") if isinstance(document.get("relationships"), list) else []
+    return [item for item in relationships if isinstance(item, dict) and (item.get("from") == record_id or item.get("to") == record_id)]
+
+
+def _views_match(stored_document: dict, live_document: dict, record_id: str) -> bool:
+    """Legacy snapshots compare the fields they stored. A current snapshot also compares edges."""
+    stored_records = stored_document.get("records") if isinstance(stored_document.get("records"), dict) else {}
+    live_records = live_document.get("records") if isinstance(live_document.get("records"), dict) else {}
+    stored = stored_records.get(record_id)
+    live = live_records.get(record_id)
+    if not isinstance(stored, dict) or not isinstance(live, dict):
+        return False
+    if stored_document.get("legacy"):
+        return all(stored.get(key) == live.get(key) for key in stored)
+    return stored == live and _touching_edges(stored_document, record_id) == _touching_edges(live_document, record_id)
+
+
+def _pinned_view(loaded: Loaded, realisation_id: str, record_id: str) -> tuple[dict | None, str | None]:
+    """Return (document, problem). A missing snapshot is (None, None). A bad file is (None, rule)."""
     revision = _pin_revision(loaded, realisation_id, record_id)
     if revision is None:
+        return None, None
+    document, rule, _message = resolve_revision(loaded.root, revision)
+    if rule:
+        return None, rule
+    return document, None
+
+
+def _context_selection(node: dict) -> str:
+    metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+    selection = metadata.get("context_selection", "closure")
+    if selection in {"closure", "foundation"}:
+        return selection
+    return ""
+
+
+def _context_findings(loaded: Loaded) -> list[Finding]:
+    findings = []
+    for node in loaded.nodes:
+        if not isinstance(node, dict) or node.get("type") != "Realisation":
+            continue
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        if "context_selection" not in metadata:
+            continue
+        if metadata.get("context_selection") not in {"closure", "foundation"}:
+            findings.append(Finding(
+                "realisation.context",
+                "context_selection must be closure or foundation.",
+                str(node.get("id", "")),
+            ))
+    return findings
+
+
+def _live_edges(loaded: Loaded) -> list[dict]:
+    return [relationship for relationship in loaded.relationships if isinstance(relationship, dict)]
+
+
+def _referenced_revisions(loaded: Loaded, realisation_id: str) -> list[str]:
+    revisions = []
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict) or relationship.get("type") != "references":
+            continue
+        if relationship.get("from") != realisation_id:
+            continue
+        pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
+        revision = pin.get("revision")
+        if isinstance(revision, str) and revision.strip():
+            revisions.append(revision)
+    return revisions
+
+
+def _snapshot_for(loaded: Loaded, realisation_id: str) -> dict | None:
+    """One verified current-format document when every referenced pin resolves to it.
+
+    An unresolved pin, a legacy snapshot, or two different verified documents are
+    not one historical context. Callers then use the live graph and must not
+    present that result as the pinned past.
+    """
+    revisions = _referenced_revisions(loaded, realisation_id)
+    if not revisions:
         return None
-    records = revision_records(loaded.root, revision)
-    if not isinstance(records, dict):
+    documents = []
+    for revision in revisions:
+        document, rule, _message = resolve_revision(loaded.root, revision)
+        if rule or document is None or document.get("legacy"):
+            return None
+        documents.append(document)
+    if len({canonical(item) for item in documents}) != 1:
         return None
-    stored = records.get(record_id)
-    return stored if isinstance(stored, dict) else None
+    return documents[0]
+
+
+def _pin_conflict_findings(loaded: Loaded) -> list[Finding]:
+    findings = []
+    for realisation_id in sorted(consumed_foundations(loaded)):
+        revisions = _referenced_revisions(loaded, realisation_id)
+        if len(revisions) < 2:
+            continue
+        fingerprints = []
+        unresolved = False
+        for revision in revisions:
+            document, rule, _message = resolve_revision(loaded.root, revision)
+            if rule or document is None or document.get("legacy"):
+                unresolved = True
+                break
+            fingerprints.append(canonical(document))
+        if unresolved or len(set(fingerprints)) < 2:
+            continue
+        findings.append(Finding(
+            "realisation.pin",
+            "Referenced foundation pins resolve to different semantic revisions.",
+            realisation_id,
+        ))
+    return findings
+
+
+def resolved_context(loaded: Loaded, realisation_id: str) -> set[str] | None:
+    """Local records plus the shared meaning that realisation actually consumes.
+
+    The default follows depends_on from that realisation into the referenced
+    foundation. context_selection "foundation" includes the whole referenced
+    foundation. A verified current-format pin supplies historical edges and
+    historical local membership, so a later live dependency or authority move
+    does not rewrite the old context. An unresolved pin uses the live graph.
+    An invalid context_selection matches nothing.
+    """
+    node = loaded.by_id.get(realisation_id)
+    if not isinstance(node, dict) or node.get("type") != "Realisation":
+        return None
+    selection = _context_selection(node)
+    if selection not in {"closure", "foundation"}:
+        return set()
+    referenced = consumed_foundations(loaded).get(realisation_id, set())
+    snapshot = _snapshot_for(loaded, realisation_id)
+    if snapshot is None:
+        edges = _live_edges(loaded)
+        foundation_ids = {
+            record_id for record_id, item in loaded.by_id.items()
+            if isinstance(record_id, str) and isinstance(item, dict)
+            and foundation_governed(item, loaded.by_id) and (_foundation_ids(loaded, record_id) & referenced)
+        }
+        local = {
+            record_id for record_id, item in loaded.by_id.items()
+            if isinstance(record_id, str) and isinstance(item, dict) and authority_context_id(item) == realisation_id
+        }
+    else:
+        edges = [item for item in snapshot.get("relationships") or [] if isinstance(item, dict)]
+        records = snapshot.get("records") if isinstance(snapshot.get("records"), dict) else {}
+        foundation_ids = set()
+        for record_id, item in records.items():
+            if not isinstance(record_id, str) or not isinstance(item, dict):
+                continue
+            if item.get("type") == "Foundation" and record_id in referenced:
+                foundation_ids.add(record_id)
+                continue
+            authority = item.get("authority") if isinstance(item.get("authority"), dict) else {}
+            if authority.get("kind") == "foundation" and authority.get("context") in referenced:
+                foundation_ids.add(record_id)
+        local = set()
+        endpoints = snapshot.get("endpoints") if isinstance(snapshot.get("endpoints"), dict) else {}
+        for endpoint_id, info in endpoints.items():
+            if not isinstance(endpoint_id, str) or not isinstance(info, dict):
+                continue
+            authority = info.get("authority") if isinstance(info.get("authority"), dict) else {}
+            if authority.get("context") == realisation_id:
+                local.add(endpoint_id)
+    if selection == "foundation":
+        return local | foundation_ids
+    reached: set[str] = set()
+    pending = list(local)
+    seen = set(local)
+    while pending:
+        current = pending.pop()
+        for relationship in edges:
+            if relationship.get("type") != "depends_on" or relationship.get("from") != current:
+                continue
+            target = relationship.get("to")
+            if not isinstance(target, str) or target in seen:
+                continue
+            seen.add(target)
+            pending.append(target)
+            if target in foundation_ids:
+                reached.add(target)
+    return local | reached
 
 
 def consumed_foundations(loaded: Loaded) -> dict[str, set[str]]:
@@ -691,14 +982,23 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
     unknown: set[str] = set()
     if change_kind == "revision":
         affected_set.update(pinned_realisations(loaded, record_id, "exact"))
-        live = contract_record(loaded.by_id[record_id])
+        live_document = contract_document(loaded)
         missing_pins = []
         for realisation_id in pinned_realisations(loaded, record_id, "compatible"):
-            stored = _pinned_contract(loaded, realisation_id, record_id)
-            if stored is None:
+            stored_document, problem = _pinned_view(loaded, realisation_id, record_id)
+            if problem:
+                invalid.append(realisation_id)
+                uncertainty.append(f"Compatible pin {realisation_id} failed revision verification ({problem}). It is invalid, not unaffected.")
+            elif stored_document is None:
                 missing_pins.append(realisation_id)
-            elif stored != live:
+            elif not _views_match(stored_document, live_document, record_id):
                 affected_set.add(realisation_id)
+            elif stored_document.get("legacy"):
+                uncertainty.append(
+                    "Compatible pin "
+                    + realisation_id
+                    + " matches a legacy contract projection. Relationships and later fields were not in that snapshot."
+                )
         unknown.update(missing_pins)
         if missing_pins:
             uncertainty.append(
@@ -933,13 +1233,17 @@ def _integer(value) -> bool:
 
 
 def _consumed_by_realisation(record: dict, values: list, loaded: Loaded, consumed: dict[str, set[str]]) -> bool:
-    if authority_context_id(record) in values:
-        return True
+    del consumed
     record_id = record.get("id")
-    if not isinstance(record_id, str) or not foundation_governed(record, loaded.by_id):
+    if not isinstance(record_id, str):
         return False
-    foundations = _foundation_ids(loaded, record_id)
-    return any(foundations & consumed.get(item, set()) for item in values)
+    for realisation_id in values:
+        if not isinstance(realisation_id, str):
+            continue
+        context = resolved_context(loaded, realisation_id)
+        if context is not None and record_id in context:
+            return True
+    return False
 
 
 def _scope_applies(
@@ -951,8 +1255,10 @@ def _scope_applies(
 ) -> tuple[bool, str | None]:
     """AND across present dimensions, OR inside one dimension. Omitted means unrestricted.
 
-    A realisation scope includes records authored in that realisation and
-    foundation-governed records of a foundation that realisation references.
+    A realisation scope includes that realisation's local records and the
+    foundation records reached by depends_on. context_selection "foundation"
+    includes the whole referenced foundation. An unresolved pin uses the live
+    graph. A verified pin keeps the historical context.
     """
     for key in SCOPE_KEYS:
         if key not in group:

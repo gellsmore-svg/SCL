@@ -7,7 +7,8 @@ description: Create, review, extend and validate Intent → Outcome → Model �
 
 Maintain why work exists, its observable outcomes, the interactions that produce them,
 and the requirements constraining those interactions. Use the model service for authoring.
-Direct modification of canonical JSON arrays is unsupported for ordinary agents.
+Reading the canonical model files, generated traceability, and the question register is fine.
+Direct modification of those files is unsupported.
 
 ## Start with existing meaning
 
@@ -17,7 +18,7 @@ Direct modification of canonical JSON arrays is unsupported for ordinary agents.
 2. Use `scl_find_records`, `scl_get_record` and `scl_get_trace` to find reusable identities.
    Use `record_id` for `get_record` and `get_trace`. For exact CLI parameters, call
    `get_api_schema` with `operation` (for example `get_record`).
-   Keep queries focused; use `offset` and `limit` (maximum 100). Avoid exporting the whole model.
+   Keep queries focused; use `offset` and `limit` (maximum 100). Reading the model files directly is also fine.
 3. Read relevant source evidence. Keep stated facts, direct derivations and AI inferences distinct.
    Query `scl_get_metamodel` for the supported `iomr-evolved` 2.0.0 contract.
 

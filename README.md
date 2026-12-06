@@ -28,7 +28,7 @@ python3 -m unittest discover -s tests -v
 ./imk regenerate
 ```
 
-Do not hand-edit `TRACEABILITY.md` or `docs/REQUIREMENTS-*.md`. For ordinary authoring, use the model service; successful integration regenerates them automatically.
+`TRACEABILITY.md`, `docs/REQUIREMENTS-*.md`, and the canonical model JSON may be read directly. Do not hand-edit them. For ordinary authoring, use the model service; successful integration regenerates the derived documents.
 
 ## Layout
 

@@ -24,6 +24,8 @@ The optional detached signature is ML-DSA (FIPS 204). Ordinary `approve_change` 
 
 Living guides describe that approval path. Generated traceability and the bytes inside frozen kits stay as they are. The 0.4.0 candidate notes point at those living guides.
 
+Impact reports keep explicit dependants for an internal change, list affected, invalid and unknown separately, and do not call an affected domain unaffected. A missing mandatory classification assignment fails validation. Classification writes stay on `classification.json` or under `classification/`, and reject aliases of protected paths. Moving a record into or out of foundation authority requires `foundation_change`. That flag still does not approve the change.
+
 ## 0.3.0
 
 The model can be read as a Cairn process with stable step names. A Cairn document can be checked against requirement ids, and a named process can be proposed as a slice that stays out of the model until a person approves it.

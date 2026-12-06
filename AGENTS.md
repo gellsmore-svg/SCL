@@ -10,5 +10,6 @@ Run `python3 validate-framework.py`, `./imk validate --strict` and
 include the real MCP contract and stdio tests. Existing release snapshots are immutable.
 
 Human model approval and human release approval are separate. `approve_change`
-records the reviewer identity. It does not use a signing key. Review changes to
-the service and trusted CI as changes to trusted code.
+records the reviewer identity. A detached SSH signature is optional when
+`SCL_ALLOWED_SIGNERS` is set outside the checkout. Most reviews do not use a key.
+Review changes to the service and trusted CI as changes to trusted code.

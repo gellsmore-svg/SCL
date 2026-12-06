@@ -1,7 +1,8 @@
 """Read-only verifier for independently trusted CI. NEVER import candidate code.
 
 Run this module from a pinned, protected checkout, supplying the untrusted tree
-only as data. It replays reviewed proposals and compares file maps.
+only as data. It replays reviewed proposals and compares file maps. Pass
+`--allowed-signers` only when the host requires detached signatures.
 """
 from __future__ import annotations
 
@@ -104,9 +105,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--allowed-signers", type=Path)
     args = parser.parse_args(argv)
-    verifier = ReviewerApproval()
-    findings = verify_transition(args.base, args.candidate, verifier)
+    signers = args.allowed_signers.resolve() if args.allowed_signers else None
+    if signers is not None and any(signers.is_relative_to(tree.resolve()) for tree in (args.base, args.candidate)):
+        findings = [Finding("approval.trust", "Allowed signers must be administered outside the base and candidate trees.")]
+    else:
+        findings = verify_transition(args.base, args.candidate, ReviewerApproval(signers))
     print(json.dumps(result(findings=findings), indent=2))
     return int(bool(findings))
 

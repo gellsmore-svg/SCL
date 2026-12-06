@@ -20,6 +20,8 @@ An experimental `iomr-evolved` 2.1.0 candidate adds foundation, realisation, dom
 
 An agent may read the canonical model files and generated documents directly. Authoring writes still go through the service.
 
+A detached SSH signature is optional. Ordinary `approve_change` records the reviewer identity. Set `SCL_ALLOWED_SIGNERS` outside the checkout when a host wants the signature check.
+
 ## 0.3.0
 
 The model can be read as a Cairn process with stable step names. A Cairn document can be checked against requirement ids, and a named process can be proposed as a slice that stays out of the model until a person approves it.

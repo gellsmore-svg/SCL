@@ -26,8 +26,9 @@ still gates significant operations. Validation never grants approval.
 
 The receipt binds the reviewer identity, proposal content, prior revision and resulting
 file hashes, including evidence and generated documents. `approve_change` records that
-identity. A signing key is not used. Commit still requires that approval, the current
-revision, and a valid candidate. Original inference, basis, status, evidence, author
+identity. A detached SSH signature is optional, through `SCL_ALLOWED_SIGNERS` outside
+the checkout, and is not required for ordinary review. Commit still requires that
+approval, the current revision, and a valid candidate. Original inference, basis, status, evidence, author
 claim, prior record digest and reviewer remain in provenance; approved inferred records
 project to derived basis. The unsafe legacy `integrate_slice` writer now fails closed.
 

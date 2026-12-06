@@ -1,0 +1,234 @@
+{
+  "proposal_id": "proposal-5dbad8f809ee533e576b07d8",
+  "expected_revision": "REPLACE_WITH_CURRENT_MODEL_REVISION",
+  "expected_proposal_revision": "REPLACE_WITH_CURRENT_PROPOSAL_REVISION",
+  "changes": [
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "coherence-iteration3-20261206",
+        "path": "design-work/coherence-iteration-3/design-basis.md",
+        "ref": "2026-12-06-coherence-iteration-3-v1"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "coherence-iteration2-20261206",
+        "path": "design-work/coherence-iteration-2/design-basis.md",
+        "ref": "2026-12-06-coherence-iteration-2-v1"
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-semantic-claim-representation",
+      "patch": {
+        "description": "SCL SHALL represent independently intelligible epistemic claims without misusing IOMR interaction types; preserve actual semantic content, scope, modality, polarity and qualifiers separately from provenance, source description and epistemic status. Structural validity does not certify semantic truth or fidelity; review shall assess fidelity to the pinned source. Each entity SHALL have exactly one authoritative semantic content representation; source commentary and provenance are distinct. A derived alias must not be independently writable.",
+        "metadata": {
+          "acceptance": "Given a provisional hypothesis and rejected claim in a research source, the model states each actual claim rather than describing its source row, preserves their adoption and polarity, and exposes source revision and grounds separately; a reviewer can detect loss of meaning; normative requirements retain IOMR traceability and do not require epistemic metadata. Given equal legacy statement/description values, migration preserves meaning and one authority; given divergent values, report a review-required conflict without silent choice; structural checks do not certify semantic fidelity.",
+          "evidence": [
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Epistemic representation",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Semantic fidelity",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One canonical semantic content"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-semantic-decomposition",
+      "patch": {
+        "description": "SCL SHALL decompose according to independent semantic meaning and truth conditions, not domain membership or source-row layout; retain genuinely irreducible composite meaning and explicit relationships between resulting claims.",
+        "metadata": {
+          "acceptance": "Given a mathematical result limited to a formal model and a hypothesis about reality expressed together, both have separately inspectable scope, warrant and adoption and explicit semantic relation; an irreducible cross-domain proposition retains its meaning without forced binary decomposition.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Epistemic dimensions"
+          ],
+          "inference": "Second review refinement based on actual experimental consumer and implementation; preserve prior constraints and provenance."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-epistemic-axes",
+      "patch": {
+        "description": "SCL SHALL distinguish applicable claim kind, scope/applicability, warrant, adoption and methodological role from lifecycle, evidence basis and approval; support lossless consumer-specific vocabulary mapping without making consumer labels universally normative. Use stable universal semantic dimensions and namespaced configurable roles/classifications for consumer vocabulary; a role that changes canonical meaning is explicitly governed as semantic, not merely a mutable label.",
+        "metadata": {
+          "acceptance": "Given an adopted hypothesis, working definition, methodological principle, mechanism candidate and rejected coherent claim, inspect their independently meaningful dimensions and preserve source qualifications without forcing misleading categories or altering approval; demonstrate both research and non-research cases. Given two consumers using different namespaced classifications of one claim, canonical meaning remains unchanged; scope/qualifiers and source vocabulary remain lossless, meaning-bearing roles survive historical reads, and unknown is representable.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Epistemic dimensions",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Epistemic representation and source roles"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-warrant-grounding",
+      "patch": {
+        "description": "SCL SHALL support multiple independently typed and scoped warrants referencing inspectable propositions or versioned sources, distinguishing source attribution from grounds for content, positive support from compatibility, unresolved and contrary evidence. No automatic truth or adoption. Warrants SHALL identify their target claim, kind, applicability, grounds and rationale separately from provenance of assertion; support uniform multiple grounds/warrants with explicit migration rather than competing authorities.",
+        "metadata": {
+          "acceptance": "Given a claim with empirical, deductive and revelatory grounds, each remains inspectable with its scope and reference; citation of a status label is not proof of its claim, compatibility alone does not grant adoption, contrary and unresolved grounds remain visible, and invalid references receive diagnostics. Given citation of a status row alone, the model records attribution but does not treat it as substantive proof; given actual supporting and contrary sources, distinct roles are inspectable and preserved historically; absent grounds stay unresolved without altering adoption.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Epistemic representation",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Epistemic dimensions",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Epistemic representation and source roles"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-realisation-pins",
+      "patch": {
+        "description": "SCL SHALL resolve foundational references against an immutable, integrity-verified semantic revision of the same logical foundation, preserving all meaning-affecting content, relationships, authority, epistemic metadata, versioned source references and interpretation rules. Distinguish full meaning from compatibility projection and mutable operational metadata; no live fallback; pins move independently. The metamodel SHALL govern a versioned semantic projection covering meaning-bearing record, relationship, source and interpretation fields; new fields shall not silently disappear. Distinguish semantic retirement from operational progress, and per-foundation revision from composed realisation context. Independent foundations may have different revision IDs. Incoming consumer pin movement shall not rewrite foundational meaning.",
+        "metadata": {
+          "acceptance": "Given two realisations pinned to different revisions, historical reads recover respective meaning, edges, membership, warrants and exact source references even after later edits or ownership changes. Changing only an epistemic warrant or semantic edge changes the appropriate semantic revision; unrelated local changes do not. Missing/corrupt/mismatched or legacy-partial snapshots produce explicit findings; no silent fallback; independent repin leaves the other context unchanged. Given an added meaning-bearing schema field, changed linkage, warrant-only source, retirement or schema interpretation, historical revision preserves it or explicitly rejects unsupported input; operational-only edits and unrelated foundation or local changes do not change independent foundation revisions. Two different valid foundation pins compose; unavailable pinned source bytes are explicitly reported; legacy projection cannot masquerade as complete. Writer, reader, validation and diff use same versioned contract.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Temporal coherence",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Metamodel-governed semantic revision"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-semantic-impact",
+      "patch": {
+        "description": "SCL SHALL derive impact from actual semantic change and explicit dependency/consumption relationships in the relevant pinned context; distinguish affected, invalid and unknown, and assess compatible pins using declared compatibility evidence rather than label or incomplete text projection. Impact SHALL distinguish semantic revision difference from compatibility judgement and evaluate affected consumers using their actual consumed context and verified baselines; legacy partial match is unknown unless independently supported.",
+        "metadata": {
+          "acceptance": "Given changes to a consumed contract, epistemic ground or relationship, all reachable relevant dependants are identified; unrelated or unconsumed changes do not invalidate independent baselines; missing evidence or unavailable historical input is unknown rather than safe; affected does not itself mean failed. Given a matching legacy projection with missing semantic fields, impact cannot report safe; a changed unconsumed record does not invalidate unrelated consumer baseline, and incompatible overlapping versions are diagnosed.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Temporal coherence",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-label-group-config",
+      "patch": {
+        "description": "SCL SHALL support independently namespaced mandatory or optional label groups scoped by entity types, domains and actual resolved realisation consumption at the pinned revision, not merely current foundation membership. Default consumption follows explicit semantic dependency closure; whole-foundation inclusion is an explicit choice. Evaluate entity types and domains within the resolved view, not live membership.",
+        "metadata": {
+          "acceptance": "Given two realisations consuming different subsets and revisions, each can label shared identities independently; unconsumed and live-only entities are out of scope, historical membership is used, explicit empty matches nothing, omitted unrestricted, null invalid, dimensions AND and values OR; all eligible entities meet cardinality. Given a historical ownership change and a later live-only entity, the historical mandatory group is evaluated against historical type/domain/consumption and not live data.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Contextual coherence",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-label-validation",
+      "patch": {
+        "description": "SCL SHALL validate classification independently against the actual resolved semantic context and classification revision, checking all eligible records and revalidating on relevant changes; no mutation of governed content or authorisation from labels. Classification SHALL not certify an unresolved semantic context; return the actual resolved context identity and classification revision.",
+        "metadata": {
+          "acceptance": "Given a mandatory missing assignment, invalid reference, out-of-scope live-only entity or protected path alias, validation fails deterministically; optional omission passes; results identify exact resolved context and classification revision, and stale context results cannot be treated as current. Given a corrupt or missing pin, validation reports unresolved or invalid rather than success; two contexts at different historical revisions remain separately inspectable.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Contextual coherence",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-linkage-surface",
+      "patch": {
+        "description": "SCL SHALL represent explicit cross-domain semantic connections at canonical endpoints and derive surfaces from ownership, with meaning, rationale, constraints, dependencies and validation. Preserve distinct pairs and irreducible n-ary meaning; settle canonical identity, direction and shared endpoints by reviewed design. Candidate canonical identity SHALL default to one linkage per connected unordered pair of nearest discrete semantic endpoints within a governed semantic context, with multiple directed meanings; preserve irreducible n-ary relations and shared endpoints. Exceptions require explicit reviewed rationale.",
+        "metadata": {
+          "acceptance": "Given multiple entity pairs within the same domain pair, each connection is inspectable; directed meanings, dangling/retired endpoints, duplicate linkage identities and irreducible n-ary propositions follow declared rules; domain surface is derived rather than duplicated; impact uses explicit semantic dependencies. Given reverse-directed meanings on one pair, one canonical linkage contains both; separate pairs across same domains coexist; duplicate pair is diagnosed under the consolidated candidate, legacy/domain shortcuts migrate explicitly and n-ary meaning survives.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage",
+            "coherence-review-20261206:design-work/coherence-review/review-basis.md#Semantic linkage",
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Linkage",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Candidate decisions for OQ-003 through OQ-007"
+          ],
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-resolved-realisation-context",
+        "type": "Requirement",
+        "name": "Resolved realisation context",
+        "description": "SCL SHALL expose a consistent inspectable realisation context containing local meaning and deliberately selected shared meaning at its pinned revision, with declared dependency closure and explicit unavailable context diagnostics. Scoped retrieval, trace, validation, impact and classification SHALL use that context; unscoped reads remain supported. Every scoped operation SHALL use the same verified resolved view (records, edges, authority, local revision, each foundation pin, source and interpretation identity, completeness and deterministic context identity), or report explicit diagnostics. No silent live fallback or arbitrary resolution of competing shared versions; an explicit live preview is separately identified. Local revision evolves independently and may itself be pinned for historical reproduction.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service.",
+          "category": "governance",
+          "evidence": [
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Contextual coherence",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+          ],
+          "acceptance": "Given two realisations selecting different roots at different revisions, scoped queries and classifications return precisely their selected meaning and dependencies; a later addition or ownership move does not leak into an old context, missing dependency yields diagnostic, and unrelated foundation content is excluded unless explicitly selected. Given old foundation text and edges, scoped get, find, trace, dependants, validation, classification and impact operate on the same baseline; live edits, authority move and foreign local records cannot leak in. Local edit changes context identity without rewriting foundation. Missing, corrupt, legacy-partial or conflicting pins give typed findings, not misleading empty/valid/current results. Two valid independent foundation pins need not match. CLI/MCP parity and no read writes."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-resolved-realisation-context",
+        "to": "model-shared-foundation",
+        "rationale": "Constrains existing interaction to deliver second-review coherence outcome.",
+        "id": "requirement-resolved-realisation-context-specifies-model-shared-foundation"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-historical-verification-evidence",
+        "type": "Requirement",
+        "name": "Executable historical verification evidence",
+        "description": "SCL SHALL enable an independent verification consumer to resolve pinned acceptance criteria and identify the test artifact and execution mapping used to produce actual verification evidence; distinguish structural validity from executed conformance, preserving independent re-pin decisions. Executable conformance evidence SHALL identify the separate implementation under test and independently maintained checker, mapping pinned acceptance parameters to observable behaviour. A text-marker comparison alone is retrieval evidence, not product conformance.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service.",
+          "category": "governance",
+          "evidence": [
+            "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Proving the outcome",
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Real behavioural verification"
+          ],
+          "acceptance": "Given an executable independent test against revision A, a later foundation revision B leaves the A test baseline reproducible; an intentionally nonconforming implementation fails the appropriate test; a re-pin identifies changed acceptance criteria and requires triage, with recorded exact revisions, commands, expected and actual results. No generic execution path-finding required. Given compliant and deliberately nonconforming implementation revisions, the same independent checker yields distinct actual behavioural results; revision B changes the criterion while A remains reproducible; record test and implementation artifact identities, context identity, mapping, invocation, inputs and observed results. No general path finding."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-historical-verification-evidence",
+        "to": "model-dependency-validation",
+        "rationale": "Constrains existing interaction to deliver second-review coherence outcome.",
+        "id": "requirement-historical-verification-evidence-specifies-model-dependency-validation"
+      }
+    }
+  ]
+}

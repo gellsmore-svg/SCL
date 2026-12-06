@@ -2,7 +2,8 @@
 
 Use `.kiro/skills/intent-modelling/SKILL.md` for modelling work. Discover the service
 with `./imk api get_context`; use the MCP `scl_*` tools when available. Canonical model
-JSON and generated documents are not ordinary authoring surfaces.
+JSON and generated documents may be read directly. They are not ordinary authoring
+surfaces. Writes go through the service.
 
 Run `python3 validate-framework.py`, `./imk validate --strict` and
 `python3 -m unittest discover -s tests -v`. Install `.[mcp]` and run the same tests to

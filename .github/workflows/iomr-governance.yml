@@ -25,11 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verify signed transition with trusted code and policy
-        env:
-          SCL_REVIEW_SIGNERS: ${{ vars.SCL_REVIEW_SIGNERS }}
+      - name: Verify the reviewed transition with trusted code
         run: |
-          printf '%s\n' "$SCL_REVIEW_SIGNERS" > "$RUNNER_TEMP/allowed_signers"
           PYTHONPATH="$GITHUB_WORKSPACE/trusted/src/tooling" python -m scl.governance \
-            --base "$GITHUB_WORKSPACE/trusted" --candidate "$GITHUB_WORKSPACE/candidate" \
-            --allowed-signers "$RUNNER_TEMP/allowed_signers"
+            --base "$GITHUB_WORKSPACE/trusted" --candidate "$GITHUB_WORKSPACE/candidate"

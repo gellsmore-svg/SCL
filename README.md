@@ -40,8 +40,9 @@ A release is cut only when a project-consumable path changes (`src/templates`, `
 
 Use `./imk api get_context` or install `.[mcp]` and run `scl-mcp --root PROJECT`.
 Semantic operations create proposals, validate the complete candidate graph and preserve
-inference provenance. Integration requires a trusted reviewer signature, current revision
-and valid candidate; records and derived documents are written with recovery protection.
+inference provenance. Integration requires `approve_change` with a reviewer identity,
+the current revision and a valid candidate; records and derived documents are written
+with recovery protection.
 
 Read [API modelling](docs/api-modelling.md) for architecture, MCP/CLI examples, migration,
 configuration, approval, concurrency and the precise security boundary. Direct canonical

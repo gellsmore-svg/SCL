@@ -5,4 +5,4 @@
 iomr-signed-transition:
   image: python:3.12-slim
   script:
-    - 'PYTHONPATH="$TRUSTED_SCL/src/tooling" python -m scl.governance --base "$BASE_TREE" --candidate "$CANDIDATE_TREE" --allowed-signers "$SCL_ALLOWED_SIGNERS"'
+    - 'PYTHONPATH="$TRUSTED_SCL/src/tooling" python -m scl.governance --base "$BASE_TREE" --candidate "$CANDIDATE_TREE"'

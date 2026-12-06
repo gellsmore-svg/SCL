@@ -13,9 +13,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src/tooling'))
 from test_scl import mini_model, rel
-from scl.approval import SSHApproval, UnavailableApproval, verifier_from_environment
 from scl.contracts import ServiceError
-from scl.domain import canonical, digest
+from scl.domain import digest
 from scl.export import generated_findings, write_generated
 from scl.governance import verify_transition
 from scl.model import load_model, structural_findings
@@ -47,23 +46,11 @@ def requirement(name='New rule'):
 
 
 class ServiceTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.keys = tempfile.TemporaryDirectory()
-        cls.key = Path(cls.keys.name)/'review'
-        subprocess.run(['ssh-keygen','-q','-t','ed25519','-N','','-f',str(cls.key)], check=True)
-        cls.signers = Path(cls.keys.name)/'allowed_signers'
-        cls.signers.write_text('test-reviewer ' + cls.key.with_suffix('.pub').read_text())
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.keys.cleanup()
-
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = seed(Path(self.temp.name)/'project')
-        self.verifier = SSHApproval(self.signers)
-        self.service = ModelService(self.root, approval=self.verifier)
+        self.service = ModelService(self.root)
+        self.verifier = self.service.approval
         self.revision = self.call('get_model_revision')['model_revision']
 
     def tearDown(self):
@@ -77,20 +64,12 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(result['status'],'ok',result)
         return result['data']
 
-    def sign(self, payload):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)/'payload'
-            path.write_bytes(canonical(payload))
-            subprocess.run(['ssh-keygen','-Y','sign','-f',str(self.key),'-n','scl-iomr-v1',str(path)],check=True,capture_output=True)
-            return path.with_suffix('.sig').read_text()
-
     def approve(self, proposal_id):
         preview = self.call('preview_change',proposal_id=proposal_id,reviewer='test-reviewer')
         self.assertEqual(preview['data']['validation_status'],'valid',preview)
-        signature = self.sign(preview['data']['approval_payload'])
-        response = self.call('approve_change', proposal_id=proposal_id,identity='test-reviewer',signature=signature,expected_revision=self.revision)
+        response = self.call('approve_change', proposal_id=proposal_id,identity='test-reviewer',expected_revision=self.revision)
         self.assertEqual(response['status'],'ok',response)
-        return signature
+        return response
 
     def commit(self, proposal_id):
         self.approve(proposal_id)
@@ -115,20 +94,22 @@ class ServiceTests(unittest.TestCase):
         self.assertTrue((self.root/'knowledge/nodes/domain.json').exists())
         self.assertFalse((self.root/'knowledge/nodes/records.json').exists())
 
-    def test_default_mode_has_no_approval_capability(self):
-        self.service = ModelService(self.root,approval=UnavailableApproval())
+    def test_default_approval_records_the_reviewer(self):
+        self.service = ModelService(self.root)
         p = self.propose()
-        response = self.call('approve_change',proposal_id=p['proposal_id'],identity='test-reviewer',signature='forged',expected_revision=self.revision)
-        self.assertEqual(response['findings'][0]['rule'],'approval.unavailable')
+        response = self.call('approve_change',proposal_id=p['proposal_id'],identity='test-reviewer',expected_revision=self.revision)
+        self.assertEqual(response['status'],'ok',response)
+        self.assertTrue(response['data']['approval_verified'])
 
-    def test_self_declared_approval_and_human_origin_grant_nothing(self):
+    def test_commit_requires_an_explicit_reviewer(self):
         p = self.call('add_requirement',record=requirement(),parent_id='model-a',expected_revision=self.revision,origin='human-authored')['data']
         blocked = self.call('commit_change',proposal_id=p['proposal_id'],expected_revision=self.revision)
         self.assertEqual(blocked['findings'][0]['rule'],'approval.required')
-        forged = self.call('approve_change',proposal_id=p['proposal_id'],identity='test-reviewer',signature='approved: true',expected_revision=self.revision)
-        self.assertEqual(forged['findings'][0]['rule'],'approval.invalid')
-        bad = self.call('commit_change',proposal_id=p['proposal_id'],expected_revision=self.revision,approved=True)
-        self.assertEqual(bad['status'],'error')
+        empty = self.call('approve_change',proposal_id=p['proposal_id'],identity=' ',expected_revision=self.revision)
+        self.assertEqual(empty['findings'][0]['rule'],'approval.invalid')
+        self.approve(p['proposal_id'])
+        committed = self.call('commit_change',proposal_id=p['proposal_id'],expected_revision=self.revision)
+        self.assertEqual(committed['status'],'ok',committed)
 
     def test_invalid_candidate_preserves_canonical_bytes(self):
         before = self.service.storage.snapshot()
@@ -220,18 +201,18 @@ class ServiceTests(unittest.TestCase):
         self.assertIn('requirement-second',load_model(self.root).by_id)
 
     def test_material_update_invalidates_approval(self):
-        p=self.propose();signature=self.approve(p['proposal_id'])
+        p=self.propose();self.approve(p['proposal_id'])
         old=self.call('get_proposal',proposal_id=p['proposal_id'])['data'];changes=old['proposal']['changes']
         changes[0]['record']['description']='The system shall store something different.'
         updated=self.call('update_proposal',proposal_id=p['proposal_id'],changes=changes,expected_revision=self.revision,expected_proposal_revision=old['proposal_revision'])
         self.assertEqual(updated['data']['state'],'proposed')
-        forged=self.call('approve_change',proposal_id=p['proposal_id'],identity='test-reviewer',signature=signature,expected_revision=self.revision)
-        self.assertEqual(forged['findings'][0]['rule'],'approval.invalid')
+        blocked=self.call('commit_change',proposal_id=p['proposal_id'],expected_revision=self.revision)
+        self.assertEqual(blocked['findings'][0]['rule'],'approval.required')
+        self.approve(p['proposal_id'])
 
-    def test_approval_is_bound_to_identity(self):
-        p=self.propose();preview=self.call('preview_change',proposal_id=p['proposal_id'],reviewer='test-reviewer')['data']
-        signature=self.sign(preview['approval_payload'])
-        r=self.call('approve_change',proposal_id=p['proposal_id'],identity='other-person',signature=signature,expected_revision=self.revision)
+    def test_blank_reviewer_is_rejected(self):
+        p=self.propose()
+        r=self.call('approve_change',proposal_id=p['proposal_id'],identity='',expected_revision=self.revision)
         self.assertEqual(r['findings'][0]['rule'],'approval.invalid')
 
     def test_retries_are_idempotent(self):
@@ -342,7 +323,7 @@ class ServiceTests(unittest.TestCase):
     def test_untrusted_receipt_cannot_establish_approval(self):
         base=Path(self.temp.name)/'base';shutil.copytree(self.root,base)
         p=self.propose();self.commit(p['proposal_id'])
-        receipt=next((self.root/'.scl/receipts').glob('*.json'));data=json.loads(receipt.read_text());data['approval']['signature']='forged';receipt.write_bytes(json_bytes(data))
+        receipt=next((self.root/'.scl/receipts').glob('*.json'));data=json.loads(receipt.read_text());data['approval']['identity']='forged';receipt.write_bytes(json_bytes(data))
         self.assertEqual(verify_transition(base,self.root,self.verifier)[0].rule,'approval.invalid')
 
     def test_ci_rejects_tampered_proposal(self):
@@ -355,10 +336,6 @@ class ServiceTests(unittest.TestCase):
         base=Path(self.temp.name)/'base';shutil.copytree(self.root,base)
         (self.root/'TRACEABILITY.md').write_text('forged')
         self.assertEqual(verify_transition(base,self.root,self.verifier)[0].rule,'governance.unsigned')
-
-    def test_trust_configuration_cannot_be_in_checkout(self):
-        with patch.dict(os.environ,{'SCL_ALLOWED_SIGNERS':str(self.root/'keys')}):
-            with self.assertRaises(ServiceError): verifier_from_environment(self.root)
 
     def test_pagination_and_context_reuse(self):
         r=self.call('get_context',query='observable',limit=1)['data']
@@ -469,7 +446,7 @@ from pathlib import Path
 from scl.service import execute
 print(json.dumps(execute(Path(sys.argv[1]),'commit_change',proposal_id=sys.argv[2],expected_revision=sys.argv[3])))
 """
-        env={**os.environ,'PYTHONPATH':str(ROOT/'src/tooling'),'SCL_ALLOWED_SIGNERS':str(self.signers)}
+        env={**os.environ,'PYTHONPATH':str(ROOT/'src/tooling')}
         def worker(pid):
             completed=subprocess.run([sys.executable,'-c',code,str(self.root),pid,self.revision],capture_output=True,text=True,env=env,check=True)
             return json.loads(completed.stdout)
@@ -501,7 +478,6 @@ print(json.dumps(execute(Path(sys.argv[1]),'commit_change',proposal_id=sys.argv[
         receipt_path=next((self.root/'.scl/receipts').glob('*.json'));receipt=json.loads(receipt_path.read_text())
         receipt['payload']['after']=self.service.storage.snapshot()
         receipt['payload']['candidate_revision']=digest(receipt['payload']['after'])
-        receipt['approval']['signature']=self.sign(receipt['payload'])
         receipt_path.write_bytes(json_bytes(receipt))
         self.assertEqual(verify_transition(base,self.root,self.verifier)[0].rule,'governance.replay')
 

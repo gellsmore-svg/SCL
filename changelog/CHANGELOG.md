@@ -16,6 +16,8 @@ A captured source is the complete UTF-8 file, up to 32 MB, so a large research t
 
 An experimental `iomr-evolved` 2.1.0 candidate adds foundation, realisation, domain and linkage records, dependency impact, validation scopes, a consumer classification file, and optional epistemic metadata. It is not a release. 2.0.0 projects remain valid. The 0.4.0 candidate kit was not rebuilt.
 
+`approve_change` records a reviewer identity. A signing key is not required. Commit still requires that approval, the current revision, and a valid candidate. Receipts still bind the reviewed file map.
+
 ## 0.3.0
 
 The model can be read as a Cairn process with stable step names. A Cairn document can be checked against requirement ids, and a named process can be proposed as a slice that stays out of the model until a person approves it.

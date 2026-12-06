@@ -72,7 +72,7 @@ class JsonStorage:
         self.proposal_path(proposal_id)
         path = self.path(f".scl/receipts/{proposal_id}.json")
         if not path.is_file():
-            raise ServiceError("approval.required", "Committed proposal has no signed receipt.")
+            raise ServiceError("approval.required", "Committed proposal has no receipt.")
         return json.loads(path.read_text(encoding="utf-8"))
 
     def legacy_changes(self, slug):

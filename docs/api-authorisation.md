@@ -5,7 +5,7 @@
 Graham's implementation instruction of 13 November 2026 authorises engineering an
 API-driven IOMR architecture in gellsmore-svg/SCL, based on current main, including
 implementation, tests, documentation, self-modelling and a pull request. This capture
-is an agent-written summary of that instruction, not a reviewer signature or release
+is an agent-written summary of that instruction, not model approval or release
 approval. New interpretive design decisions remain proposals until reviewed.
 
 ## Governed model mutation

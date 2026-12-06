@@ -89,7 +89,7 @@ only for that scope. Linkage findings stay out of domain scopes.
 Labels live in a consumer file, default `classification.json`, or the
 relative path in `imk.json` key `classification`. The file is outside the
 model snapshot. Editing it does not change `model_revision` and does not
-require a model signature. A label is not an authorisation decision.
+require model approval. A label is not an authorisation decision.
 
 The document has exactly `groups` and `assignments`. A group id is
 `namespace.name`. Scope keys `entity_types`, `domains` and `realisations`

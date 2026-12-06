@@ -10,7 +10,7 @@ an `imk.json`, a supported metamodel and an existing valid IOMR graph. Use
 MCP is optional: install `mcp>=2.3,<3`, put `src/tooling` on the Python path, and run
 `python3 -m scl.mcp_server --root PROJECT`. It uses local stdio.
 
-Normal agents propose through the API. Integration requires a detached reviewer
-signature verified against an externally administered `SCL_ALLOWED_SIGNERS` file.
-No private key is shipped. Required trusted CI and protected branches must be configured
-by the consumer's administrators. The API does not remove local filesystem privileges.
+Normal agents propose through the API. Integration requires `approve_change`
+with a reviewer identity, then `commit_change`. No signing key is used. Required
+trusted CI and protected branches must be configured by the consumer's administrators.
+The API does not remove local filesystem privileges.

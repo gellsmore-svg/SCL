@@ -28,6 +28,8 @@ Impact reports keep explicit dependants for an internal change, list affected, i
 
 A 2.1.0 foundation-contract change stores `revisions/<sha256>.json`. `get_record` can read that pin, and a missing pin is an error rather than the live record. Compatible impact uses the stored contract when it exists. Linkage endpoints may be owned records, and `validate_scopes` reports the derived domain surface. A Proposition can carry epistemic metadata, including more than one warrant, without being a Requirement or a Decision. A realisation label scope includes foundation records that realisation references. A recorded reviewer identity is not authentication. OQ-003 through OQ-006 stay open.
 
+A pinned revision is returned only after its SHA-256, envelope and embedded identity match. A symlink path is rejected. The current contract keeps foundation meaning, touching relationships, endpoint authority and cited sources; status and provenance stay outside it. Realisation scope follows `depends_on` unless the realisation sets `context_selection` to `foundation`. A verified pin keeps that historical context. `role` and `applicability` are free strings, and a `contrary` warrant needs grounds. A retired linkage endpoint is reported. The pair check stays opt-in. `tests/historical_harness.py` runs an acceptance check against one resolved revision and is not a general execution adapter. OQ-003 through OQ-007 stay open.
+
 ## 0.3.0
 
 The model can be read as a Cairn process with stable step names. A Cairn document can be checked against requirement ids, and a named process can be proposed as a slice that stays out of the model until a person approves it.

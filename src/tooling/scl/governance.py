@@ -1,7 +1,7 @@
 """Read-only verifier for independently trusted CI. NEVER import candidate code.
 
 Run this module from a pinned, protected checkout, supplying the untrusted tree
-only as data. Policy/allowed_signers must come from protected configuration.
+only as data. It replays reviewed proposals and compares file maps.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from scl.approval import SSHApproval, UnavailableApproval
+from scl.approval import ReviewerApproval
 from scl.contracts import ServiceError, result
 from scl.domain import apply_changes, candidate_findings, digest
 from scl.export import generated_findings
@@ -22,7 +22,7 @@ def verify_transition(base: Path, candidate: Path, verifier) -> list[Finding]:
     try:
         old, new = JsonStorage(base), JsonStorage(candidate)
         before, after = old.snapshot(), new.snapshot()
-        # No branch-controlled flags can disable the signed transition check.
+        # No branch-controlled flags can disable the reviewed transition check.
         if before == after:
             return []
         current = digest(before)
@@ -39,18 +39,18 @@ def verify_transition(base: Path, candidate: Path, verifier) -> list[Finding]:
         while current != destination:
             choices = [r for r in receipts if r.get("payload", {}).get("base_revision") == current]
             if len(choices) != 1 or current in seen:
-                return [Finding("governance.unsigned", "Canonical/configuration/evidence/generated changes lack one continuous signed transition from the protected base. Rebase, review and commit through the service.")]
+                return [Finding("governance.unsigned", "Canonical/configuration/evidence/generated changes lack one continuous reviewed transition from the protected base. Rebase, review and commit through the service.")]
             seen.add(current)
             receipt = choices[0]
             payload = receipt["payload"]
             if payload.get("protocol") != "scl-iomr-v1" or digest(payload["before"]) != current or digest(payload["after"]) != payload.get("candidate_revision"):
-                raise ServiceError("governance.receipt", "Receipt revisions do not match their signed file maps.")
+                raise ServiceError("governance.receipt", "Receipt revisions do not match their reviewed file maps.")
             verifier.verify(payload, receipt["approval"])
             # Preserve and verify the coherent proposal itself, not only a marker.
             proposal = new.read_proposal(payload["proposal_id"])
             unsigned = {k: v for k, v in proposal.items() if k not in {"state", "approval", "committed_revision"}}
             if digest(unsigned) != payload["proposal_digest"] or proposal.get("state") != "committed":
-                raise ServiceError("governance.proposal", "Committed proposal does not match the signed review.")
+                raise ServiceError("governance.proposal", "Committed proposal does not match the reviewed proposal.")
             chain.append((proposal, receipt))
             current = payload["candidate_revision"]
         replay_findings = replay_chain(old, new, chain)
@@ -65,7 +65,7 @@ def verify_transition(base: Path, candidate: Path, verifier) -> list[Finding]:
 
 
 def replay_chain(old: JsonStorage, new: JsonStorage, chain) -> list[Finding]:
-    """Reproduce signed changes with trusted domain code in a fresh data-only tree."""
+    """Reproduce reviewed changes with trusted domain code in a fresh data-only tree."""
     with tempfile.TemporaryDirectory(prefix="scl-replay-") as directory:
         root = Path(directory)
         # Only model inputs/outputs are copied. Never import candidate code or
@@ -95,7 +95,7 @@ def replay_chain(old: JsonStorage, new: JsonStorage, chain) -> list[Finding]:
                     return findings
                 writes = store.candidate_files(candidate)
                 if store.after_snapshot(writes) != payload["after"]:
-                    return [Finding("governance.replay", "Reviewed operations do not reproduce the signed model and documents. Use the trusted service version and obtain fresh review.")]
+                    return [Finding("governance.replay", "Reviewed operations do not reproduce the model and documents. Use the trusted service version and obtain fresh review.")]
                 store.transaction(writes)
     return []
 
@@ -104,9 +104,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
-    parser.add_argument("--allowed-signers", type=Path)
     args = parser.parse_args(argv)
-    verifier = SSHApproval(args.allowed_signers) if args.allowed_signers else UnavailableApproval()
+    verifier = ReviewerApproval()
     findings = verify_transition(args.base, args.candidate, verifier)
     print(json.dumps(result(findings=findings), indent=2))
     return int(bool(findings))

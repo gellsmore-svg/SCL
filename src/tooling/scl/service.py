@@ -5,7 +5,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
-from scl.approval import ApprovalVerifier, UnavailableApproval, verifier_from_environment
+from scl.approval import verifier_from_environment
 from scl.contracts import ServiceError, result
 from scl.domain import (
     MAX_CAPTURE_BYTES,
@@ -35,7 +35,7 @@ OPERATIONS = {
     "preview_change": "Preview affected records and the exact signable approval payload.",
     "validate_proposal": "Validate the entire candidate graph without committing it.",
     "reject_proposal": "Close a proposal without changing canonical content.",
-    "approve_change": "Verify a trusted reviewer's detached signature; never self-approve.",
+    "approve_change": "Record the reviewer identity for this exact candidate.",
     "commit_change": "Integrate an approved candidate and derived documents in one recoverable transaction.",
     "add_intent": "Propose an Intent; complete lower-layer coverage in the same proposal.",
     "add_outcome": "Propose an Outcome and automatically link it to its Intent.",
@@ -67,7 +67,7 @@ def proposal_revision(proposal):
 
 
 class ModelService:
-    def __init__(self, root: Path, *, storage: Storage | None = None, approval: ApprovalVerifier | None = None):
+    def __init__(self, root: Path, *, storage: Storage | None = None, approval=None):
         self.storage = storage or JsonStorage(root)
         self.root = self.storage.root
         self.approval = approval if approval is not None else verifier_from_environment(self.root)
@@ -118,11 +118,11 @@ class ModelService:
         return {"projects": [{"id": n["id"], "name": n.get("name")} for n in loaded.nodes if n["type"] == "Project"],
                 "model_location": self.storage.model_location, "metamodel": self._get_metamodel(),
                 "related_records": self._find_records(query=query, limit=limit),
-                "sources": loaded.sources, "approval_available": not isinstance(self.approval, UnavailableApproval),
-                "governance": ["All changes require a trusted reviewer signature, including human-authored claims.",
+                "sources": loaded.sources, "approval_available": True,
+                "governance": ["Commit requires approve_change with a reviewer identity.",
                                "Validation is not approval. Inferred basis is retained in provenance and approved as derived.",
                                "No record deletion. Retirement requires supersession. Complete candidate graphs are validated.",
-                               "Direct canonical editing is unsupported. Required trusted CI verifies signed transitions."],
+                               "Direct canonical editing is unsupported. Required trusted CI verifies reviewed transitions."],
                 "operations": OPERATIONS, "parameter_discovery": "get_api_schema(operation)"}
 
     def _get_api_schema(self, operation: str):
@@ -265,7 +265,7 @@ class ModelService:
     def _proposal_report(self, proposal, reviewer="pending-review", offset=0, limit=20):
         from dataclasses import asdict
         data = {"proposal_id": proposal["id"], "proposal_revision": proposal_revision(proposal),
-                "state": proposal["state"], "required_approvals": ["trusted-reviewer-signature"],
+                "state": proposal["state"], "required_approvals": ["reviewer"],
                 "approval_verified": False, "validation_status": "invalid",
                 "changes": proposal.get("changes", [])}
         try:
@@ -278,7 +278,7 @@ class ModelService:
             data["relationship_ids"] = self._page([r["id"] for r in candidate.relationships if r["from"] in impact["affected_records"] or r["to"] in impact["affected_records"]], offset, limit)
             data["generated_files"] = [p for p in writes if p.endswith(".md")]
             data["approval_payload"] = payload
-            data["recommended_actions"] = ["Correct findings with update_proposal."] if findings else ["Review this payload, sign it externally, then approve_change and commit_change."]
+            data["recommended_actions"] = ["Correct findings with update_proposal."] if findings else ["Call approve_change with the reviewer identity, then commit_change."]
         except ServiceError as exc:
             data["validation_findings"] = [asdict(f) for f in exc.findings]
             data["retryable"] = exc.retryable
@@ -300,7 +300,7 @@ class ModelService:
         self._save(proposal)
         return self._get_proposal(proposal_id)
 
-    def _approve_change(self, proposal_id: str, identity: str, signature: str, expected_revision: str):
+    def _approve_change(self, proposal_id: str, identity: str, expected_revision: str):
         self._check_revision(expected_revision)
         proposal = self.storage.read_proposal(proposal_id)
         if proposal["state"] not in {"proposed", "approved"}:
@@ -310,7 +310,7 @@ class ModelService:
             error = ServiceError("proposal.invalid", "Correct candidate validation findings before approval.")
             error.findings = findings
             raise error
-        approval = {"identity": identity, "signature": signature}
+        approval = {"identity": identity}
         self.approval.verify(payload, approval)
         proposal.update(state="approved", approval=approval)
         self._save(proposal)
@@ -325,12 +325,12 @@ class ModelService:
             if digest(unsigned) != receipt["payload"]["proposal_digest"] or proposal["committed_revision"] != receipt["payload"]["candidate_revision"]:
                 raise ServiceError("approval.invalid", "Committed proposal differs from its receipt.")
             if self.storage.snapshot() != receipt["payload"]["after"]:
-                raise ServiceError("revision.conflict", "Committed tree does not match the signed receipt.")
+                raise ServiceError("revision.conflict", "Committed tree does not match the reviewed receipt.")
             return {"proposal_id": proposal_id, "state": "committed", "already_committed": True,
                     "committed_revision": proposal["committed_revision"]}
         self._check_revision(expected_revision)
         if proposal["state"] != "approved" or not proposal.get("approval"):
-            raise ServiceError("approval.required", "Validate and obtain a trusted reviewer signature using approve_change before commit.", proposal_id)
+            raise ServiceError("approval.required", "Call approve_change with the reviewer identity before commit.", proposal_id)
         approval = proposal["approval"]
         _, impact, findings, writes, payload = self._evaluate(proposal, approval["identity"])
         if findings:

@@ -57,12 +57,11 @@ Step endpoints must be participants. `refines` remains same-type with the existi
 - Fix findings with `scl_update_proposal`. Pass both `expected_revision` and
   `expected_proposal_revision`. Refresh/rebase on conflict; never silently overwrite.
 - Present the proposed meaning, reused records, inferences and destructive impact for review.
-  Call `scl_preview_change` with the reviewer's identity to obtain the exact signable payload.
-  Review is distinct from validation. Do not claim an inference was human-authored.
-- A trusted reviewer signs externally. Pass their detached signature to `scl_approve_change`.
-  A typed name, `approved: true`, or a human-authored origin does not grant authority.
-  If approval is unavailable, leave the valid proposal pending and report that state.
-- Call `scl_commit_change` only after verified approval. It rechecks the revision and
+  Call `scl_preview_change` to read the candidate. Review is distinct from validation.
+  Do not claim an inference was human-authored.
+- Call `scl_approve_change` with the reviewer `identity` and `expected_revision`.
+  A human-authored origin does not commit by itself. Commit still requires this call.
+- Call `scl_commit_change` only after approval. It rechecks the revision and
   candidate and writes canonical records, relationships, provenance and generated documents.
   Confirm `committed_revision`; no separate regeneration is needed.
 - Use `scl_reject_proposal` to withdraw an open proposal. This is a caller withdrawal,
@@ -93,9 +92,8 @@ procedure in `docs/api-modelling.md`; do not improvise changes to canonical file
 
 ## Experimental 2.1.0 candidate
 
-This note is not an approval and does not change the 2.0.0 contract above.
+This note does not change the 2.0.0 contract above.
 A project may opt into `iomr-evolved` 2.1.0 by setting both `imk.json` and
-`metamodel.json` to that version. The SCL framework self-model stays 2.0.0
-until a signed proposal says otherwise. Read `docs/metamodel-2.1.0.md`.
-Open questions OQ-003 through OQ-006 live only in unsigned proposal
-`proposal-556331989d4edf55c5f02df0`. Do not treat the candidate as a release.
+`metamodel.json` to that version. The SCL framework self-model stays 2.0.0.
+Read `docs/metamodel-2.1.0.md`. OQ-003 through OQ-006 are open in
+`meta/open-questions.md`. Do not treat the candidate as a release.

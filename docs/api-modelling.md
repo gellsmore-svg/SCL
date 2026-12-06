@@ -12,9 +12,9 @@ HTTP, databases, remote identity providers and an execution runtime are not impl
 - `service.py`: discovery, proposal lifecycle, validation, approval and integration.
 - `storage.py`: `Storage` protocol and `JsonStorage`; project paths, stable file
   ownership, revisions, proposals, receipts, locking and recoverable writes.
-- `approval.py`: detached SSH signature verification. The service never signs.
+- `approval.py`: records the reviewer identity. The service does not use a signing key.
 - `cli.py` and `mcp_server.py`: interface adapters without independent mutation rules.
-- `governance.py`: read-only trusted CI verifier for signed canonical transitions.
+- `governance.py`: read-only trusted CI verifier for reviewed canonical transitions.
 
 `iomr-evolved` 2.0.0 remains supported. `iomr-evolved` 2.1.0 is an additive
 experimental candidate for a project that sets both `imk.json` and its
@@ -163,7 +163,7 @@ Other operations: `add_intent`, `add_outcome`, `link_records`, `update_requireme
 
 `add_question` compiles one question into `meta/open-questions.md`, the only register. Each question has the eleven fields `ID`, `Question`, `Context`, `Raised by`, `Date raised`, `Status`, `Risk Level`, `Owner`, `Blocks`, `Resolution`, and `Evidence`. Omit `ID` to allocate the next `OQ-` number. `update_question` revises one existing question and cannot change its ID. `list_questions` reads the register.
 
-`validate_model` checks the metamodel, the IOMR graph, and that register. It does not require the SCL release layout. `validate --strict` remains the framework check and still halts when the skill registry is missing. A question or a captured source is still a proposal until a trusted reviewer signs it.
+`validate_model` checks the metamodel, the IOMR graph, and that register. It does not require the SCL release layout. `validate --strict` remains the framework check and still halts when the skill registry is missing. A question or a captured source is still a proposal until a reviewer records approval with `approve_change`.
 General updates use `{"op":"update_record","id":"...","patch":{...}}`. Metadata is
 merged one level; lists and other fields are replaced. Id and type are immutable.
 `remove_relationship` requires `id` and a reason of at least 20 characters.
@@ -180,9 +180,9 @@ proposal state is separate. Inferred records are projected as `derived` for cand
 validation, without giving them approval. Proposed record status integrates as `planned`.
 
 Provenance records original basis/status, inference, evidence, author claim, origin,
-previous record digest, proposal/change identities and verified reviewer. Existing
-history is retained on later modification. The detached signature and exact file maps
-live in the immutable committed proposal's receipt. A human-authored label never grants
+previous record digest, proposal/change identities and reviewer. Existing
+history is retained on later modification. The reviewer identity and exact file maps
+live in the committed proposal's receipt. A human-authored label never grants
 permission by itself.
 
 Every response has `status`, `model_revision`, `findings`, `retryable`, `data`.
@@ -191,85 +191,63 @@ read `data.validation_findings` before seeking approval. Commit and approval fai
 use top-level findings and CLI exit 1. Error rule identifiers reuse structural rules
 such as `rel.legality`, `trace.reach-intent`, `ref.evidence`, `model.participants`.
 New rules include `revision.conflict`, `proposal.conflict`, `approval.required`,
-`approval.invalid`, `approval.unavailable`, `storage.busy`, `governance.unsigned`.
+`approval.invalid`, `storage.busy`, `governance.unsigned`.
 
 `update_proposal` replaces the change list and requires `expected_proposal_revision`
 and current `expected_revision`. It removes approval. Use it to rebase after another
-transaction commits, revalidate and request fresh review. Material changes invalidate
-old signatures even if somebody manually restores the approved flag.
+transaction commits, revalidate and request fresh review. A material change clears
+approval. Restoring the approved flag by hand does not commit the new candidate.
 
 Proposal IDs are content-derived: repeated identical creation returns the same proposal.
 A stored proposal with the same id but different changes, or a rejected or committed proposal, is `proposal.conflict`.
-Repeated commit verifies its receipt and the live tree against the signed file map, and reports `already_committed` when they match; it does not reapply.
+Repeated commit verifies its receipt and the live tree against the reviewed file map, and reports `already_committed` when they match; it does not reapply.
 Rejected/committed proposals cannot be reopened. `reject_proposal` records a caller
-withdrawal, not an authenticated human review decision. Signed approval is the only
-human authority asserted by this implementation.
+withdrawal, not a review decision. `approve_change` is the review record.
 
-## Trusted approval
+## Approval
 
-Default operation is proposal-only. An administrator supplies an OpenSSH allowed-signers
-file outside the checkout via `SCL_ALLOWED_SIGNERS`. The private key must remain with the
-reviewer, outside the agent's accessible environment. Example allowed-signers entry:
+1. Call `preview_change` with `proposal_id` and the reviewer identity.
+2. Read the proposed records, findings, evidence and affected dependencies.
+3. Call `approve_change` with `proposal_id`, `identity`, and `expected_revision`.
+4. Call `commit_change` with `proposal_id` and `expected_revision`.
 
-```text
-reviewer@example.org ssh-ed25519 AAAA_REVIEWERS_REAL_PUBLIC_KEY
-```
-
-1. Call `preview_change` with `proposal_id` and `reviewer: reviewer@example.org`.
-2. Review the proposed records, complete findings, evidence and affected dependencies.
-3. Save `data.approval_payload` in canonical form: JSON keys sorted, compact separators,
-   UTF-8 with unescaped Unicode, followed by one newline. `scl.domain.canonical` implements it.
-   A reviewer can extract it from a JSON response without executing branch code:
-
-   ```sh
-   python3 -c 'import json,sys; p=json.load(sys.stdin)["data"]["approval_payload"]; sys.stdout.write(json.dumps(p,sort_keys=True,separators=(",",":"),ensure_ascii=False)+"\n")' < preview.json > approval.json
-   ssh-keygen -Y sign -f /private/reviewer_key -n scl-iomr-v1 approval.json
-   ```
-
-4. Call `approve_change` with `proposal_id`, `identity`, the text of `approval.json.sig`
-   as `signature`, and `expected_revision`. The service verifies the exact payload.
-5. Call `commit_change` with `proposal_id` and `expected_revision`.
-
-The signature binds reviewer identity, proposal content digest, prior revision and
-complete before/after file-hash maps, including canonical files, metamodel/configuration,
-declared source bytes and generated documents. Approval is not transferable to a
-modified proposal or another model revision. No secret or signing operation is exposed
-through MCP. An administrator may inject another verifier in a trusted embedding, but
-must retain independent publication verification.
+The receipt stores the reviewer identity, proposal digest, prior revision and the
+before/after file-hash maps, including canonical files, metamodel configuration,
+declared source bytes and generated documents. Approval is cleared when the proposal
+changes. No signing key is used.
 
 ## Authoritative boundary and hosting setup
 
 MCP is not a security boundary. A process with unrestricted checkout access can edit
 files, replace service code or change its environment. Local locks do not stop it.
-For real isolation, run an installed/pinned service under a separate OS identity,
-restrict canonical paths to that writer, and keep reviewer private keys inaccessible.
+For real isolation, run an installed/pinned service under a separate OS identity
+and restrict canonical paths to that writer.
 
 For Git acceptance, require `IOMR authoritative boundary / signed-model-transition` on
 the protected branch. The included GitHub `pull_request_target` workflow executes only
 base-branch code against candidate files as data. It never imports or executes candidate
-Python. Configure repository variable `SCL_REVIEW_SIGNERS` with independently administered
-public signers. Protect workflow/service/policy changes with human review, dismiss stale
+Python. Protect workflow/service/policy changes with human review, dismiss stale
 approvals, require the branch to be current, and prevent bypass/direct pushes.
 
-This first PR installs the checker. It cannot validate itself using code absent from its
-base. A maintainer must review this bootstrap, merge it, configure signers and activate
-the required check. No branch-protection settings are silently changed by installation.
+This checker cannot validate itself using code absent from its base. A maintainer
+reviews that bootstrap and activates the required check. No branch-protection
+settings are silently changed by installation.
 Without these hosting controls, the checker is available but not a mandatory acceptance
 boundary. It detects bypass; it does not make local direct writes impossible.
 
 The ordinary GitHub/GitLab test jobs are regression checks, not independent trust.
 GitLab needs a protected CI-policy project or external required check that pins SCL and
-supplies base/candidate trees and allowed signers. `docs/ci/gitlab-trusted-model.yml`
+supplies base and candidate trees. `docs/ci/gitlab-trusted-model.yml`
 is the verifier job template; including an editable MR copy is insufficient. GitLab
 hosting policy is not configured by this implementation.
 
-Trusted CI verifies a continuous signature chain from the protected base to the candidate
+Trusted CI verifies a continuous reviewed chain from the protected base to the candidate
 snapshot, checks proposal digests, replays the reviewed operations using trusted domain code
 in a fresh data-only workspace, and validates the full final graph and generated docs.
 Use the same trusted service version for authoring and verification; change trusted rendering
 code through a separately reviewed code update before relying on changed outputs.
 Forged receipt JSON, changed canonical files, changed evidence and changed generated docs
-cannot pass this check without a valid review signature. Non-model code changes still
+cannot pass this check without a matching reviewed receipt. Non-model code changes still
 need normal protected human review because they can affect future trusted behaviour.
 
 ## Transactions and recovery
@@ -309,5 +287,5 @@ from canonical loading. Do not include duplicate integrated legacy slices in exp
 
 Every successful commit regenerates traceability and all role narratives, removes obsolete
 appendices, and stores them with the model transaction. Standalone exports remain read-only;
-`regenerate` remains a repair command for existing workflows. Trusted CI rejects unsigned
+`regenerate` remains a repair command for existing workflows. Trusted CI rejects unreviewed
 changes to generated artifacts even if normal local commands can write them.

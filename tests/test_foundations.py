@@ -21,7 +21,6 @@ from coherent_fixture import EXAMPLE, PROPOSITION, project_documents, write_proj
 from test_service import ROOT, requirement, seed
 
 sys.path.insert(0, str(ROOT / "src" / "tooling"))
-from scl.domain import canonical
 from scl.foundations import classification_findings, pair_linkage_report
 from scl.governance import verify_transition
 from scl.model import structural_findings
@@ -138,34 +137,18 @@ class ServiceBoundaryTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name) / "project"
         write_project(self.root)
-        self.keys = tempfile.TemporaryDirectory()
-        key = Path(self.keys.name) / "review"
-        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
-        self.signers = Path(self.keys.name) / "allowed_signers"
-        self.signers.write_text("test-reviewer " + key.with_suffix(".pub").read_text())
-        self.key = key
-        from scl.approval import SSHApproval
-        self.service = ModelService(self.root, approval=SSHApproval(self.signers))
+        self.service = ModelService(self.root)
         self.revision = self.service.execute("get_model_revision")["model_revision"]
 
     def tearDown(self):
         self.tmp.cleanup()
-        self.keys.cleanup()
-
-    def sign(self, payload):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "payload"
-            path.write_bytes(canonical(payload))
-            subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(self.key), "-n", "scl-iomr-v1", str(path)], check=True, capture_output=True)
-            return path.with_suffix(".sig").read_text()
 
     def commit(self, proposal_id):
         preview = self.service.execute("preview_change", proposal_id=proposal_id, reviewer="test-reviewer")
         self.assertEqual(preview["data"]["validation_status"], "valid", preview)
-        signature = self.sign(preview["data"]["approval_payload"])
         approved = self.service.execute(
             "approve_change", proposal_id=proposal_id, identity="test-reviewer",
-            signature=signature, expected_revision=self.revision,
+            expected_revision=self.revision,
         )
         self.assertEqual(approved["status"], "ok", approved)
         committed = self.service.execute("commit_change", proposal_id=proposal_id, expected_revision=self.revision)
@@ -362,7 +345,7 @@ class ServiceBoundaryTests(unittest.TestCase):
         )
         self.assertEqual(acknowledged["data"]["validation_status"], "valid", acknowledged)
 
-    def test_signed_foundation_record_still_detects_tampering(self):
+    def test_reviewed_foundation_record_still_detects_tampering(self):
         base = Path(self.tmp.name) / "base"
         shutil.copytree(self.root, base)
         local = self.service.execute(

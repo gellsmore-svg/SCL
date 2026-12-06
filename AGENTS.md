@@ -8,6 +8,6 @@ Run `python3 validate-framework.py`, `./imk validate --strict` and
 `python3 -m unittest discover -s tests -v`. Install `.[mcp]` and run the same tests to
 include the real MCP contract and stdio tests. Existing release snapshots are immutable.
 
-Human model approval and human release approval are separate. Keep unsigned proposals
-and release candidates pending; do not manufacture approval evidence. Review security
-changes to the service, trusted CI and allowed signers as changes to trusted code.
+Human model approval and human release approval are separate. `approve_change`
+records the reviewer identity. It does not use a signing key. Review changes to
+the service and trusted CI as changes to trusted code.

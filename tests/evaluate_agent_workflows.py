@@ -1,4 +1,4 @@
-"""Repeatable A-F usability scenarios; fixture signatures are NOT human approval."""
+"""Repeatable A-F usability scenarios; fixture setup is not human approval."""
 import json
 from pathlib import Path
 import sys

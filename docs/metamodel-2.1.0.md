@@ -147,11 +147,15 @@ combine with AND. Values inside one dimension combine with OR. A realisation
 value matches that realisation's local records and the foundation records
 reached by `depends_on`. `metadata.context_selection` set to `foundation` on
 the Realisation includes the whole referenced foundation instead. Any other
-value is `realisation.context` and matches nothing. When every referenced pin
-resolves to the same current-format snapshot, membership and `depends_on`
-edges come from that snapshot, so a later live dependency does not enter the
-old context. An unresolved pin uses the live graph and is not a historical
-context. Labels stay independent of the semantic revision.
+value is `realisation.context` and matches nothing. Each pin contributes
+the slice of its own foundation. Two foundations may use different verified
+revisions. Membership and `depends_on` edges come from those slices, so a
+later live dependency does not enter the old context. The same record with
+two different bodies is `revision.conflict`. A missing, corrupt or legacy
+pin does not use live foundation records. A legacy match is unknown, and
+the result names the projection limit. Current local records of that
+realisation stay readable and are not a historical foundation result.
+Labels stay independent of the semantic revision.
 
 `min` and `max` are integers, `0 <= min <= max <= 32`. Cardinality 0 is
 `min` 0, `max` 0 and an empty label list. `min` cannot exceed the number of

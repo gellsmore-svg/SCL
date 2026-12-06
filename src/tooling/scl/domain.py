@@ -176,7 +176,9 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
             if patch.get("status") == "retired" and op != "retire_record":
                 raise ServiceError("status.transition", "Use retire_record to preserve supersession history.", rid)
             if "metadata" in patch:
-                patch["metadata"] = {**old.get("metadata", {}), **patch["metadata"]}
+                # JSON merge patch: a null value removes that metadata key.
+                merged = {**old.get("metadata", {}), **patch["metadata"]}
+                patch["metadata"] = {key: value for key, value in merged.items() if value is not None}
             nodes[rid].update(patch)
             _check_record(nodes[rid])
             _provenance(nodes[rid], proposal, reviewer, old)

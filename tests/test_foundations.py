@@ -1199,9 +1199,13 @@ class CoherenceTests(unittest.TestCase):
             "put_classification", document=early, expected_classification_revision=current["revision"],
         )
         self.assertTrue(any(item["rule"] == "classification.context" for item in unresolved["findings"]), unresolved)
+        # Foundations are revisioned independently: adding foundation-other does
+        # not change foundation-shared, whose current revision is still minted.
         info = committed["data"]["foundation_revisions"]
-        self.repin("realisation-book", info["after"], "compatible")
-        self.repin("realisation-research", info["after"], "exact")
+        self.assertEqual(set(info["foundations"]), {"foundation-other"})
+        shared = info["current"]["foundation-shared"]
+        self.repin("realisation-book", shared, "compatible")
+        self.repin("realisation-research", shared, "exact")
         current = self.service.execute("get_classification")["data"]
         before_revision = self.service.execute("get_model_revision")["model_revision"]
         document = deepcopy(current["document"])

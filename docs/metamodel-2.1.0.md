@@ -49,8 +49,14 @@ Optional `metadata.epistemic` has `statement_type`, `warrant` and `adoption`.
 universal enum. No other epistemic key is accepted. It is checked only when
 present on a 2.1.0 project. Requirements do not need it. A Proposition can
 carry an observation, a definition or a hypothesis without being stored as a
-Requirement or a Decision. `metadata.statement` can hold the claim itself
-when the description is only a source note. The validator does not change
+Requirement or a Decision. `description` is the one authoritative statement
+of the claim; source commentary belongs in provenance, evidence or
+`epistemic.role`, not in the description. `metadata.statement` is a
+deprecated alias: equal to the description it is redundant, and
+`plan_metamodel_migration` lists it under `alias_migration.safe` with ready
+`changes` (a metadata patch value of `null` removes the key). A divergent
+statement is `projection.alias` and is listed under `alias_migration.review`;
+migration never chooses between the two wordings. The validator does not change
 adoption, status or basis, and coherence is not treated as proof. A status
 label cited as evidence is not that proof.
 
@@ -95,27 +101,49 @@ clear explicit dependants.
   reported and does not loop. A `depends_on` edge that does not connect two
   records is `invalid` when it touches this closure.
 - `revision`: those dependants, plus realisations whose pin is `exact`.
-  A `compatible` pin with no stored contract is `unknown`. A current-format
-  snapshot compares the changed record and the relationships that touch it.
-  A legacy snapshot compares only the fields it stored and adds an uncertainty
-  that the match is partial. A digest, shape, identity or symlink failure is
+  A `compatible` pin with no stored contract is `unknown`. A per-foundation
+  revision compares the changed record and the relationships leaving it under
+  the same projection; a projection change is `unknown`. An earlier global
+  snapshot or a legacy file compares only the fields it stored and is `unknown`
+  with an uncertainty, never unchanged. A digest, shape, identity or symlink failure is
   `invalid`, not unaffected. When the compared view matches, the realisation
   is neither affected nor unknown. Pins are not rewritten.
-- A foundation-contract change on a 2.1.0 project writes
-  `revisions/<sha256>.json` for the previous contract, when it is non-empty,
-  and for the resulting contract. The id is the SHA-256 of the canonical
-  file bytes. The current envelope is `scl-contract-v1`: foundation records,
-  relationships that touch them, the authority of the other endpoints, and
-  cited sources. Provenance, status, basis, inference and gaps stay outside
-  that envelope. A local description edit and a pin move do not write a
-  revision. A warrant change does. `get_record` verifies the digest, the
-  envelope and the embedded identity before it returns a pin. A missing pin
+- Each logical foundation is revisioned independently. When a commit changes
+  a foundation's meaning, `revisions/<sha256>.json` is written for its
+  previous and its resulting revision; the commit reports
+  `foundation_revisions.foundations` (and `before`/`after` when exactly one
+  changed) and `current` for every foundation. The id is the SHA-256 of the
+  canonical file bytes. The envelope is `scl-foundation-v2`: `foundation`,
+  `projection` (version and digest), that foundation's records under the
+  projection, the relationships leaving them, each outside endpoint's id, type
+  and retirement, and each cited source's alias, path, ref and `sha256` (bytes
+  are not copied). An unrelated foundation, a consumer-local edit, a consumer
+  `depends_on`, a pin or `context_selection` change, and operational metadata
+  do not change a foundation's revision. Meaning, warrant, ownership, foundation
+  edges, retirement of a record or an endpoint, and cited source bytes do.
+  Unscoped `get_record` on a Foundation returns `foundation_revision`, its
+  current digest; a commit that pins that digest writes the file if needed.
+  `get_record` verifies the digest, the envelope, the named foundation and
+  that every record and edge belongs to it before it returns a pin. A missing pin
   is `revision.unavailable`. Corrupt bytes, a bad envelope, a mismatched
   identity and a symlink path use `revision.corrupt`, `revision.shape`,
   `revision.identity` and `revision.alias`. None of those return the live
   record. An explicit revision that disagrees with the realisation pin is
-  `revision.conflict`. An unscoped `get_record` stays live. A legacy file
-  with no `format` key remains readable as a limited projection.
+  `revision.conflict`. An unscoped `get_record` stays live. An earlier
+  `scl-contract-v1` snapshot stays readable through its foundation slice. A
+  legacy file with no `format` key remains readable as a limited projection.
+
+## Semantic projection
+
+`metamodel.json` owns `semantic_projection` (versioned). It lists, for
+records, metadata and relationships, the `semantic` fields that carry meaning
+and the `operational` fields with the reason each is excluded; retirement is
+the one status value that counts as meaning; `aliases` names deprecated
+fields. Writer, reader, validation, local revision and impact all use it. A
+field in neither list is `projection.unclassified` and is rejected, never
+silently dropped; classify it in `metamodel.json` as a reviewed configuration
+edit. A 2.1.0 project with foundation records and no projection is
+`projection.missing`.
 - A duplicate record id, or a record or relationship that is not an object,
   leaves `unaffected_domains` empty. The remaining domains are `unknown`.
 
@@ -178,7 +206,11 @@ reading it is `revision.incomplete`, never a stub or a live record.
 Scoped responses carry `context`: `realisation`, `status`, `complete`,
 `selection`, the `pins` map of foundation to revision, `local_revision`
 (the SHA-256 of the local baseline), the composed `identity`, and
-`unavailable`. A local edit changes `local_revision` and `identity` but not
+`unavailable`, plus `projections` (format, version and digest per pin) and
+`sources` (`verified` from the working file, `verified-git` from the
+immutable git ref, `changed`, `unavailable` or `undigested`). A cited source
+that is not verified leaves the record readable but the context incomplete,
+with `source:<alias>` in `unavailable`. A local edit changes `local_revision` and `identity` but not
 `pins` or pinned foundation meaning. A missing, corrupt, legacy or
 wrong-foundation pin does not use live foundation records; local records
 stay readable through `get_record`, marked incomplete. `analyse_impact` and

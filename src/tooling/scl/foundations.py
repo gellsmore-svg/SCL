@@ -188,6 +188,7 @@ def extension_findings(loaded: Loaded) -> list[Finding]:
     findings.extend(_epistemic_findings(loaded, by_id))
     findings.extend(_context_findings(loaded))
     findings.extend(_pin_conflict_findings(loaded))
+    findings.extend(projection_findings(loaded))
     return findings
 
 
@@ -492,107 +493,344 @@ def _foundation_ids(loaded: Loaded, record_id: str) -> set[str]:
     return set()
 
 
-# Meaning that a historical pin must reproduce. Provenance, basis, inference,
-# gaps and status stay operational and do not by themselves mint a revision.
-_CONTRACT_METADATA = ("acceptance", "measure", "statement", "authority", "epistemic", "evidence", "verification")
-CONTRACT_FORMAT = "scl-contract-v1"
+# The semantic projection is owned by the project's metamodel.json
+# (`semantic_projection`). The writer, the reader, validation, the local
+# revision and impact comparison all use it; there is no second field list.
+PROJECTION_KEY = "semantic_projection"
+CONTRACT_FORMAT = "scl-contract-v1"      # earlier global snapshot; still readable
+FOUNDATION_FORMAT = "scl-foundation-v2"  # one logical foundation per revision
+_SOURCE_DIGESTS: dict[tuple, str | None] = {}
 
 
-def contract_record(node: dict) -> dict:
-    """The fields a pin compares. Provenance and status are not part of the contract."""
+def _projection_shape_ok(block) -> bool:
+    if not isinstance(block, dict) or not isinstance(block.get("version"), str):
+        return False
+    record, metadata, relationship = block.get("record"), block.get("metadata"), block.get("relationship")
+    if not all(isinstance(part, dict) for part in (record, metadata, relationship)):
+        return False
+    for part in (record, metadata, relationship):
+        if not isinstance(part.get("semantic"), list) or not isinstance(part.get("operational"), dict):
+            return False
+    retirement = record.get("retirement")
+    aliases = metadata.get("aliases", {})
+    return isinstance(retirement, dict) and isinstance(aliases, dict)
+
+
+def semantic_projection(loaded: Loaded) -> dict | None:
+    meta = loaded.metamodel if isinstance(loaded.metamodel, dict) else {}
+    block = meta.get(PROJECTION_KEY)
+    return block if _projection_shape_ok(block) else None
+
+
+def projection_identity(projection: dict) -> dict:
+    return {"version": projection["version"], "digest": hashlib.sha256(canonical(projection)).hexdigest()}
+
+
+def project_record(node: dict, projection: dict) -> dict:
+    """The meaning of one record under the projection. Operational fields are omitted.
+
+    Retirement is kept because it changes available meaning; other status
+    values are delivery progress. A deprecated alias (metadata.statement)
+    that equals its target is redundant and omitted; a divergent one is kept
+    so it is never silently lost, and validation asks for review.
+    """
+    record_rules, metadata_rules = projection["record"], projection["metadata"]
+    item = {key: deepcopy(node[key]) for key in record_rules["semantic"] if key in node}
+    retirement = record_rules["retirement"]
+    if node.get(retirement.get("field")) == retirement.get("value"):
+        item["retired"] = True
     metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
-    item = {
-        "id": node.get("id"),
-        "type": node.get("type"),
-        "name": node.get("name"),
-        "description": node.get("description"),
-    }
-    for key in _CONTRACT_METADATA:
-        if key in metadata:
-            item[key] = deepcopy(metadata[key])
+    meaning = {key: deepcopy(metadata[key]) for key in metadata_rules["semantic"] if key in metadata}
+    for alias, target in metadata_rules.get("aliases", {}).items():
+        if alias in metadata and metadata[alias] != node.get(target):
+            meaning[alias] = deepcopy(metadata[alias])
+    if meaning:
+        item["metadata"] = meaning
     return item
 
 
-def _edge_record(relationship: dict) -> dict:
-    item = {key: relationship.get(key) for key in ("id", "type", "from", "to", "rationale") if key in relationship}
-    if "pin" in relationship:
-        item["pin"] = deepcopy(relationship["pin"])
-    return item
+def project_relationship(relationship: dict, projection: dict) -> dict:
+    return {key: deepcopy(relationship[key]) for key in projection["relationship"]["semantic"] if key in relationship}
 
 
-def _endpoint_record(node: dict) -> dict:
-    item = {"id": node.get("id"), "type": node.get("type")}
-    authority = authority_block(node)
-    if authority is not None:
-        item["authority"] = deepcopy(authority)
-    return item
-
-
-def contract_document(loaded: Loaded) -> dict:
-    """Full semantic snapshot of foundation meaning. A legacy file may be narrower."""
-    by_id = loaded.by_id
-    records = {}
+def projection_findings(loaded: Loaded) -> list[Finding]:
+    """2.1.0 only: every field is semantic or operational; aliases agree with their target."""
+    if active_version(loaded) != "2.1.0":
+        return []
+    projection = semantic_projection(loaded)
+    if projection is None:
+        if any(isinstance(node, dict) and foundation_governed(node, loaded.by_id) for node in loaded.nodes):
+            return [Finding(
+                "projection.missing",
+                "metamodel.json has no usable semantic_projection, so foundation meaning cannot be revisioned. "
+                "Copy it from the shipped 2.1.0 schema as a reviewed configuration edit.",
+            )]
+        return []
+    findings = []
+    record_known = set(projection["record"]["semantic"]) | set(projection["record"]["operational"])
+    metadata_rules = projection["metadata"]
+    metadata_known = set(metadata_rules["semantic"]) | set(metadata_rules["operational"]) | set(metadata_rules.get("aliases", {}))
+    relationship_known = set(projection["relationship"]["semantic"]) | set(projection["relationship"]["operational"])
     for node in loaded.nodes:
         if not isinstance(node, dict):
             continue
-        record_id = node.get("id")
-        if not isinstance(record_id, str) or not record_id or not foundation_governed(node, by_id):
-            continue
-        records[record_id] = contract_record(node)
-    governed = set(records)
-    relationships = []
-    endpoints: dict[str, dict] = {}
+        record_id = str(node.get("id", ""))
+        for key in sorted(set(node) - record_known):
+            findings.append(Finding("projection.unclassified", f"Record field {key} is neither semantic nor operational in semantic_projection.", record_id))
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        for key in sorted(set(metadata) - metadata_known):
+            findings.append(Finding("projection.unclassified", f"metadata.{key} is neither semantic nor operational in semantic_projection.", record_id))
+        for alias, target in metadata_rules.get("aliases", {}).items():
+            if alias in metadata and metadata[alias] != node.get(target):
+                findings.append(Finding(
+                    "projection.alias",
+                    f"metadata.{alias} differs from {target}. {target} is the authoritative field; review which wording states the meaning. Migration does not choose.",
+                    record_id,
+                ))
     for relationship in loaded.relationships:
         if not isinstance(relationship, dict):
             continue
-        ends = {relationship.get("from"), relationship.get("to")}
-        if not ends & governed:
+        for key in sorted(set(relationship) - relationship_known):
+            findings.append(Finding("projection.unclassified", f"Relationship field {key} is neither semantic nor operational in semantic_projection.", str(relationship.get("id", ""))))
+    return findings
+
+
+def alias_migration(loaded: Loaded) -> dict:
+    """Equal alias duplicates are safe to drop; divergent ones need review. Read-only."""
+    projection = semantic_projection(loaded)
+    safe, review = [], []
+    aliases = projection["metadata"].get("aliases", {}) if projection else {"statement": "description"}
+    for node in loaded.nodes:
+        if not isinstance(node, dict):
             continue
-        relationships.append(_edge_record(relationship))
-        for end in ends - governed:
-            node = by_id.get(end)
-            if isinstance(end, str) and isinstance(node, dict):
-                endpoints[end] = _endpoint_record(node)
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        for alias, target in aliases.items():
+            if alias not in metadata:
+                continue
+            (safe if metadata[alias] == node.get(target) else review).append({"id": node.get("id"), "field": f"metadata.{alias}", "target": target})
+    changes = [
+        {"op": "update_record", "id": item["id"], "patch": {"metadata": {item["field"].split(".", 1)[1]: None}},
+         **({"foundation_change": True} if foundation_governed(loaded.by_id.get(item["id"], {}), loaded.by_id) else {})}
+        for item in safe
+    ]
+    return {"safe": safe, "review": review, "changes": changes}
+
+
+def _node_foundation(node: dict, record_id: str, by_id: dict) -> str | None:
+    """The logical foundation a live record belongs to, if any."""
+    if node.get("type") == "Foundation":
+        return record_id
+    context = authority_context_id(node)
+    if context and by_id.get(context, {}).get("type") == "Foundation":
+        return context
+    authority = authority_block(node) or {}
+    if authority.get("kind") == "foundation" and context:
+        return context
+    return None
+
+
+def _cited_aliases(records: dict) -> set[str]:
+    """Source aliases cited by evidence or by warrant grounds (alias:path#anchor)."""
     cited: set[str] = set()
+
+    def visit(value):
+        if isinstance(value, str) and ":" in value and not value.startswith(("http:", "https:")):
+            cited.add(value.split(":", 1)[0])
+        elif isinstance(value, list):
+            for entry in value:
+                visit(entry)
+        elif isinstance(value, dict):
+            for key, entry in value.items():
+                if key in {"grounds", "evidence", "warrant", "warrants"}:
+                    visit(entry)
+
     for record in records.values():
-        evidence = record.get("evidence") if isinstance(record.get("evidence"), list) else []
-        for item in evidence:
-            if isinstance(item, str) and ":" in item:
-                cited.add(item.split(":", 1)[0])
+        metadata = record.get("metadata") if isinstance(record.get("metadata"), dict) else {}
+        visit(metadata.get("evidence"))
+        epistemic = metadata.get("epistemic")
+        if isinstance(epistemic, dict):
+            visit(epistemic)
+    return cited
+
+
+def _file_digest(root: Path, relative: str, captures: dict | None = None) -> str | None:
+    if captures and relative in captures and isinstance(captures[relative], str):
+        return hashlib.sha256(captures[relative].encode("utf-8")).hexdigest()
+    path = root / relative
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        stat = path.stat()
+        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        if key not in _SOURCE_DIGESTS:
+            _SOURCE_DIGESTS[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return _SOURCE_DIGESTS[key]
+    except OSError:
+        return None
+
+
+def _git_digest(root: Path, ref: str, relative: str) -> str | None:
+    """Bytes of an immutable git object, when the ref names one. Never the working file."""
+    import subprocess
+
+    if not ref or ref.startswith("-") or relative.startswith("-"):
+        return None
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(root), "cat-file", "blob", f"{ref}:{relative}"],
+            capture_output=True, check=False, timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0:
+        return None
+    return hashlib.sha256(completed.stdout).hexdigest()
+
+
+def source_status(root: Path, source: dict) -> str:
+    """verified (working file), verified-git (immutable ref), changed, unavailable or undigested."""
+    expected = source.get("sha256")
+    path = source.get("path")
+    if not isinstance(path, str):
+        return "unavailable"
+    if not isinstance(expected, str):
+        return "undigested"
+    current = _file_digest(root, path)
+    if current == expected:
+        return "verified"
+    ref = source.get("ref")
+    if isinstance(ref, str) and _git_digest(root, ref, path) == expected:
+        return "verified-git"
+    return "changed" if current is not None else "unavailable"
+
+
+def foundation_contract(loaded: Loaded, foundation_id: str, projection: dict) -> dict:
+    """The complete semantic revision of one logical foundation.
+
+    Records are that foundation's records under the projection. Edges are the
+    ones leaving them: a consumer's depends_on, pin or selection is not
+    foundation meaning. Endpoints record the identity, type and retirement of
+    each edge target outside the foundation, not its authority, so a consumer
+    moving its own record does not change this revision. Cited sources carry
+    the SHA-256 of their bytes; the bytes are not copied.
+    """
+    by_id = loaded.by_id
+    records = {}
+    for node in loaded.nodes:
+        record_id = node.get("id") if isinstance(node, dict) else None
+        if isinstance(record_id, str) and record_id and _node_foundation(node, record_id, by_id) == foundation_id:
+            records[record_id] = project_record(node, projection)
+    relationships = []
+    endpoints: dict[str, dict] = {}
+    retirement = projection["record"]["retirement"]
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict) or relationship.get("from") not in records:
+            continue
+        relationships.append(project_relationship(relationship, projection))
+        target = relationship.get("to")
+        if isinstance(target, str) and target not in records:
+            node = by_id.get(target)
+            if isinstance(node, dict):
+                info = {"id": target, "type": node.get("type")}
+                if node.get(retirement.get("field")) == retirement.get("value"):
+                    info["retired"] = True
+            else:
+                info = {"id": target, "missing": True}
+            endpoints[target] = info
     sources = []
+    cited = _cited_aliases(records)
     for source in loaded.sources:
         if isinstance(source, dict) and source.get("alias") in cited:
-            sources.append({key: source.get(key) for key in ("alias", "path", "ref")})
-    relationships.sort(key=lambda item: str(item.get("id", "")))
+            entry = {key: source.get(key) for key in ("alias", "path", "ref")}
+            path = source.get("path")
+            entry["sha256"] = _file_digest(loaded.root, path, loaded.captures) if isinstance(path, str) else None
+            sources.append(entry)
+    relationships.sort(key=lambda item: (str(item.get("id", "")), canonical(item)))
     sources.sort(key=lambda item: str(item.get("alias", "")))
     return {
-        "format": CONTRACT_FORMAT,
-        "records": records,
+        "format": FOUNDATION_FORMAT,
+        "foundation": foundation_id,
+        "projection": projection_identity(projection),
+        "records": dict(sorted(records.items())),
         "relationships": relationships,
         "endpoints": dict(sorted(endpoints.items())),
         "sources": sources,
     }
 
 
-def foundation_revision_writes(base: Loaded, candidate: Loaded) -> tuple[dict[str, bytes], dict]:
-    """Write content-addressed contracts when foundation meaning changes.
+def _all_pins(loaded: Loaded) -> list[tuple[str, str]]:
+    found = []
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict) or relationship.get("type") != "references":
+            continue
+        pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
+        if isinstance(relationship.get("to"), str) and isinstance(pin.get("revision"), str):
+            found.append((relationship["to"], pin["revision"]))
+    return found
 
-    A local description edit or a pin move leaves this empty. The revision id
-    is the SHA-256 of the canonical contract bytes. Missing files are not invented.
+
+def current_foundation_revision(loaded: Loaded, foundation_id: str) -> str | None:
+    """Digest of a foundation's current meaning. Read-only; pinning it mints the file."""
+    projection = semantic_projection(loaded)
+    if projection is None or active_version(loaded) != "2.1.0":
+        return None
+    return hashlib.sha256(canonical(foundation_contract(loaded, foundation_id, projection))).hexdigest()
+
+
+def _foundation_ids_in(loaded: Loaded) -> set[str]:
+    return {
+        node["id"] for node in loaded.nodes
+        if isinstance(node, dict) and node.get("type") == "Foundation" and isinstance(node.get("id"), str)
+    }
+
+
+def foundation_revision_writes(base: Loaded, candidate: Loaded) -> tuple[dict[str, bytes], dict]:
+    """Write one content-addressed revision per logical foundation whose meaning changed.
+
+    An unrelated foundation, a consumer-local edit, a pin move or a selection
+    change leaves a foundation's revision unchanged. Both the previous and the
+    new revision are written, so an existing pin to the earlier meaning resolves.
+    `info["foundations"]` maps each changed foundation to before/after; when
+    exactly one changed, `before` and `after` are repeated at the top level.
     """
     if active_version(candidate) != "2.1.0":
         return {}, {}
-    before = contract_document(base)
-    after = contract_document(candidate)
-    before_bytes = canonical(before)
-    after_bytes = canonical(after)
-    if before_bytes == after_bytes:
+    projection = semantic_projection(candidate)
+    if projection is None:
         return {}, {}
-    info: dict[str, str | None] = {"before": None, "after": hashlib.sha256(after_bytes).hexdigest()}
-    writes: dict[str, bytes] = {f"revisions/{info['after']}.json": after_bytes}
-    if before["records"]:
-        info["before"] = hashlib.sha256(before_bytes).hexdigest()
-        writes[f"revisions/{info['before']}.json"] = before_bytes
+    base_projection = semantic_projection(base) or projection
+    writes: dict[str, bytes] = {}
+    changed: dict[str, dict] = {}
+    base_ids, candidate_ids = _foundation_ids_in(base), _foundation_ids_in(candidate)
+    for foundation_id in sorted(base_ids | candidate_ids):
+        before = canonical(foundation_contract(base, foundation_id, base_projection)) if foundation_id in base_ids else None
+        after = canonical(foundation_contract(candidate, foundation_id, projection)) if foundation_id in candidate_ids else None
+        if before == after:
+            continue
+        entry: dict[str, str | None] = {"before": None, "after": None}
+        for key, payload in (("before", before), ("after", after)):
+            if payload is not None:
+                digest = hashlib.sha256(payload).hexdigest()
+                entry[key] = digest
+                writes[f"revisions/{digest}.json"] = payload
+        changed[foundation_id] = entry
+    # A pin to a foundation's current meaning must resolve even if that
+    # foundation never changed: mint its revision when a commit pins that exact
+    # digest. Content addressing makes this idempotent. Nothing else is written.
+    current: dict[str, str] = {}
+    payloads: dict[str, bytes] = {}
+    for foundation_id in sorted(candidate_ids):
+        payload = canonical(foundation_contract(candidate, foundation_id, projection))
+        current[foundation_id] = hashlib.sha256(payload).hexdigest()
+        payloads[foundation_id] = payload
+    for foundation_id, revision in _all_pins(candidate):
+        if current.get(foundation_id) == revision and not (candidate.root / "revisions" / f"{revision}.json").is_file():
+            writes.setdefault(f"revisions/{revision}.json", payloads[foundation_id])
+    if not changed:
+        return writes, {}
+    info: dict = {"foundations": changed, "current": current}
+    if len(changed) == 1:
+        info.update(next(iter(changed.values())))
     return writes, info
 
 
@@ -640,10 +878,38 @@ def resolve_revision(root: Path, revision: str) -> tuple[dict | None, str | None
     embedded = document.get("revision")
     if embedded is not None and embedded != revision:
         return None, "revision.identity", "Pinned revision envelope identity does not match its content address. The live record was not returned."
-    if document.get("format") not in (None, CONTRACT_FORMAT):
+    if document.get("format") not in (None, CONTRACT_FORMAT, FOUNDATION_FORMAT):
         return None, "revision.shape", "Pinned revision format is not a known contract envelope. The live record was not returned."
-    document["legacy"] = document.get("format") != CONTRACT_FORMAT
+    if document.get("format") == FOUNDATION_FORMAT:
+        problem = _foundation_envelope_problem(document)
+        if problem:
+            return None, problem[0], problem[1]
+    document["legacy"] = document.get("format") is None
     return document, None, None
+
+
+def _foundation_envelope_problem(document: dict) -> tuple[str, str] | None:
+    """A per-foundation revision names its foundation, projection, edges, endpoints and sources."""
+    withheld = " The live record was not returned."
+    foundation = document.get("foundation")
+    projection = document.get("projection")
+    if not isinstance(foundation, str) or not foundation:
+        return "revision.shape", "Foundation revision does not name its foundation." + withheld
+    if not isinstance(projection, dict) or not isinstance(projection.get("version"), str) or not isinstance(projection.get("digest"), str):
+        return "revision.shape", "Foundation revision does not name its semantic projection." + withheld
+    if not isinstance(document.get("relationships"), list) or not isinstance(document.get("endpoints"), dict) or not isinstance(document.get("sources"), list):
+        return "revision.shape", "Foundation revision envelope is incomplete." + withheld
+    records = document["records"]
+    anchor = records.get(foundation)
+    if not isinstance(anchor, dict) or anchor.get("type") != "Foundation":
+        return "revision.identity", "Foundation revision does not contain its own Foundation record." + withheld
+    for record_id, record in records.items():
+        if _record_foundation(record, record_id) != foundation:
+            return "revision.identity", "Foundation revision holds a record of another context." + withheld
+    for relationship in document["relationships"]:
+        if not isinstance(relationship, dict) or relationship.get("from") not in records:
+            return "revision.identity", "Foundation revision holds an edge that does not leave the foundation." + withheld
+    return None
 
 
 def revision_records(root: Path, revision: str) -> dict | None:
@@ -673,17 +939,36 @@ def _touching_edges(document: dict, record_id: str) -> list:
     return [item for item in relationships if isinstance(item, dict) and (item.get("from") == record_id or item.get("to") == record_id)]
 
 
-def _views_match(stored_document: dict, live_document: dict, record_id: str) -> bool:
-    """Legacy snapshots compare the fields they stored. A current snapshot also compares edges."""
+def _views_match(stored_document: dict, loaded: Loaded, record_id: str) -> bool | None:
+    """True or False for a per-foundation revision; None when only a partial comparison is possible.
+
+    A per-foundation revision is compared with the live revision of the same
+    foundation under its projection: the record and the edges leaving it. An
+    earlier global snapshot or a legacy file stored a narrower projection, so a
+    field-by-field match there is reported as unknown, never as unchanged.
+    """
     stored_records = stored_document.get("records") if isinstance(stored_document.get("records"), dict) else {}
-    live_records = live_document.get("records") if isinstance(live_document.get("records"), dict) else {}
     stored = stored_records.get(record_id)
-    live = live_records.get(record_id)
-    if not isinstance(stored, dict) or not isinstance(live, dict):
+    if not isinstance(stored, dict):
         return False
-    if stored_document.get("legacy"):
-        return all(stored.get(key) == live.get(key) for key in stored)
-    return stored == live and _touching_edges(stored_document, record_id) == _touching_edges(live_document, record_id)
+    projection = semantic_projection(loaded)
+    live_node = loaded.by_id.get(record_id)
+    if stored_document.get("format") == FOUNDATION_FORMAT:
+        if projection is None or projection_identity(projection) != stored_document.get("projection"):
+            return None
+        live = foundation_contract(loaded, stored_document["foundation"], projection)
+        if live["records"].get(record_id) != stored:
+            return False
+        leaving = lambda document: [item for item in document["relationships"] if item.get("from") == record_id]
+        return leaving(live) == leaving(stored_document)
+    if not isinstance(live_node, dict) or projection is None:
+        return False
+    live_item = project_record(live_node, projection)
+    flat = dict(live_item.get("metadata", {}))
+    flat.update({key: value for key, value in live_item.items() if key != "metadata"})
+    if all(stored.get(key) in (flat.get(key), live_item.get(key)) for key in stored):
+        return None
+    return False
 
 
 def _pinned_view(loaded: Loaded, realisation_id: str, record_id: str) -> tuple[dict | None, str | None]:
@@ -736,23 +1021,6 @@ def _referenced_revisions(loaded: Loaded, realisation_id: str) -> list[str]:
     return revisions
 
 
-def _snapshot_for(loaded: Loaded, realisation_id: str) -> dict | None:
-    """Verified composed context, or None when the pins do not resolve.
-
-    None is not permission to read the live foundation. Callers use
-    `context_view` and return its diagnostic.
-    """
-    view = context_view(loaded, realisation_id)
-    if view is None or view["status"] != "resolved":
-        return None
-    return {
-        "format": CONTRACT_FORMAT,
-        "records": view["records"],
-        "relationships": view["edges"],
-        "endpoints": view["endpoints"],
-    }
-
-
 def _foundation_pins(loaded: Loaded, realisation_id: str) -> list[tuple[str, str]]:
     """(foundation id, revision) for each references pin on this realisation."""
     found = []
@@ -770,9 +1038,13 @@ def _foundation_pins(loaded: Loaded, realisation_id: str) -> list[tuple[str, str
 
 
 def _record_foundation(item: dict, record_id: str) -> str | None:
+    """Foundation of a stored record: flat authority (v1) or metadata.authority (v2)."""
     if item.get("type") == "Foundation":
         return record_id
-    authority = item.get("authority") if isinstance(item.get("authority"), dict) else {}
+    authority = item.get("authority") if isinstance(item.get("authority"), dict) else None
+    if authority is None:
+        metadata = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+        authority = metadata.get("authority") if isinstance(metadata.get("authority"), dict) else {}
     context = authority.get("context")
     if authority.get("kind") == "foundation" and isinstance(context, str):
         return context
@@ -809,9 +1081,19 @@ def _local_edges(loaded: Loaded, local: set[str]) -> list:
 
 
 def _local_revision(loaded: Loaded, local: set[str]) -> str:
-    """Digest of the local baseline. A foundation edit does not change it; a local edit does."""
-    records = {record_id: contract_record(loaded.by_id[record_id]) for record_id in sorted(local)}
-    edges = sorted((_edge_record(item) for item in _local_edges(loaded, local)), key=canonical)
+    """Digest of the local baseline under the same projection as foundation meaning.
+
+    A foundation edit does not change it; a local semantic edit does. Without a
+    projection every byte of the local records counts, which over-reports change
+    rather than hiding it.
+    """
+    projection = semantic_projection(loaded)
+    if projection is None:
+        records = {record_id: loaded.by_id[record_id] for record_id in sorted(local)}
+        edges = sorted(_local_edges(loaded, local), key=canonical)
+    else:
+        records = {record_id: project_record(loaded.by_id[record_id], projection) for record_id in sorted(local)}
+        edges = sorted((project_relationship(item, projection) for item in _local_edges(loaded, local)), key=canonical)
     return hashlib.sha256(canonical({"records": records, "relationships": edges})).hexdigest()
 
 
@@ -923,6 +1205,9 @@ def context_view(loaded: Loaded, realisation_id: str) -> dict | None:
     records: dict[str, dict] = {}
     endpoints: dict[str, dict] = {}
     edges_by_id: dict[str, dict] = {}
+    projections: dict[str, dict] = {}
+    sources: dict[str, str] = {}
+    unavailable: set[str] = set()
     for foundation_id, revision in pins:
         document, rule, message = resolve_revision(loaded.root, revision)
         if rule:
@@ -935,7 +1220,22 @@ def context_view(loaded: Loaded, realisation_id: str) -> dict | None:
         anchor = stored.get(foundation_id)
         if not isinstance(anchor, dict) or anchor.get("type") != "Foundation":
             return incomplete("revision.foundation", _WRONG_FOUNDATION, "unresolved")
-        sliced_records, sliced_edges, sliced_endpoints = _foundation_slice(document, foundation_id)
+        if document.get("format") == FOUNDATION_FORMAT:
+            if document.get("foundation") != foundation_id:
+                return incomplete("revision.foundation", _WRONG_FOUNDATION, "unresolved")
+            sliced_records = dict(stored)
+            sliced_edges = list(document["relationships"])
+            sliced_endpoints = dict(document["endpoints"])
+            projections[foundation_id] = {"format": FOUNDATION_FORMAT, **document["projection"]}
+            for source in document["sources"]:
+                if isinstance(source, dict):
+                    status = source_status(loaded.root, source)
+                    sources[f"{foundation_id}:{source.get('alias')}"] = status
+                    if status not in {"verified", "verified-git"}:
+                        unavailable.add(f"source:{source.get('alias')}")
+        else:
+            sliced_records, sliced_edges, sliced_endpoints = _foundation_slice(document, foundation_id)
+            projections[foundation_id] = {"format": CONTRACT_FORMAT}
         for record_id, item in sliced_records.items():
             if _remember(records, record_id, item):
                 return incomplete("revision.conflict", _PIN_DISAGREE, "conflict")
@@ -958,7 +1258,6 @@ def context_view(loaded: Loaded, realisation_id: str) -> dict | None:
     bodies: dict[str, dict] = dict(records)
     for record_id in local:
         bodies[record_id] = loaded.by_id[record_id]
-    unavailable: set[str] = set()
     if selection == "foundation":
         ids = set(local) | set(records)
     else:
@@ -996,6 +1295,8 @@ def context_view(loaded: Loaded, realisation_id: str) -> dict | None:
         "local_revision": local_revision,
         "identity": _view_identity(realisation_id, selection, pins, local_revision),
         "unavailable": sorted(unavailable),
+        "projections": projections,
+        "sources": dict(sorted(sources.items())),
         "complete": not unavailable,
     }
 
@@ -1014,6 +1315,8 @@ def view_metadata(view: dict) -> dict:
         "local_revision": view["local_revision"],
         "identity": view["identity"],
         "unavailable": list(view["unavailable"]),
+        "projections": dict(sorted(view.get("projections", {}).items())),
+        "sources": dict(view.get("sources", {})),
     }
 
 
@@ -1196,7 +1499,6 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
     unknown: set[str] = set()
     if change_kind == "revision":
         affected_set.update(pinned_realisations(loaded, record_id, "exact"))
-        live_document = contract_document(loaded)
         missing_pins = []
         for realisation_id in pinned_realisations(loaded, record_id, "compatible"):
             stored_document, problem = _pinned_view(loaded, realisation_id, record_id)
@@ -1205,15 +1507,18 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
                 uncertainty.append(f"Compatible pin {realisation_id} failed revision verification ({problem}). It is invalid, not unaffected.")
             elif stored_document is None:
                 missing_pins.append(realisation_id)
-            elif not _views_match(stored_document, live_document, record_id):
-                affected_set.add(realisation_id)
-            elif stored_document.get("legacy"):
-                unknown.add(realisation_id)
-                uncertainty.append(
-                    "Compatible pin "
-                    + realisation_id
-                    + " matches a legacy contract projection. Relationships and later fields were not in that snapshot."
-                )
+            else:
+                matched = _views_match(stored_document, loaded, record_id)
+                if matched is False:
+                    affected_set.add(realisation_id)
+                elif matched is None:
+                    unknown.add(realisation_id)
+                    uncertainty.append(
+                        "Compatible pin "
+                        + realisation_id
+                        + " matches a legacy contract projection only in the fields it stored. "
+                        "Relationships and later fields were not in that snapshot."
+                    )
         unknown.update(missing_pins)
         if missing_pins:
             uncertainty.append(
@@ -1332,6 +1637,12 @@ def migration_plan(loaded: Loaded, target: str) -> dict:
         "A person edits both version fields together and reviews that edit as trusted configuration.",
         "Record arrays are not rewritten. 2.0.0 records stay valid at 2.1.0.",
     ]
+    steps.append(
+        "metadata.statement equal to description is redundant: alias_migration.changes removes it in an ordinary "
+        "proposal. A divergent statement is listed under review and is never chosen automatically."
+    )
+    if target == "2.1.0" and semantic_projection(loaded) is None:
+        steps.append("Copy semantic_projection from the shipped 2.1.0 schema into metamodel.json before minting foundation revisions.")
     if target == "2.0.0" and blocking:
         steps.append("Remove or retire 2.1.0-only records before returning the project to 2.0.0: " + ", ".join(blocking))
     return {
@@ -1343,6 +1654,7 @@ def migration_plan(loaded: Loaded, target: str) -> dict:
         "blocking_records": blocking if target == "2.0.0" else [],
         "rollback_blocked": bool(blocking) if current == "2.1.0" and target == "2.0.0" else rollback_blocked,
         "steps": steps,
+        "alias_migration": alias_migration(loaded),
         "rollback": [
             "Set imk.json and metamodel.json back together.",
             "Rollback is safe when blocking_records is empty.",

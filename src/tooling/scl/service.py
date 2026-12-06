@@ -272,7 +272,13 @@ class ModelService:
             return {"record": stored, "revision": revision}
         if record_id not in loaded.by_id:
             raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
-        return {"record": loaded.by_id[record_id]}
+        node = loaded.by_id[record_id]
+        if node.get("type") == "Foundation":
+            from scl.foundations import current_foundation_revision
+            current = current_foundation_revision(loaded, record_id)
+            if current is not None:
+                return {"record": node, "foundation_revision": current}
+        return {"record": node}
 
     def _get_trace(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None):
         from scl.foundations import view_metadata

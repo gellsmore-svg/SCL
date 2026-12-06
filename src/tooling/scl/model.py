@@ -18,6 +18,7 @@ TYPE_PREFIX = {
     "Policy": "policy-",
     "Decision": "decision-",
     "Project": "project-",
+    "Proposition": "proposition-",
     "Foundation": "foundation-",
     "Realisation": "realisation-",
     "Domain": "domain-",
@@ -50,7 +51,7 @@ SUPPORTED_METAMODELS = {("iomr-evolved", "2.0.0"), ("iomr-evolved", "2.1.0")}
 TYPES_20 = {
     "Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project",
 }
-TYPES_21 = TYPES_20 | {"Foundation", "Realisation", "Domain", "Linkage"}
+TYPES_21 = TYPES_20 | {"Proposition", "Foundation", "Realisation", "Domain", "Linkage"}
 # Domain membership is for chain and participant records. Organisational
 # records are contexts, not members, so they are not legal owned_by sources.
 _OWNED = {(kind, "Domain") for kind in TYPES_21 if kind not in {"Foundation", "Realisation", "Domain", "Linkage"}}

@@ -78,6 +78,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-cross-system-contract` (planned) Cross-system contracts are referenced
 - `requirement-ctd-declarative` (planned) Canonical tests are declarative
 - `requirement-declare-verification-role` (planned) Declare a verification role
+- `requirement-default-keyless-authoring` (planned) Default keyless model authoring
 - `requirement-domain-ownership` (planned) Domain organisation preserves meaning
 - `requirement-emergent-design-surfaced` (planned) Surface material design choices
 - `requirement-epistemic-axes` (planned) Independent epistemic dimensions
@@ -99,6 +100,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-open-question-fields` (implemented) Open-question fields
 - `requirement-open-question-influence` (implemented) Questions influence recommendations
 - `requirement-open-questions-central` (implemented) One open-question list
+- `requirement-optional-authenticated-approval` (planned) Optional authenticated model approval
 - `requirement-provisioning-separate` (planned) Provisioning is separate from execution
 - `requirement-raise-gap-challenge` (implemented) Raise a gap challenge
 - `requirement-realisation-isolation` (planned) Explicit foundation and realisation boundaries
@@ -110,6 +112,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-reproducible` (implemented) Releases are reproducible
 - `requirement-secrets-referenced-not-embedded` (planned) Secrets are referenced, never embedded
 - `requirement-self-contained` (implemented) Releases are self-contained
+- `requirement-semantic-claim-representation` (planned) Preserve semantic claims outside interaction chain
 - `requirement-semantic-decomposition` (planned) Meaning-led decomposition
 - `requirement-semantic-impact` (planned) Impact follows explicit dependencies
 - `requirement-semantic-locator-contract` (planned) Stable semantic locators
@@ -281,6 +284,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-cross-system-contract-specifies-model-verification-role` specifies: `requirement-cross-system-contract` → `model-verification-role`
 - `requirement-ctd-declarative-specifies-model-canonical-test-definition` specifies: `requirement-ctd-declarative` → `model-canonical-test-definition`
 - `requirement-declare-verification-role-specifies-model-verification-role` specifies: `requirement-declare-verification-role` → `model-verification-role`
+- `requirement-default-keyless-authoring-specifies-model-human-authored-iomr` specifies: `requirement-default-keyless-authoring` → `model-human-authored-iomr`
 - `requirement-domain-ownership-specifies-model-domain-linkage` specifies: `requirement-domain-ownership` → `model-domain-linkage`
 - `requirement-emergent-design-surfaced-specifies-model-ai-inferred-iomr` specifies: `requirement-emergent-design-surfaced` → `model-ai-inferred-iomr`
 - `requirement-epistemic-axes-specifies-model-epistemic-integrity` specifies: `requirement-epistemic-axes` → `model-epistemic-integrity`
@@ -302,6 +306,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-open-question-fields-specifies-model-open-question-management` specifies: `requirement-open-question-fields` → `model-open-question-management`
 - `requirement-open-question-influence-specifies-model-open-question-management` specifies: `requirement-open-question-influence` → `model-open-question-management`
 - `requirement-open-questions-central-specifies-model-open-question-management` specifies: `requirement-open-questions-central` → `model-open-question-management`
+- `requirement-optional-authenticated-approval-specifies-model-human-authored-iomr` specifies: `requirement-optional-authenticated-approval` → `model-human-authored-iomr`
 - `requirement-provisioning-separate-specifies-model-execution-adapter` specifies: `requirement-provisioning-separate` → `model-execution-adapter`
 - `requirement-raise-gap-challenge-specifies-model-contextual-reasoning` specifies: `requirement-raise-gap-challenge` → `model-contextual-reasoning`
 - `requirement-realisation-isolation-specifies-model-shared-foundation` specifies: `requirement-realisation-isolation` → `model-shared-foundation`
@@ -313,6 +318,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-reproducible-specifies-model-release` specifies: `requirement-reproducible` → `model-release`
 - `requirement-secrets-referenced-not-embedded-specifies-model-execution-adapter` specifies: `requirement-secrets-referenced-not-embedded` → `model-execution-adapter`
 - `requirement-self-contained-specifies-model-release` specifies: `requirement-self-contained` → `model-release`
+- `requirement-semantic-claim-representation-specifies-model-epistemic-integrity` specifies: `requirement-semantic-claim-representation` → `model-epistemic-integrity`
 - `requirement-semantic-decomposition-specifies-model-domain-linkage` specifies: `requirement-semantic-decomposition` → `model-domain-linkage`
 - `requirement-semantic-impact-specifies-model-dependency-validation` specifies: `requirement-semantic-impact` → `model-dependency-validation`
 - `requirement-semantic-locator-contract-specifies-model-canonical-test-definition` specifies: `requirement-semantic-locator-contract` → `model-canonical-test-definition`

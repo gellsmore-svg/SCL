@@ -1,6 +1,7 @@
 """Graph, transactions, approval and trusted publication boundary integration tests."""
 from copy import deepcopy
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -688,6 +689,14 @@ print(json.dumps(execute(Path(sys.argv[1]),'commit_change',proposal_id=sys.argv[
         self.commit(captured['data']['proposal_id'])
         self.assertEqual((self.root / 'knowledge' / 'sources' / 'crlf.txt').read_bytes(), raw)
         self.assertEqual(note.read_bytes(), raw)
+
+
+class HistoricalReceiptTests(unittest.TestCase):
+    def test_historical_ssh_receipt_bytes_stay_in_place(self):
+        path = ROOT / ".scl/receipts/proposal-556331989d4edf55c5f02df0.json"
+        payload = path.read_bytes()
+        self.assertEqual(hashlib.sha256(payload).hexdigest(), "9c65b0e83927f3b28dfb3005d36f287e9dfd483063357248a0c4c35883af2f8c")
+        self.assertIn(b"BEGIN SSH SIGNATURE", payload)
 
 
 if __name__ == '__main__': unittest.main()

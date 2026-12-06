@@ -25,7 +25,7 @@ OPERATIONS = {
     "get_api_schema": "Discover exact parameters for an API operation without MCP.",
     "get_metamodel": "Read record and relationship constraints.",
     "find_records": "Find reusable records, with bounded pagination.",
-    "get_record": "Read a record by stable identity.",
+    "get_record": "Read a record by stable identity. A revision or realisation reads the pinned contract and does not fall back to the live record.",
     "get_trace": "Read the upstream trace to Intent.",
     "get_dependants": "Inspect records affected by a dependency change.",
     "get_model_revision": "Read the current optimistic concurrency token.",
@@ -144,8 +144,9 @@ class ModelService:
                 "Foundation": "shared context addressed by metadata.authority",
                 "Realisation": "purpose-specific context; references a foundation with a pin",
                 "Domain": "organisational context, not a truth value",
-                "Linkage": "metadata.endpoints and metadata.relations",
-                "epistemic": "optional metadata.epistemic, orthogonal to basis, status and approval",
+                "Linkage": "metadata.endpoints and metadata.relations; domains are derived from ownership",
+                "Proposition": "a claim that is not forced into the Intent to Requirement chain",
+                "epistemic": "optional metadata.epistemic, orthogonal to basis, status and approval; warrants may list more than one warrant",
                 "classification": "consumer file outside the semantic revision; labels are not authorisation",
             })
             meta["experimental"] = "2.1.0 is an additive candidate. 2.0.0 projects remain valid. It is not a release approval."
@@ -165,8 +166,35 @@ class ModelService:
                    query.casefold() in " ".join(str(n.get(k, "")) for k in ("id", "name", "description")).casefold()]
         return self._page([{k: n.get(k) for k in ("id", "type", "name", "status", "description")} for n in matches], offset, limit)
 
-    def _get_record(self, record_id: str):
+    def _get_record(self, record_id: str, revision: str | None = None, realisation: str | None = None):
+        from scl.foundations import _pin_revision, foundation_governed, revision_records
+
+        if revision is not None and not isinstance(revision, str):
+            raise ServiceError("request.shape", "revision must be a string.", record_id)
+        if realisation is not None and not isinstance(realisation, str):
+            raise ServiceError("request.shape", "realisation must be a string.", record_id)
+        if isinstance(revision, str) and not revision.strip():
+            revision = None
+        if isinstance(realisation, str) and not realisation.strip():
+            realisation = None
         loaded = self.storage.load()
+        if revision is None and realisation is not None:
+            node = loaded.by_id.get(record_id)
+            if node is None:
+                raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
+            if realisation not in loaded.by_id or loaded.by_id[realisation].get("type") != "Realisation":
+                raise ServiceError("revision.unavailable", "That realisation is not in the model. The live record was not returned.", record_id)
+            if not foundation_governed(node, loaded.by_id):
+                return {"record": node}
+            revision = _pin_revision(loaded, realisation, record_id)
+            if revision is None:
+                raise ServiceError("revision.unavailable", "The realisation has no pin for this foundation. The live record was not returned.", record_id)
+        if revision is not None:
+            records = revision_records(loaded.root, revision)
+            stored = records.get(record_id) if isinstance(records, dict) else None
+            if not isinstance(stored, dict):
+                raise ServiceError("revision.unavailable", "Pinned revision is not available. The live record was not returned.", record_id)
+            return {"record": stored, "revision": revision}
         if record_id not in loaded.by_id:
             raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
         return {"record": loaded.by_id[record_id]}
@@ -255,7 +283,11 @@ class ModelService:
             findings += framework_findings(self.root) + behavior_findings(self.root, candidate)
         if findings:
             return candidate, impact, findings, {}, None
+        from scl.foundations import foundation_revision_writes
+
         writes = self.storage.candidate_files(candidate)
+        extra, _info = foundation_revision_writes(self.storage.load(), candidate)
+        writes.update(extra)
         before = self.storage.snapshot()
         after = self.storage.after_snapshot(writes)
         payload = {"protocol": "scl-iomr-v1", "proposal_id": proposal["id"],
@@ -342,7 +374,7 @@ class ModelService:
         if proposal["state"] != "approved" or not proposal.get("approval"):
             raise ServiceError("approval.required", "Call approve_change with the reviewer identity before commit.", proposal_id)
         approval = proposal["approval"]
-        _, impact, findings, writes, payload = self._evaluate(proposal, approval["identity"])
+        candidate, impact, findings, writes, payload = self._evaluate(proposal, approval["identity"])
         if findings:
             error = ServiceError("proposal.invalid", "Candidate no longer validates.")
             error.findings = findings
@@ -352,11 +384,17 @@ class ModelService:
         # permissions/required CI are still necessary against hostile writers.
         if digest(self.storage.snapshot()) != self.revision or self.storage.after_snapshot(writes) != payload["after"]:
             raise ServiceError("revision.conflict", "Model changed during preparation; retry.", retryable=True)
+        from scl.foundations import foundation_revision_writes
+
+        _extra, info = foundation_revision_writes(self.storage.load(), candidate)
         proposal.update(state="committed", committed_revision=payload["candidate_revision"])
         self.storage.commit(writes, proposal, {"payload": payload, "approval": approval})
         self.revision = payload["candidate_revision"]
         impact["dependants"] = self._page(impact["dependants"])
-        return {"proposal_id": proposal_id, "state": "committed", "committed_revision": self.revision, **impact}
+        committed = {"proposal_id": proposal_id, "state": "committed", "committed_revision": self.revision, **impact}
+        if info:
+            committed["foundation_revisions"] = info
+        return committed
 
     def _add(self, kind, record, expected_revision, parent_id=None, participants=None, related_changes=None,
              origin="ai-inferred", author="agent"):
@@ -461,13 +499,15 @@ class ModelService:
         return bucket[ident]
 
     def _validate_scopes(self):
-        from scl.foundations import scope_report
-        report = scope_report(self.storage.load())
+        from scl.foundations import linkage_surface, scope_report
+        loaded = self.storage.load()
+        report = scope_report(loaded)
         return {
             "domains": {key: self._pack_findings(value) for key, value in sorted(report["domains"].items())},
             "linkages": {key: self._pack_findings(value) for key, value in sorted(report["linkages"].items())},
             "global": self._pack_findings(report.get("global", [])),
             "model": self._pack_findings(report["model"]),
+            "linkage_surface": linkage_surface(loaded),
         }
 
     def _analyse_impact(self, record_id: str, change_kind: str = "internal"):

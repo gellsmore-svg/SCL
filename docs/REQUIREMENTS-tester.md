@@ -2,7 +2,7 @@
 
 # SCL for a tester
 
-> **Reader:** tester. **Already knows:** how to verify behaviour and what evidence looks like. **Next step:** understand, then verify the model is met. **Human-constraint budget:** ~19 min read · cognitive load **H**.
+> **Reader:** tester. **Already knows:** how to verify behaviour and what evidence looks like. **Next step:** understand, then verify the model is met. **Human-constraint budget:** ~21 min read · cognitive load **H**.
 
 The model is the source of truth. This narrative is generated from it.
 
@@ -35,7 +35,7 @@ Model status: planned.
 
 - `requirement-canonical-meaning` (governance, planned). Acceptance: Given two realisations referencing shared meaning, both resolve its same stable identity; attempts to introduce an identity collision fail; semantic duplicates are surfaced for review. — SCL SHALL support one canonical representation of a meaning and references to it across realisations.
 - `requirement-realisation-isolation` (governance, planned). Acceptance: Given a realisation extension, the foundation revision remains unchanged; an attempted foundational change requires an explicit reviewed change. — SCL SHALL distinguish foundational understanding from realisation-owned context and prevent implicit redefinition of foundational identities.
-- `requirement-realisation-pins` (governance, planned). Acceptance: Given two realisations pinned to different approved compatible revisions, each resolves its own reference set; moving one pin does not move the other. — SCL SHALL support traceable, version-specific foundational dependencies for independently evolving realisations.
+- `requirement-realisation-pins` (governance, planned). Acceptance: Given two realisations pinned to different revisions containing different content for the same canonical identity, retrieving it in each context returns its respective historical content even after a later foundation edit; moving one pin leaves the other unchanged; invalid or unavailable revision yields an explicit diagnostic rather than fallback. — SCL SHALL resolve each realisation's foundational references against an identifiable immutable revision of the same logical foundation; a pin must not silently resolve to live content. Pins move independently by explicit reviewed change.
 
 ## Domain relationships are inspectable
 
@@ -46,7 +46,7 @@ Author organises context into discrete domains and declares explicit semantic co
 Model status: planned.
 
 - `requirement-domain-ownership` (governance, planned). Acceptance: Given a domain-specific entity and a shared entity, each retains a canonical identity; filtering does not create copies or force an arbitrary owner for the shared concept. — SCL SHALL support domain organisation without duplicating meaning, and shall allow genuinely domain-independent context.
-- `requirement-linkage-surface` (governance, planned). Acceptance: Given a link between two discrete domain entities, inspect both endpoints and constraints, and detect dangling and inconsistent links. Exact uniqueness and multi-domain representation are subject to reviewed design. — SCL SHALL represent cross-domain connections with identifiable endpoints, meaning, dependency and validation information.
+- `requirement-linkage-surface` (governance, planned). Acceptance: Given A1 and A2 in domain A and B1 and B2 in domain B, A1↔B1 and A2↔B2 coexist and resolve to their actual entity endpoints on the derived surface; dangling or inconsistent endpoints are diagnosed; a genuine three-domain claim remains expressible without flattening its meaning. — SCL SHALL represent cross-domain connections using identifiable canonical semantic entity endpoints, deriving the domain linkage surface from their ownership, with meaning, rationale, dependencies, constraints and validation. Preserve distinct connections within one domain pair and irreducible n-ary meaning. Exact uniqueness/directionality remain review decisions.
 - `requirement-semantic-decomposition` (governance, planned). Acceptance: Given an irreducible cross-domain proposition, a reviewed representation retains its complete meaning; structural constraints shall not force a lossy pairwise decomposition. — SCL SHALL preserve composite meaning and avoid requiring decomposition solely for domain membership.
 
 ## Changes have bounded, explainable impact
@@ -57,7 +57,7 @@ Developer or reviewer evaluates domain, linkage and realisation impact using exp
 
 Model status: planned.
 
-- `requirement-semantic-impact` (governance, planned). Acceptance: Given a domain-local change with no exposed dependency change, unrelated domain checks remain unaffected; a changed exposed contract identifies all reachable relevant dependants. — SCL SHALL compute impact from explicit dependencies rather than classification or membership alone.
+- `requirement-semantic-impact` (governance, planned). Acceptance: Given a changed contract with dependants in multiple domains, each affected domain is reported as affected and not unaffected; given a purely local change, unrelated domains are unaffected; when compatibility is unproven, affected pins are identified as unknown or requiring review, never assumed safe. — SCL SHALL compute impact through actual semantic changes and explicit dependencies, distinguish affected, invalid and unknown, and assess compatible pins using declared compatibility evidence rather than the label alone.
 - `requirement-validation-scopes` (governance, planned). Acceptance: Given valid domain internals and an invalid linkage, report the linkage failure separately; whole-model validity reflects the failure without falsely labelling both internal suites as failed. — SCL SHALL distinguish domain-internal, linkage and whole-model validation and make the affected scope inspectable.
 
 ## Consumers organise context independently
@@ -68,8 +68,8 @@ Consumer declares label group configuration and the validator evaluates scoped a
 
 Model status: planned.
 
-- `requirement-label-group-config` (governance, planned). Acceptance: Given groups scoped to all, one or several entity types, domains and realisations, validation uses documented intersection/union semantics, permits optional groups and checks required and multi-select cardinalities. — SCL SHALL accept independently namespaced JSON label group declarations scoped by entity types, domains and realisations, with allowed labels and selection cardinality.
-- `requirement-label-validation` (governance, planned). Acceptance: Given unknown labels, invalid references, duplicate group IDs, out-of-scope assignments or cardinality violations, return deterministic diagnostics; valid differing consumer classifications do not modify foundational content. — SCL SHALL validate label configuration and assignments via the shared Python service without mutating semantic content or treating labels as access grants.
+- `requirement-label-group-config` (governance, planned). Acceptance: Given two realisations consuming the same shared entity, each can label it independently without copying it; unconsumed entities are out of scope; omitted scope unrestricted, explicit empty matches nothing, null invalid; AND across dimensions and OR within; cardinality applies to every eligible entity including omitted assignments. — SCL SHALL support independently namespaced label group declarations with optional or mandatory cardinality, scoped by entity types, domains and actual realisation consumption, including shared referenced entities in the pinned context.
+- `requirement-label-validation` (governance, planned). Acceptance: Given a required group and eligible record with no assignment, validation fails; optional absence passes. Unknown labels, invalid references, duplicate groups/assignments, out-of-scope labels and protected-path aliases are rejected. Relevant changes cause revalidation and result identifies classification revision and model context. — SCL SHALL validate consumer classification deterministically and separately from semantic content, checking all eligible records and binding validation results to the classification revision and model context; classification shall not grant access or mutate governed files.
 
 ## Epistemic distinctions remain visible
 
@@ -80,7 +80,8 @@ Author records claim type, warrant and model adoption position separately from l
 Model status: planned.
 
 - `requirement-epistemic-axes` (governance, planned). Acceptance: Given an adopted hypothesis with evidence and a rejected coherent proposition, inspection retains distinct axes and existing approval checks remain unchanged. — SCL SHALL support statement type, warrant and adoption status for applicable claims without conflating them with lifecycle, evidence basis or approval.
-- `requirement-warrant-grounding` (governance, planned). Acceptance: Given a claim with only compatibility evidence, the representation does not automatically adopt or mark it proven; unresolved warrant stays visible. — SCL SHALL enable warrant to reference inspectable supporting grounds, distinguishing compatibility from positive support.
+- `requirement-warrant-grounding` (governance, planned). Acceptance: Given a claim with empirical, deductive and revelatory grounds, each is independently inspectable and retains its type and references; a compatibility-only claim does not automatically become adopted or proven; missing or invalid grounds are diagnosed according to declared rules. — SCL SHALL support multiple independently typed warrants referencing inspectable evidence or propositions for one claim, distinguish compatibility from positive support, and keep unresolved grounds visible without inferring truth or adoption.
+- `requirement-semantic-claim-representation` (governance, planned). Acceptance: Given an observation, hypothesis and a normative requirement in a shared research model, the first two have canonical inspectable identities and epistemic metadata without artificial IOMR roles; the requirement still meets normal traceability constraints and need not have epistemic metadata. — SCL SHALL allow referenceable epistemic claims without requiring them to be misrepresented as normative requirements, decisions or IOMR interactions; the IOMR chain retains its existing meaning.
 
 ## Releases are consistent and reproducible
 
@@ -164,6 +165,8 @@ Outcomes: `outcome-ai-outcome-aligned` ⚖.
 The interaction in which a person authors the chain and the assistant treats requirements as hard boundaries.
 
 - `requirement-support-human-authored-mode` (functional, implemented). Acceptance: Given the integrated model, when it is checked, then no record has basis inferred. — A person writes the chain. The assistant does not invent records, and requirements stay hard boundaries.
+- `requirement-default-keyless-authoring` (governance, planned). Acceptance: Given an ordinary installation without signers or optional crypto package, an AI can read canonical JSON, propose a valid change through Python, record genuine review under the default identity policy and commit; invalid candidates cannot commit. Instructions forbid ordinary direct writes without claiming filesystem isolation. — SCL SHALL allow direct canonical reads and require skill-guided ordinary authoring through the Python semantic service, with validation and review, without requiring cryptographic signing, signer provisioning or external authentication by default.
+- `requirement-optional-authenticated-approval` (governance, planned). Acceptance: Given strict mode configured with trusted public signers, missing or invalid signatures fail closed; valid approval permits the governed transition. Given default mode without signers, no manual key is required. The agent/service does not hold approver private keys; approval identity claims and authenticated approval are distinguishable. — SCL SHALL support opt-in authenticated approval independently of the default policy, using configured trust and protected writer boundaries where strong enforcement is required; recorded identity alone SHALL NOT be described as authentication.
 
 ## AI understanding is inspectable before implementation
 

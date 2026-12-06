@@ -12,6 +12,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from scl.contracts import ServiceError
+from scl.domain import canonical
 from scl.findings import Finding
 from scl.model import Loaded, active_version, contained_path
 
@@ -280,15 +281,26 @@ def _linkage_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
         endpoints = _linkage_endpoints(node)
         relations = metadata.get("relations")
         if endpoints is None or len(endpoints) < 2 or len(set(endpoints)) != len(endpoints):
-            findings.append(Finding("linkage.shape", "A linkage needs two or more distinct domain endpoints.", record_id))
+            findings.append(Finding("linkage.shape", "A linkage needs two or more distinct endpoints.", record_id))
             endpoints = []
         if not isinstance(relations, list) or not relations:
             findings.append(Finding("linkage.shape", "A linkage needs at least one relation.", record_id))
             relations = []
+        owners = _owners(loaded)
         for endpoint in endpoints:
             target = by_id.get(endpoint)
-            if target is None or target.get("type") != "Domain":
-                findings.append(Finding("linkage.endpoint", f"Endpoint {endpoint} is not a domain.", record_id))
+            if target is None:
+                findings.append(Finding("linkage.endpoint", f"Endpoint {endpoint} is not in the model.", record_id))
+            elif target.get("type") == "Linkage":
+                findings.append(Finding("linkage.endpoint", f"Endpoint {endpoint} is a linkage, not a member of the surface.", record_id))
+            elif target.get("type") != "Domain" and not any(
+                by_id.get(owner, {}).get("type") == "Domain" for owner in owners.get(endpoint, [])
+            ):
+                findings.append(Finding(
+                    "linkage.endpoint",
+                    f"Endpoint {endpoint} has no owning domain, so its domain surface is unknown.",
+                    record_id,
+                ))
         for index, relation in enumerate(relations):
             if not isinstance(relation, dict):
                 findings.append(Finding("linkage.relation", f"Relation {index} is not an object.", record_id))
@@ -315,7 +327,7 @@ def _linkage_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
                 for record_id in sorted(record_ids):
                     findings.append(Finding(
                         "linkage.pair",
-                        "Candidate pair check: more than one binary linkage uses this domain pair. This check is opt-in and is not a settled invariant.",
+                        "Candidate pair check: more than one binary linkage uses this endpoint pair. This check is opt-in and is not a settled invariant.",
                         record_id,
                     ))
     return findings
@@ -349,6 +361,35 @@ def pair_linkage_report(loaded: Loaded) -> list[dict]:
     return report
 
 
+def linkage_surface(loaded: Loaded) -> list[dict]:
+    """Domain surface derived from endpoint ownership. A domain endpoint is its own surface."""
+    owners = _owners(loaded)
+    by_id = loaded.by_id
+    surface = []
+    for node in loaded.nodes:
+        if not isinstance(node, dict) or node.get("type") != "Linkage" or not isinstance(node.get("id"), str):
+            continue
+        endpoints = _linkage_endpoints(node) or []
+        domains: set[str] = set()
+        for endpoint in endpoints:
+            target = by_id.get(endpoint)
+            if isinstance(target, dict) and target.get("type") == "Domain":
+                domains.add(endpoint)
+            else:
+                domains.update(
+                    owner for owner in owners.get(endpoint, []) if by_id.get(owner, {}).get("type") == "Domain"
+                )
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        relations = metadata.get("relations")
+        surface.append({
+            "id": node["id"],
+            "endpoints": list(endpoints),
+            "domains": sorted(domains),
+            "relations": len(relations) if isinstance(relations, list) else 0,
+        })
+    return sorted(surface, key=lambda item: item["id"])
+
+
 def _ground_ok(ground: str, loaded: Loaded) -> bool:
     if ground in loaded.by_id:
         return True
@@ -371,27 +412,47 @@ def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
             continue
         record_id = str(node.get("id", ""))
         epistemic = metadata.get("epistemic")
-        if not isinstance(epistemic, dict) or set(epistemic) != {"statement_type", "warrant", "adoption"}:
-            findings.append(Finding("epistemic.shape", "epistemic needs statement_type, warrant and adoption, and no other keys.", record_id))
+        allowed = {"statement_type", "warrant", "adoption", "warrants"}
+        if (
+            not isinstance(epistemic, dict)
+            or not {"statement_type", "warrant", "adoption"} <= set(epistemic)
+            or not set(epistemic) <= allowed
+        ):
+            findings.append(Finding(
+                "epistemic.shape",
+                "epistemic needs statement_type, warrant and adoption. warrants is optional and is the only extra key.",
+                record_id,
+            ))
             continue
         if epistemic.get("statement_type") not in STATEMENT_TYPES or epistemic.get("adoption") not in ADOPTION:
             findings.append(Finding("epistemic.vocabulary", "statement_type or adoption is outside the experimental vocabulary.", record_id))
-        warrant = epistemic.get("warrant")
-        if not isinstance(warrant, dict) or set(warrant) != {"kind", "grounds"}:
-            findings.append(Finding("epistemic.warrant", "warrant needs kind and grounds, and no other keys.", record_id))
-            continue
-        kind = warrant.get("kind")
-        grounds = warrant.get("grounds")
-        if kind not in WARRANT_KINDS:
-            findings.append(Finding("epistemic.vocabulary", "warrant kind is outside the experimental vocabulary.", record_id))
-        if not isinstance(grounds, list) or not all(isinstance(item, str) for item in grounds):
-            findings.append(Finding("epistemic.grounds", "grounds must be a list of strings.", record_id))
-            continue
-        if kind in POSITIVE_WARRANTS and not grounds:
-            findings.append(Finding("epistemic.grounds", "A positive warrant needs at least one ground. Compatibility and unresolved may be empty.", record_id))
-        for ground in grounds:
-            if not _ground_ok(ground, loaded):
-                findings.append(Finding("epistemic.grounds", f"Ground {ground} is not a record or a resolvable citation.", record_id))
+        findings.extend(_warrant_findings(epistemic.get("warrant"), loaded, record_id, "warrant"))
+        if "warrants" in epistemic:
+            warrants = epistemic.get("warrants")
+            if not isinstance(warrants, list) or not warrants:
+                findings.append(Finding("epistemic.warrant", "warrants must be a non-empty list of warrant objects.", record_id))
+            else:
+                for index, warrant in enumerate(warrants):
+                    findings.extend(_warrant_findings(warrant, loaded, record_id, f"warrants[{index}]"))
+    return findings
+
+
+def _warrant_findings(warrant, loaded: Loaded, record_id: str, label: str) -> list[Finding]:
+    if not isinstance(warrant, dict) or set(warrant) != {"kind", "grounds"}:
+        return [Finding("epistemic.warrant", f"{label} needs kind and grounds, and no other keys.", record_id)]
+    findings = []
+    kind = warrant.get("kind")
+    grounds = warrant.get("grounds")
+    if kind not in WARRANT_KINDS:
+        findings.append(Finding("epistemic.vocabulary", f"{label} kind is outside the experimental vocabulary.", record_id))
+    if not isinstance(grounds, list) or not all(isinstance(item, str) for item in grounds):
+        findings.append(Finding("epistemic.grounds", f"{label} grounds must be a list of strings.", record_id))
+        return findings
+    if kind in POSITIVE_WARRANTS and not grounds:
+        findings.append(Finding("epistemic.grounds", f"{label} is a positive warrant and needs at least one ground. Compatibility and unresolved may be empty.", record_id))
+    for ground in grounds:
+        if not _ground_ok(ground, loaded):
+            findings.append(Finding("epistemic.grounds", f"Ground {ground} is not a record or a resolvable citation.", record_id))
     return findings
 
 
@@ -405,6 +466,111 @@ def _foundation_ids(loaded: Loaded, record_id: str) -> set[str]:
     if context and loaded.by_id.get(context, {}).get("type") == "Foundation":
         return {context}
     return set()
+
+
+def contract_record(node: dict) -> dict:
+    """The fields a pin compares. Provenance and status are not part of the contract."""
+    metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+    item = {
+        "id": node.get("id"),
+        "type": node.get("type"),
+        "name": node.get("name"),
+        "description": node.get("description"),
+    }
+    if "acceptance" in metadata:
+        item["acceptance"] = metadata["acceptance"]
+    return item
+
+
+def contract_document(loaded: Loaded) -> dict:
+    by_id = loaded.by_id
+    records = {}
+    for node in loaded.nodes:
+        if not isinstance(node, dict):
+            continue
+        record_id = node.get("id")
+        if not isinstance(record_id, str) or not record_id or not foundation_governed(node, by_id):
+            continue
+        records[record_id] = contract_record(node)
+    return {"records": records}
+
+
+def foundation_revision_writes(base: Loaded, candidate: Loaded) -> tuple[dict[str, bytes], dict]:
+    """Write content-addressed contracts when foundation meaning changes.
+
+    A local edit or a pin move leaves this empty. The revision id is the SHA-256
+    of the canonical contract. Missing files are not invented here.
+    """
+    if active_version(candidate) != "2.1.0":
+        return {}, {}
+    before = contract_document(base)
+    after = contract_document(candidate)
+    before_bytes = canonical(before)
+    after_bytes = canonical(after)
+    if before_bytes == after_bytes:
+        return {}, {}
+    info: dict[str, str | None] = {"before": None, "after": hashlib.sha256(after_bytes).hexdigest()}
+    writes: dict[str, bytes] = {f"revisions/{info['after']}.json": after_bytes}
+    if before["records"]:
+        info["before"] = hashlib.sha256(before_bytes).hexdigest()
+        writes[f"revisions/{info['before']}.json"] = before_bytes
+    return writes, info
+
+
+def revision_records(root: Path, revision: str) -> dict | None:
+    if not isinstance(revision, str) or len(revision) != 64 or any(ch not in "0123456789abcdef" for ch in revision):
+        return None
+    path = root / "revisions" / f"{revision}.json"
+    if not path.is_file() or path.is_symlink():
+        return None
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    records = document.get("records") if isinstance(document, dict) else None
+    return records if isinstance(records, dict) else None
+
+
+def _pin_revision(loaded: Loaded, realisation_id: str, record_id: str) -> str | None:
+    foundations = _foundation_ids(loaded, record_id)
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict) or relationship.get("type") != "references":
+            continue
+        if relationship.get("from") != realisation_id or relationship.get("to") not in foundations:
+            continue
+        pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
+        revision = pin.get("revision")
+        if isinstance(revision, str) and revision.strip():
+            return revision
+    return None
+
+
+def _pinned_contract(loaded: Loaded, realisation_id: str, record_id: str) -> dict | None:
+    revision = _pin_revision(loaded, realisation_id, record_id)
+    if revision is None:
+        return None
+    records = revision_records(loaded.root, revision)
+    if not isinstance(records, dict):
+        return None
+    stored = records.get(record_id)
+    return stored if isinstance(stored, dict) else None
+
+
+def consumed_foundations(loaded: Loaded) -> dict[str, set[str]]:
+    """Foundations named by each realisation's references edges."""
+    found: dict[str, set[str]] = {}
+    by_id = loaded.by_id
+    for relationship in loaded.relationships:
+        if not isinstance(relationship, dict) or relationship.get("type") != "references":
+            continue
+        source = relationship.get("from")
+        target = relationship.get("to")
+        if not isinstance(source, str) or not isinstance(target, str):
+            continue
+        if by_id.get(source, {}).get("type") != "Realisation" or by_id.get(target, {}).get("type") != "Foundation":
+            continue
+        found.setdefault(source, set()).add(target)
+    return found
 
 
 def pinned_realisations(loaded: Loaded, record_id: str, compatibility: str | None = None) -> list[str]:
@@ -477,8 +643,9 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
     """Impact from the changed record and explicit dependencies.
 
     `internal` does not erase dependants. A domain that owns an affected record
-    is not reported as unaffected. Compatible pins are unknown: this report does
-    not decide compatibility. `pins_rewritten` stays false.
+    is not reported as unaffected. A compatible pin with no stored contract stays
+    unknown. A stored contract that differs is affected, and one that matches is
+    neither. `pins_rewritten` stays false.
     """
     if record_id not in loaded.by_id:
         raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
@@ -524,11 +691,18 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
     unknown: set[str] = set()
     if change_kind == "revision":
         affected_set.update(pinned_realisations(loaded, record_id, "exact"))
-        compatible = pinned_realisations(loaded, record_id, "compatible")
-        unknown.update(compatible)
-        if compatible:
+        live = contract_record(loaded.by_id[record_id])
+        missing_pins = []
+        for realisation_id in pinned_realisations(loaded, record_id, "compatible"):
+            stored = _pinned_contract(loaded, realisation_id, record_id)
+            if stored is None:
+                missing_pins.append(realisation_id)
+            elif stored != live:
+                affected_set.add(realisation_id)
+        unknown.update(missing_pins)
+        if missing_pins:
             uncertainty.append(
-                "Compatible pins are unknown until compatibility evidence exists: " + ", ".join(compatible)
+                "Compatible pins are unknown until compatibility evidence exists: " + ", ".join(missing_pins)
             )
         for relationship in loaded.relationships:
             if not isinstance(relationship, dict) or relationship.get("type") != "references":
@@ -631,7 +805,7 @@ def scope_report(loaded: Loaded) -> dict:
 
 def migration_plan(loaded: Loaded, target: str) -> dict:
     current = active_version(loaded)
-    new_types = {"Foundation", "Realisation", "Domain", "Linkage"}
+    new_types = {"Proposition", "Foundation", "Realisation", "Domain", "Linkage"}
     blocking = sorted(
         node["id"] for node in loaded.nodes if isinstance(node, dict) and node.get("type") in new_types
     )
@@ -758,8 +932,28 @@ def _integer(value) -> bool:
     return type(value) is int
 
 
-def _scope_applies(group: dict, record: dict, owners: dict[str, list[str]]) -> tuple[bool, str | None]:
-    """AND across present dimensions, OR inside one dimension. Omitted means unrestricted."""
+def _consumed_by_realisation(record: dict, values: list, loaded: Loaded, consumed: dict[str, set[str]]) -> bool:
+    if authority_context_id(record) in values:
+        return True
+    record_id = record.get("id")
+    if not isinstance(record_id, str) or not foundation_governed(record, loaded.by_id):
+        return False
+    foundations = _foundation_ids(loaded, record_id)
+    return any(foundations & consumed.get(item, set()) for item in values)
+
+
+def _scope_applies(
+    group: dict,
+    record: dict,
+    owners: dict[str, list[str]],
+    loaded: Loaded,
+    consumed: dict[str, set[str]],
+) -> tuple[bool, str | None]:
+    """AND across present dimensions, OR inside one dimension. Omitted means unrestricted.
+
+    A realisation scope includes records authored in that realisation and
+    foundation-governed records of a foundation that realisation references.
+    """
     for key in SCOPE_KEYS:
         if key not in group:
             continue
@@ -774,7 +968,7 @@ def _scope_applies(group: dict, record: dict, owners: dict[str, list[str]]) -> t
             return False, None
         if key == "domains" and not any(domain in values for domain in owners.get(record["id"], [])):
             return False, None
-        if key == "realisations" and authority_context_id(record) not in values:
+        if key == "realisations" and not _consumed_by_realisation(record, values, loaded, consumed):
             return False, None
     return True, None
 
@@ -805,7 +999,7 @@ def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
         return [Finding("classification.shape", "groups and assignments must be lists.")]
     findings: list[Finding] = []
     seen_groups: dict[str, dict] = {}
-    allowed_types = {"Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Foundation", "Realisation", "Domain", "Linkage"}
+    allowed_types = {"Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Proposition", "Foundation", "Realisation", "Domain", "Linkage"}
     known_domains = {node["id"] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Domain"}
     known_realisations = {node["id"] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Realisation"}
     for index, group in enumerate(groups):
@@ -850,6 +1044,7 @@ def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
             if unknown:
                 findings.append(Finding("classification.reference", f"Unknown {key}: {', '.join(unknown)}", group_id))
     owners = _owners(loaded)
+    consumed = consumed_foundations(loaded)
     seen_assignments = set()
     for index, assignment in enumerate(assignments):
         if not isinstance(assignment, dict) or set(assignment) != ASSIGNMENT_KEYS:
@@ -881,7 +1076,7 @@ def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
             findings.append(Finding("classification.vocabulary", "Unknown labels: " + ", ".join(unknown), record_id))
         if _integer(group.get("min")) and _integer(group.get("max")) and not group["min"] <= len(labels) <= group["max"]:
             findings.append(Finding("classification.cardinality", "Label count is outside min and max.", record_id))
-        applies, problem = _scope_applies(group, loaded.by_id[record_id], owners)
+        applies, problem = _scope_applies(group, loaded.by_id[record_id], owners, loaded, consumed)
         if problem:
             findings.append(Finding("classification.scope", problem, group_id))
         elif not applies:
@@ -892,7 +1087,7 @@ def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
         for node in loaded.nodes:
             if not isinstance(node, dict) or not isinstance(node.get("id"), str) or not node["id"]:
                 continue
-            applies, problem = _scope_applies(group, node, owners)
+            applies, problem = _scope_applies(group, node, owners, loaded, consumed)
             if problem or not applies:
                 continue
             if (group_id, node["id"]) not in seen_assignments:

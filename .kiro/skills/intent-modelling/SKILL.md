@@ -65,6 +65,7 @@ Step endpoints must be participants. `refines` remains same-type with the existi
   A detached ML-DSA signature is optional. Pass `signature` only when the host set
   `SCL_ALLOWED_SIGNERS` outside the checkout. The signature is standard base64 of
   raw ML-DSA over the canonical approval payload, context `scl-iomr-v1`. Most reviews do not.
+  A recorded reviewer identity is not authentication. Do not fabricate a human approval or a signature.
 - Call `scl_commit_change` only after approval. It rechecks the revision and
   candidate and writes canonical records, relationships, provenance and generated documents.
   Confirm `committed_revision`; no separate regeneration is needed.

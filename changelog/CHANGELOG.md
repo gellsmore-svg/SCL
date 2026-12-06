@@ -26,6 +26,8 @@ Living guides describe that approval path. Generated traceability and the bytes 
 
 Impact reports keep explicit dependants for an internal change, list affected, invalid and unknown separately, and do not call an affected domain unaffected. A missing mandatory classification assignment fails validation. Classification writes stay on `classification.json` or under `classification/`, and reject aliases of protected paths. Moving a record into or out of foundation authority requires `foundation_change`. That flag still does not approve the change.
 
+A 2.1.0 foundation-contract change stores `revisions/<sha256>.json`. `get_record` can read that pin, and a missing pin is an error rather than the live record. Compatible impact uses the stored contract when it exists. Linkage endpoints may be owned records, and `validate_scopes` reports the derived domain surface. A Proposition can carry epistemic metadata, including more than one warrant, without being a Requirement or a Decision. A realisation label scope includes foundation records that realisation references. A recorded reviewer identity is not authentication. OQ-003 through OQ-006 stay open.
+
 ## 0.3.0
 
 The model can be read as a Cairn process with stable step names. A Cairn document can be checked against requirement ids, and a named process can be proposed as a slice that stays out of the model until a person approves it.

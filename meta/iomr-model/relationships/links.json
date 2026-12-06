@@ -1181,5 +1181,26 @@
     "to": "project-scl",
     "rationale": "This intent belongs to the SCL project whose model is being extended.",
     "id": "intent-preserve-coherent-context-across-uses-belongs_to-project-scl"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-default-keyless-authoring",
+    "to": "model-human-authored-iomr",
+    "rationale": "Constrains the existing model interaction to meet the review-derived outcome.",
+    "id": "requirement-default-keyless-authoring-specifies-model-human-authored-iomr"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-optional-authenticated-approval",
+    "to": "model-human-authored-iomr",
+    "rationale": "Constrains the existing model interaction to meet the review-derived outcome.",
+    "id": "requirement-optional-authenticated-approval-specifies-model-human-authored-iomr"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-semantic-claim-representation",
+    "to": "model-epistemic-integrity",
+    "rationale": "Constrains the existing model interaction to meet the review-derived outcome.",
+    "id": "requirement-semantic-claim-representation-specifies-model-epistemic-integrity"
   }
 ]

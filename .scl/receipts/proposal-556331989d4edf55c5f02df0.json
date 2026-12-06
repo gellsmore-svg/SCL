@@ -1,0 +1,45 @@
+{
+  "payload": {
+    "protocol": "scl-iomr-v1",
+    "proposal_id": "proposal-556331989d4edf55c5f02df0",
+    "proposal_digest": "a48793787602ae8ec70d9576b3d92364c4cff3a13dd6335155f50ec3fe6f5a98",
+    "reviewer": "gellsmore-svg",
+    "before": {
+      "TRACEABILITY.md": "dc349ddff5903e7c7e3de8f39d23603764f563e7241d72226d7e1859e8992595",
+      "docs/IOMR-developer-narrative.md": "9b4fe3663b1e50db6f9ce90740269045e140fa3cbc0927ccd681b655f6c2a3dd",
+      "docs/REQUIREMENTS-developer-appendix.md": null,
+      "docs/REQUIREMENTS-developer.md": "75974451708ff25a955df1bca8c943eac983eabb50f5779d8aa5c18cc2173002",
+      "docs/REQUIREMENTS-power-user-appendix.md": null,
+      "docs/REQUIREMENTS-power-user.md": "2a97e892ddf716dea1aa2ab0e5e59b9e8351289b217d685d07f218a1de218b7a",
+      "docs/REQUIREMENTS-tester-appendix.md": null,
+      "docs/REQUIREMENTS-tester.md": "762248fd00c855c73bb6945231911845e213cee4b075723b23f56138e9a0c320",
+      "imk.json": "e2e42944ced8b75c877a7929ce675e02d87f1ca1ea96c9743e022a90dab07f51",
+      "meta/iomr-model/metamodel.json": "57ac4deaccb9927cb60156d6e75bbe98d60062840dd3ff453a0769a4d40d082e",
+      "meta/iomr-model/nodes/records.json": "fcecf567dfc3a9a2b5badae8e67f1f6403fe834aa15e22785d50abe40342aea0",
+      "meta/iomr-model/relationships/links.json": "21041df12aba6e76e4fae6b5be2df7beb69afb48775fe3236d6b6ee271bf73f1",
+      "meta/open-questions.md": "6612447bc3e04167aa9beb8cf83d973ad04a61874309c7f6746ff31ed5cf564d"
+    },
+    "after": {
+      "TRACEABILITY.md": "98a1a71758d91bec3c5c5d87cba9a54d19f4520018a067a47ace664fc59df4b5",
+      "design-work/coherent-foundations/design-basis.md": "47e3c8ea64485dfc4b36b4f687e7fd3f4169de0711c7a6cf502e7a0272101e61",
+      "docs/IOMR-developer-narrative.md": "9b4fe3663b1e50db6f9ce90740269045e140fa3cbc0927ccd681b655f6c2a3dd",
+      "docs/REQUIREMENTS-developer-appendix.md": null,
+      "docs/REQUIREMENTS-developer.md": "3446ec0455fc603e8cb249d4cfc212e37956764d37da7638705158f819b6155f",
+      "docs/REQUIREMENTS-power-user-appendix.md": null,
+      "docs/REQUIREMENTS-power-user.md": "238a03803caf64c9b9c7ce4064b3c88f85c6c990715c7990032f79ce7f96b8e6",
+      "docs/REQUIREMENTS-tester-appendix.md": null,
+      "docs/REQUIREMENTS-tester.md": "b3f042e629e631ec40aeabf183a99a2261b32a474be65573c9717fd397ebca84",
+      "imk.json": "f794a7f357244b8680cd795f862041eb018e1b818c274f1cb3ce0abb03cd89f8",
+      "meta/iomr-model/metamodel.json": "57ac4deaccb9927cb60156d6e75bbe98d60062840dd3ff453a0769a4d40d082e",
+      "meta/iomr-model/nodes/records.json": "fae2b7b1fc012529919ed29ec122ebc11664d814adec6bd73a71c2d28087fe25",
+      "meta/iomr-model/relationships/links.json": "25291d3237dd28363d1299422b5b3c1944e5b2a28c6368ed69c97d3d9827e749",
+      "meta/open-questions.md": "fd3b42d39aed5e65159f511934c58ea2be1ad25737defcf35f32d84ee4f93007"
+    },
+    "base_revision": "ca41459fc7826cf803ce54be88ba18f9f3481b92ce5f72bf3ac97f89d5ce954d",
+    "candidate_revision": "630f0e25d67f8d42d3ac6e238eb75936dbed78b7fc065ec8cd5889f73cc1b23b"
+  },
+  "approval": {
+    "identity": "gellsmore-svg",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgu4Z38nYZxwMAPpJWFPVTNo8VXF\n/Gh4CGWz+9ykGevSEAAAALc2NsLWlvbXItdjEAAAAAAAAABnNoYTUxMgAAAFMAAAALc3No\nLWVkMjU1MTkAAABA7TK5l5u9seL+zoTUYgfbRFuqQq8IfSwwN9u1ft32AD7qyqjgKZp1me\nigPDOTdf/GNr+4Y2ZHXneDWWsdD1DoCw==\n-----END SSH SIGNATURE-----\n"
+  }
+}

@@ -248,7 +248,7 @@ def traceability(loaded: Loaded) -> str:
         "",
     ]
     by_id = loaded.by_id
-    for kind in ("Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project"):
+    for kind in ("Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Foundation", "Realisation", "Domain", "Linkage"):
         rows = sorted((node for node in loaded.nodes if node["type"] == kind), key=lambda node: node["id"])
         if not rows:
             continue

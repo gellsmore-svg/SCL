@@ -63,7 +63,7 @@ def _load_array(path: Path) -> tuple[list, Finding | None]:
 
 def proposal_findings(root: Path) -> list[Finding]:
     """Check stored slice files against the integrated model without merging them."""
-    from scl.model import LEGAL, TYPE_PREFIX, _pairs, load_model
+    from scl.model import TYPE_PREFIX, _pairs, allowed_types, legal_for, load_model, project_metamodel
 
     config_path = root / "imk.json"
     if not config_path.is_file():
@@ -75,6 +75,9 @@ def proposal_findings(root: Path) -> list[Finding]:
     if not node_dir.is_dir():
         return []
     integrated = load_model(root, include_slices=False)
+    version = project_metamodel(root)[1]
+    allowed = allowed_types(version)
+    legal = legal_for(version)
     findings: list[Finding] = []
     occupied: dict[str, str] = {}
     for node_path in sorted(node_dir.glob("slice-*.json")):
@@ -112,7 +115,7 @@ def proposal_findings(root: Path) -> list[Finding]:
             slice_nodes[record_id] = node
             kind = node.get("type")
             prefix = TYPE_PREFIX.get(kind)
-            if prefix is None:
+            if prefix is None or kind not in allowed:
                 findings.append(Finding("slice.shape", f"{relative}: unknown type {kind}", record_id))
             elif not record_id.startswith(prefix):
                 findings.append(Finding("slice.shape", f"{relative}: id must start with {prefix}", record_id))
@@ -142,7 +145,7 @@ def proposal_findings(root: Path) -> list[Finding]:
             if source is None or target is None:
                 findings.append(Finding("slice.endpoint", f"{relative}: relationship endpoint is missing", rel_id))
                 continue
-            rule = LEGAL.get(rel.get("type"))
+            rule = legal.get(rel.get("type"))
             if rule is None or not _pairs(rule, source.get("type"), target.get("type")):
                 findings.append(Finding("slice.endpoint", f"{relative}: relationship is not legal", rel_id))
     return findings

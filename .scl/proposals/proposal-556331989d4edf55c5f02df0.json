@@ -1,0 +1,895 @@
+{
+  "title": "Preserve coherent foundations across independently evolving realisations",
+  "changes": [
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "coherent-foundations-20261206",
+        "ref": "2026-12-06-design-basis-v1",
+        "path": "design-work/coherent-foundations/design-basis.md"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "intent-preserve-coherent-context-across-uses",
+        "type": "Intent",
+        "name": "Preserve coherent context across uses",
+        "description": "Maintain authoritative coherent understanding across independently evolving uses without duplication, loss of meaning or unintended foundation changes.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Problem and intent"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-shared-foundation",
+        "type": "Outcome",
+        "name": "Independent realisations retain authoritative meaning",
+        "description": "Two realisations reuse the same identity and local changes do not implicitly alter its foundational meaning.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "measure": "Two realisations reuse the same identity and local changes do not implicitly alter its foundational meaning.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "Two realisations reuse the same identity and local changes do not implicitly alter its foundational meaning."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-shared-foundation",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "This observable outcome fulfils coherent context across uses.",
+        "id": "outcome-shared-foundation-delivers-intent-preserve-coherent-context-across-uses"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-shared-foundation",
+        "type": "Model",
+        "name": "Independent realisations retain authoritative meaning interaction",
+        "description": "Author or consumer defines a foundation and purpose-specific realisations referencing canonical identities.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "sliceTitle": "Independent realisations retain authoritative meaning"
+        },
+        "interaction": [
+          "human-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-shared-foundation",
+        "to": "outcome-shared-foundation",
+        "rationale": "This interaction produces the outcome.",
+        "id": "model-shared-foundation-serves-outcome-shared-foundation"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-shared-foundation",
+        "to": "actor-author",
+        "rationale": "The author or consumer establishes or reviews the context.",
+        "id": "model-shared-foundation-involves-actor-author"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-shared-foundation",
+        "to": "system-iomr-model",
+        "rationale": "The IOMR model provides authoritative identities and constraints.",
+        "id": "model-shared-foundation-involves-system-iomr-model"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-canonical-meaning",
+        "type": "Requirement",
+        "name": "Canonical meaning across uses",
+        "description": "SCL SHALL support one canonical representation of a meaning and references to it across realisations.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "acceptance": "Given two realisations referencing shared meaning, both resolve its same stable identity; attempts to introduce an identity collision fail; semantic duplicates are surfaced for review.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-canonical-meaning",
+        "to": "model-shared-foundation",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-canonical-meaning-specifies-model-shared-foundation"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-realisation-isolation",
+        "type": "Requirement",
+        "name": "Explicit foundation and realisation boundaries",
+        "description": "SCL SHALL distinguish foundational understanding from realisation-owned context and prevent implicit redefinition of foundational identities.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "acceptance": "Given a realisation extension, the foundation revision remains unchanged; an attempted foundational change requires an explicit reviewed change.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-realisation-isolation",
+        "to": "model-shared-foundation",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-realisation-isolation-specifies-model-shared-foundation"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-realisation-pins",
+        "type": "Requirement",
+        "name": "Independent realisation revisions",
+        "description": "SCL SHALL support traceable, version-specific foundational dependencies for independently evolving realisations.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "acceptance": "Given two realisations pinned to different approved compatible revisions, each resolves its own reference set; moving one pin does not move the other.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-realisation-pins",
+        "to": "model-shared-foundation",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-realisation-pins-specifies-model-shared-foundation"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-domain-linkage",
+        "type": "Outcome",
+        "name": "Domain relationships are inspectable",
+        "description": "A cross-domain dependency can be traced to its endpoints, contract and rationale without relying on overlapping membership.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "measure": "A cross-domain dependency can be traced to its endpoints, contract and rationale without relying on overlapping membership.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "A cross-domain dependency can be traced to its endpoints, contract and rationale without relying on overlapping membership."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-domain-linkage",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "This observable outcome fulfils coherent context across uses.",
+        "id": "outcome-domain-linkage-delivers-intent-preserve-coherent-context-across-uses"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-domain-linkage",
+        "type": "Model",
+        "name": "Domain relationships are inspectable interaction",
+        "description": "Author organises context into discrete domains and declares explicit semantic connections.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "sliceTitle": "Domain relationships are inspectable"
+        },
+        "interaction": [
+          "human-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-domain-linkage",
+        "to": "outcome-domain-linkage",
+        "rationale": "This interaction produces the outcome.",
+        "id": "model-domain-linkage-serves-outcome-domain-linkage"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-domain-linkage",
+        "to": "actor-author",
+        "rationale": "The author or consumer establishes or reviews the context.",
+        "id": "model-domain-linkage-involves-actor-author"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-domain-linkage",
+        "to": "system-iomr-model",
+        "rationale": "The IOMR model provides authoritative identities and constraints.",
+        "id": "model-domain-linkage-involves-system-iomr-model"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-domain-ownership",
+        "type": "Requirement",
+        "name": "Domain organisation preserves meaning",
+        "description": "SCL SHALL support domain organisation without duplicating meaning, and shall allow genuinely domain-independent context.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "acceptance": "Given a domain-specific entity and a shared entity, each retains a canonical identity; filtering does not create copies or force an arbitrary owner for the shared concept.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-domain-ownership",
+        "to": "model-domain-linkage",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-domain-ownership-specifies-model-domain-linkage"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-linkage-surface",
+        "type": "Requirement",
+        "name": "Explicit cross-domain linkage",
+        "description": "SCL SHALL represent cross-domain connections with identifiable endpoints, meaning, dependency and validation information.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "acceptance": "Given a link between two discrete domain entities, inspect both endpoints and constraints, and detect dangling and inconsistent links. Exact uniqueness and multi-domain representation are subject to reviewed design.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-linkage-surface",
+        "to": "model-domain-linkage",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-linkage-surface-specifies-model-domain-linkage"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-semantic-decomposition",
+        "type": "Requirement",
+        "name": "Meaning-led decomposition",
+        "description": "SCL SHALL preserve composite meaning and avoid requiring decomposition solely for domain membership.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "acceptance": "Given an irreducible cross-domain proposition, a reviewed representation retains its complete meaning; structural constraints shall not force a lossy pairwise decomposition.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-semantic-decomposition",
+        "to": "model-domain-linkage",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-semantic-decomposition-specifies-model-domain-linkage"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-dependency-validation",
+        "type": "Outcome",
+        "name": "Changes have bounded, explainable impact",
+        "description": "A fixture distinguishes unrelated, affected and broken dependencies across domains and realisations.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "measure": "A fixture distinguishes unrelated, affected and broken dependencies across domains and realisations.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "A fixture distinguishes unrelated, affected and broken dependencies across domains and realisations."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-dependency-validation",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "This observable outcome fulfils coherent context across uses.",
+        "id": "outcome-dependency-validation-delivers-intent-preserve-coherent-context-across-uses"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-dependency-validation",
+        "type": "Model",
+        "name": "Changes have bounded, explainable impact interaction",
+        "description": "Developer or reviewer evaluates domain, linkage and realisation impact using explicit dependency contracts.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "sliceTitle": "Changes have bounded, explainable impact"
+        },
+        "interaction": [
+          "human-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-dependency-validation",
+        "to": "outcome-dependency-validation",
+        "rationale": "This interaction produces the outcome.",
+        "id": "model-dependency-validation-serves-outcome-dependency-validation"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-dependency-validation",
+        "to": "actor-author",
+        "rationale": "The author or consumer establishes or reviews the context.",
+        "id": "model-dependency-validation-involves-actor-author"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-dependency-validation",
+        "to": "system-iomr-model",
+        "rationale": "The IOMR model provides authoritative identities and constraints.",
+        "id": "model-dependency-validation-involves-system-iomr-model"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-semantic-impact",
+        "type": "Requirement",
+        "name": "Impact follows explicit dependencies",
+        "description": "SCL SHALL compute impact from explicit dependencies rather than classification or membership alone.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "acceptance": "Given a domain-local change with no exposed dependency change, unrelated domain checks remain unaffected; a changed exposed contract identifies all reachable relevant dependants.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-semantic-impact",
+        "to": "model-dependency-validation",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-semantic-impact-specifies-model-dependency-validation"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-validation-scopes",
+        "type": "Requirement",
+        "name": "Independent validation scopes",
+        "description": "SCL SHALL distinguish domain-internal, linkage and whole-model validation and make the affected scope inspectable.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "acceptance": "Given valid domain internals and an invalid linkage, report the linkage failure separately; whole-model validity reflects the failure without falsely labelling both internal suites as failed.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-validation-scopes",
+        "to": "model-dependency-validation",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-validation-scopes-specifies-model-dependency-validation"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-consumer-classification",
+        "type": "Outcome",
+        "name": "Consumers organise context independently",
+        "description": "Two consumers classify the same identities differently without changing authoritative meaning.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "measure": "Two consumers classify the same identities differently without changing authoritative meaning.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "Two consumers classify the same identities differently without changing authoritative meaning."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-consumer-classification",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "This observable outcome fulfils coherent context across uses.",
+        "id": "outcome-consumer-classification-delivers-intent-preserve-coherent-context-across-uses"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-consumer-classification",
+        "type": "Model",
+        "name": "Consumers organise context independently interaction",
+        "description": "Consumer declares label group configuration and the validator evaluates scoped assignments.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "sliceTitle": "Consumers organise context independently"
+        },
+        "interaction": [
+          "human-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-consumer-classification",
+        "to": "outcome-consumer-classification",
+        "rationale": "This interaction produces the outcome.",
+        "id": "model-consumer-classification-serves-outcome-consumer-classification"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-consumer-classification",
+        "to": "actor-author",
+        "rationale": "The author or consumer establishes or reviews the context.",
+        "id": "model-consumer-classification-involves-actor-author"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-consumer-classification",
+        "to": "system-iomr-model",
+        "rationale": "The IOMR model provides authoritative identities and constraints.",
+        "id": "model-consumer-classification-involves-system-iomr-model"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-label-group-config",
+        "type": "Requirement",
+        "name": "Configurable label groups",
+        "description": "SCL SHALL accept independently namespaced JSON label group declarations scoped by entity types, domains and realisations, with allowed labels and selection cardinality.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "acceptance": "Given groups scoped to all, one or several entity types, domains and realisations, validation uses documented intersection/union semantics, permits optional groups and checks required and multi-select cardinalities.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-label-group-config",
+        "to": "model-consumer-classification",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-label-group-config-specifies-model-consumer-classification"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-label-validation",
+        "type": "Requirement",
+        "name": "Deterministic classification validation",
+        "description": "SCL SHALL validate label configuration and assignments via the shared Python service without mutating semantic content or treating labels as access grants.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "acceptance": "Given unknown labels, invalid references, duplicate group IDs, out-of-scope assignments or cardinality violations, return deterministic diagnostics; valid differing consumer classifications do not modify foundational content.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-label-validation",
+        "to": "model-consumer-classification",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-label-validation-specifies-model-consumer-classification"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-epistemic-integrity",
+        "type": "Outcome",
+        "name": "Epistemic distinctions remain visible",
+        "description": "An adopted hypothesis remains a hypothesis, its grounds are inspectable and its status cannot grant model authority.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "measure": "An adopted hypothesis remains a hypothesis, its grounds are inspectable and its status cannot grant model authority.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "An adopted hypothesis remains a hypothesis, its grounds are inspectable and its status cannot grant model authority."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-epistemic-integrity",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "This observable outcome fulfils coherent context across uses.",
+        "id": "outcome-epistemic-integrity-delivers-intent-preserve-coherent-context-across-uses"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-epistemic-integrity",
+        "type": "Model",
+        "name": "Epistemic distinctions remain visible interaction",
+        "description": "Author records claim type, warrant and model adoption position separately from lifecycle and approval.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "sliceTitle": "Epistemic distinctions remain visible"
+        },
+        "interaction": [
+          "human-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-epistemic-integrity",
+        "to": "outcome-epistemic-integrity",
+        "rationale": "This interaction produces the outcome.",
+        "id": "model-epistemic-integrity-serves-outcome-epistemic-integrity"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-epistemic-integrity",
+        "to": "actor-author",
+        "rationale": "The author or consumer establishes or reviews the context.",
+        "id": "model-epistemic-integrity-involves-actor-author"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-epistemic-integrity",
+        "to": "system-iomr-model",
+        "rationale": "The IOMR model provides authoritative identities and constraints.",
+        "id": "model-epistemic-integrity-involves-system-iomr-model"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-epistemic-axes",
+        "type": "Requirement",
+        "name": "Independent epistemic dimensions",
+        "description": "SCL SHALL support statement type, warrant and adoption status for applicable claims without conflating them with lifecycle, evidence basis or approval.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "acceptance": "Given an adopted hypothesis with evidence and a rejected coherent proposition, inspection retains distinct axes and existing approval checks remain unchanged.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-epistemic-axes",
+        "to": "model-epistemic-integrity",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-epistemic-axes-specifies-model-epistemic-integrity"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-warrant-grounding",
+        "type": "Requirement",
+        "name": "Warrant refers to grounds",
+        "description": "SCL SHALL enable warrant to reference inspectable supporting grounds, distinguishing compatibility from positive support.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "acceptance": "Given a claim with only compatibility evidence, the representation does not automatically adopt or mark it proven; unresolved warrant stays visible.",
+          "category": "governance"
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-warrant-grounding",
+        "to": "model-epistemic-integrity",
+        "rationale": "This requirement constrains the interaction.",
+        "id": "requirement-warrant-grounding-specifies-model-epistemic-integrity"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "belongs_to",
+        "from": "intent-preserve-coherent-context-across-uses",
+        "to": "project-scl",
+        "rationale": "This intent belongs to the SCL project whose model is being extended.",
+        "id": "intent-preserve-coherent-context-across-uses-belongs_to-project-scl"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-003",
+        "Question": "What identity, direction and cardinality should a linkage have, and how should an irreducible proposition over more than two domains be represented?",
+        "Context": "The design basis leaves the uniqueness key, directionality, cardinality and n-ary representation unsettled. The experiment allows one linkage to hold several relation meanings and an endpoint list, and fixtures exercise one linkage per domain pair without enforcing that globally.",
+        "Raised by": "implementation agent",
+        "Date raised": "2026-12-06",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "maintainer",
+        "Blocks": "model-domain-linkage",
+        "Resolution": "unresolved",
+        "Evidence": "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-004",
+        "Question": "What foundation and realisation topology and revision-pin contract should be authoritative, given that one global hierarchy is not assumed?",
+        "Context": "The experiment treats foundations and realisations as explicit contexts. A realisation references a foundation revision rather than copying records. Local edits cannot rewrite foundation identities. Exact topology and pin shape remain for review.",
+        "Raised by": "implementation agent",
+        "Date raised": "2026-12-06",
+        "Status": "open",
+        "Risk Level": "High",
+        "Owner": "maintainer",
+        "Blocks": "model-shared-foundation",
+        "Resolution": "unresolved",
+        "Evidence": "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-005",
+        "Question": "Which statement types, warrant kinds and adoption statuses apply, to which records, with what multiplicity, and may a consumer extend that vocabulary?",
+        "Context": "The experiment uses one optional epistemic object, orthogonal to basis, lifecycle and approval, and does not require it on requirements. Vocabulary, applicability, multiplicity and extensibility are not settled.",
+        "Raised by": "implementation agent",
+        "Date raised": "2026-12-06",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "maintainer",
+        "Blocks": "model-epistemic-integrity",
+        "Resolution": "unresolved",
+        "Evidence": "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+      }
+    },
+    {
+      "op": "add_question",
+      "question": {
+        "ID": "OQ-006",
+        "Question": "What does an explicit empty label-group scope mean, as distinct from an omitted scope dimension?",
+        "Context": "The experiment treats an omitted dimension as unrestricted and an explicit empty list as matching nothing. That empty-scope behaviour is an assumption until review.",
+        "Raised by": "implementation agent",
+        "Date raised": "2026-12-06",
+        "Status": "open",
+        "Risk Level": "Medium",
+        "Owner": "maintainer",
+        "Blocks": "model-consumer-classification",
+        "Resolution": "unresolved",
+        "Evidence": "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+      }
+    }
+  ],
+  "base_revision": "ca41459fc7826cf803ce54be88ba18f9f3481b92ce5f72bf3ac97f89d5ce954d",
+  "origin": "ai-inferred",
+  "author": "implementation agent, following the coherent-foundations handoff",
+  "state": "committed",
+  "id": "proposal-556331989d4edf55c5f02df0",
+  "approval": {
+    "identity": "gellsmore-svg",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgu4Z38nYZxwMAPpJWFPVTNo8VXF\n/Gh4CGWz+9ykGevSEAAAALc2NsLWlvbXItdjEAAAAAAAAABnNoYTUxMgAAAFMAAAALc3No\nLWVkMjU1MTkAAABA7TK5l5u9seL+zoTUYgfbRFuqQq8IfSwwN9u1ft32AD7qyqjgKZp1me\nigPDOTdf/GNr+4Y2ZHXneDWWsdD1DoCw==\n-----END SSH SIGNATURE-----\n"
+  },
+  "committed_revision": "630f0e25d67f8d42d3ac6e238eb75936dbed78b7fc065ec8cd5889f73cc1b23b"
+}

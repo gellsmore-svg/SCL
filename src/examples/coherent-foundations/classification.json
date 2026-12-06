@@ -1,0 +1,62 @@
+{
+  "assignments": [
+    {
+      "group": "editorial.audience",
+      "labels": [
+        "reader"
+      ],
+      "record": "requirement-book-local"
+    },
+    {
+      "group": "editorial.audience",
+      "labels": [
+        "reader",
+        "scholar"
+      ],
+      "record": "requirement-research-local"
+    },
+    {
+      "group": "research.priority",
+      "labels": [
+        "high"
+      ],
+      "record": "requirement-research-local"
+    }
+  ],
+  "groups": [
+    {
+      "entity_types": [
+        "Requirement"
+      ],
+      "id": "editorial.audience",
+      "labels": [
+        "reader",
+        "scholar"
+      ],
+      "max": 2,
+      "min": 0,
+      "name": "audience",
+      "namespace": "editorial"
+    },
+    {
+      "domains": [
+        "domain-scripture"
+      ],
+      "entity_types": [
+        "Requirement"
+      ],
+      "id": "research.priority",
+      "labels": [
+        "high",
+        "low"
+      ],
+      "max": 1,
+      "min": 1,
+      "name": "priority",
+      "namespace": "research",
+      "realisations": [
+        "realisation-research"
+      ]
+    }
+  ]
+}

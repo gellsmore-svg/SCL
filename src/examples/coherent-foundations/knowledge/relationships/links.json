@@ -1,0 +1,361 @@
+[
+  {
+    "from": "decision-adopted-hypothesis",
+    "id": "decision-adopted-hypothesis-constrains-model-research",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-research",
+    "type": "constrains"
+  },
+  {
+    "from": "decision-compatibility-only",
+    "id": "decision-compatibility-only-constrains-model-book",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-book",
+    "type": "constrains"
+  },
+  {
+    "from": "intent-book",
+    "id": "intent-book-belongs_to-project-example",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "project-example",
+    "type": "belongs_to"
+  },
+  {
+    "from": "intent-delivery",
+    "id": "intent-delivery-belongs_to-project-example",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "project-example",
+    "type": "belongs_to"
+  },
+  {
+    "from": "intent-research",
+    "id": "intent-research-belongs_to-project-example",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "project-example",
+    "type": "belongs_to"
+  },
+  {
+    "from": "intent-shared",
+    "id": "intent-shared-belongs_to-project-example",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "project-example",
+    "type": "belongs_to"
+  },
+  {
+    "from": "intent-verification",
+    "id": "intent-verification-belongs_to-project-example",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "project-example",
+    "type": "belongs_to"
+  },
+  {
+    "from": "intent-worship",
+    "id": "intent-worship-belongs_to-project-example",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "project-example",
+    "type": "belongs_to"
+  },
+  {
+    "from": "model-book",
+    "id": "model-book-involves-actor-author",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "actor-author",
+    "type": "involves"
+  },
+  {
+    "from": "model-book",
+    "id": "model-book-involves-system-model",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "system-model",
+    "type": "involves"
+  },
+  {
+    "from": "model-book",
+    "id": "model-book-serves-outcome-book",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "outcome-book",
+    "type": "serves"
+  },
+  {
+    "from": "model-delivery",
+    "id": "model-delivery-involves-actor-author",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "actor-author",
+    "type": "involves"
+  },
+  {
+    "from": "model-delivery",
+    "id": "model-delivery-involves-system-model",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "system-model",
+    "type": "involves"
+  },
+  {
+    "from": "model-delivery",
+    "id": "model-delivery-serves-outcome-delivery",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "outcome-delivery",
+    "type": "serves"
+  },
+  {
+    "from": "model-research",
+    "id": "model-research-involves-actor-author",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "actor-author",
+    "type": "involves"
+  },
+  {
+    "from": "model-research",
+    "id": "model-research-involves-system-model",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "system-model",
+    "type": "involves"
+  },
+  {
+    "from": "model-research",
+    "id": "model-research-serves-outcome-research",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "outcome-research",
+    "type": "serves"
+  },
+  {
+    "from": "model-shared",
+    "id": "model-shared-involves-actor-author",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "actor-author",
+    "type": "involves"
+  },
+  {
+    "from": "model-shared",
+    "id": "model-shared-involves-system-model",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "system-model",
+    "type": "involves"
+  },
+  {
+    "from": "model-shared",
+    "id": "model-shared-serves-outcome-shared",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "outcome-shared",
+    "type": "serves"
+  },
+  {
+    "from": "model-verification",
+    "id": "model-verification-involves-actor-author",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "actor-author",
+    "type": "involves"
+  },
+  {
+    "from": "model-verification",
+    "id": "model-verification-involves-system-model",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "system-model",
+    "type": "involves"
+  },
+  {
+    "from": "model-verification",
+    "id": "model-verification-serves-outcome-verification",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "outcome-verification",
+    "type": "serves"
+  },
+  {
+    "from": "model-worship",
+    "id": "model-worship-involves-actor-author",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "actor-author",
+    "type": "involves"
+  },
+  {
+    "from": "model-worship",
+    "id": "model-worship-involves-system-model",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "system-model",
+    "type": "involves"
+  },
+  {
+    "from": "model-worship",
+    "id": "model-worship-serves-outcome-worship",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "outcome-worship",
+    "type": "serves"
+  },
+  {
+    "from": "outcome-book",
+    "id": "outcome-book-delivers-intent-book",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "intent-book",
+    "type": "delivers"
+  },
+  {
+    "from": "outcome-delivery",
+    "id": "outcome-delivery-delivers-intent-delivery",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "intent-delivery",
+    "type": "delivers"
+  },
+  {
+    "from": "outcome-research",
+    "id": "outcome-research-delivers-intent-research",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "intent-research",
+    "type": "delivers"
+  },
+  {
+    "from": "outcome-shared",
+    "id": "outcome-shared-delivers-intent-shared",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "intent-shared",
+    "type": "delivers"
+  },
+  {
+    "from": "outcome-verification",
+    "id": "outcome-verification-delivers-intent-verification",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "intent-verification",
+    "type": "delivers"
+  },
+  {
+    "from": "outcome-worship",
+    "id": "outcome-worship-delivers-intent-worship",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "intent-worship",
+    "type": "delivers"
+  },
+  {
+    "from": "realisation-book",
+    "id": "realisation-book-references-foundation-shared",
+    "pin": {
+      "compatibility": "compatible",
+      "revision": "rev-2026-12-06"
+    },
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "foundation-shared",
+    "type": "references"
+  },
+  {
+    "from": "realisation-delivery",
+    "id": "realisation-delivery-references-foundation-shared",
+    "pin": {
+      "compatibility": "exact",
+      "revision": "rev-contract-1"
+    },
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "foundation-shared",
+    "type": "references"
+  },
+  {
+    "from": "realisation-research",
+    "id": "realisation-research-references-foundation-shared",
+    "pin": {
+      "compatibility": "exact",
+      "revision": "rev-2026-12-06"
+    },
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "foundation-shared",
+    "type": "references"
+  },
+  {
+    "from": "realisation-verification",
+    "id": "realisation-verification-references-foundation-shared",
+    "pin": {
+      "compatibility": "exact",
+      "revision": "rev-contract-0"
+    },
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "foundation-shared",
+    "type": "references"
+  },
+  {
+    "from": "requirement-book-local",
+    "id": "requirement-book-local-depends_on-requirement-shared-meaning",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "requirement-shared-meaning",
+    "type": "depends_on"
+  },
+  {
+    "from": "requirement-book-local",
+    "id": "requirement-book-local-owned_by-domain-narrative",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "domain-narrative",
+    "type": "owned_by"
+  },
+  {
+    "from": "requirement-book-local",
+    "id": "requirement-book-local-specifies-model-book",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-book",
+    "type": "specifies"
+  },
+  {
+    "from": "requirement-delivery-local",
+    "id": "requirement-delivery-local-depends_on-requirement-shared-meaning",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "requirement-shared-meaning",
+    "type": "depends_on"
+  },
+  {
+    "from": "requirement-delivery-local",
+    "id": "requirement-delivery-local-specifies-model-delivery",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-delivery",
+    "type": "specifies"
+  },
+  {
+    "from": "requirement-research-local",
+    "id": "requirement-research-local-depends_on-requirement-shared-meaning",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "requirement-shared-meaning",
+    "type": "depends_on"
+  },
+  {
+    "from": "requirement-research-local",
+    "id": "requirement-research-local-owned_by-domain-scripture",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "domain-scripture",
+    "type": "owned_by"
+  },
+  {
+    "from": "requirement-research-local",
+    "id": "requirement-research-local-specifies-model-research",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-research",
+    "type": "specifies"
+  },
+  {
+    "from": "requirement-shared-meaning",
+    "id": "requirement-shared-meaning-specifies-model-shared",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-shared",
+    "type": "specifies"
+  },
+  {
+    "from": "requirement-verification-local",
+    "id": "requirement-verification-local-depends_on-requirement-shared-meaning",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "requirement-shared-meaning",
+    "type": "depends_on"
+  },
+  {
+    "from": "requirement-verification-local",
+    "id": "requirement-verification-local-specifies-model-verification",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-verification",
+    "type": "specifies"
+  },
+  {
+    "from": "requirement-worship-local",
+    "id": "requirement-worship-local-owned_by-domain-worship",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "domain-worship",
+    "type": "owned_by"
+  },
+  {
+    "from": "requirement-worship-local",
+    "id": "requirement-worship-local-specifies-model-worship",
+    "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+    "to": "model-worship",
+    "type": "specifies"
+  }
+]

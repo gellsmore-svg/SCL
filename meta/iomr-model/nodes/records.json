@@ -50,7 +50,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "evaluation": "automated",
       "measurement": "check",
@@ -67,7 +67,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "evaluation": "automated",
       "measurement": "check",
@@ -84,7 +84,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 2 \u2014 Upgrades are predictable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 2 — Upgrades are predictable"
       ],
       "evaluation": "automated",
       "measurement": "check",
@@ -101,7 +101,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 2 \u2014 Upgrades are predictable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 2 — Upgrades are predictable"
       ],
       "evaluation": "human-judgement",
       "measurement": "judgement",
@@ -119,7 +119,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "evaluation": "automated",
       "measurement": "check",
@@ -137,7 +137,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 4 \u2014 AI tools can consume the assets"
+        "spec:docs/IOMR-developer-narrative.md#Slice 4 — AI tools can consume the assets"
       ],
       "evaluation": "automated",
       "measurement": "check",
@@ -155,7 +155,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "evaluation": "automated",
       "measurement": "check",
@@ -173,7 +173,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "evaluation": "human-judgement",
       "measurement": "judgement",
@@ -191,7 +191,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "evaluation": "human-judgement",
       "measurement": "judgement",
@@ -209,7 +209,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 6 \u2014 The AI's understanding is inspectable before implementation"
+        "spec:docs/IOMR-developer-narrative.md#Slice 6 — The AI's understanding is inspectable before implementation"
       ],
       "evaluation": "human-judgement",
       "measurement": "judgement",
@@ -227,7 +227,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 7 \u2014 The reviewer understands the system at minimum cost"
+        "spec:docs/IOMR-developer-narrative.md#Slice 7 — The reviewer understands the system at minimum cost"
       ],
       "evaluation": "human-judgement",
       "measurement": "vector",
@@ -245,7 +245,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 8 \u2014 Unresolved uncertainty is visible, not hidden"
+        "spec:docs/IOMR-developer-narrative.md#Slice 8 — Unresolved uncertainty is visible, not hidden"
       ],
       "evaluation": "human-judgement",
       "measurement": "judgement",
@@ -263,7 +263,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 9 \u2014 Required skills are verified before significant operations"
+        "spec:docs/IOMR-developer-narrative.md#Slice 9 — Required skills are verified before significant operations"
       ],
       "evaluation": "mixed",
       "measurement": "mixed",
@@ -281,7 +281,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 10 \u2014 The constraint language bounds solutions without restricting them"
+        "spec:docs/IOMR-developer-narrative.md#Slice 10 — The constraint language bounds solutions without restricting them"
       ],
       "evaluation": "human-judgement",
       "measurement": "vector",
@@ -299,7 +299,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "evaluation": "human-judgement",
       "measurement": "vector",
@@ -538,7 +538,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ]
     },
     "status": "implemented"
@@ -552,7 +552,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "order": 1,
       "sliceTitle": "Releases are consistent and reproducible"
@@ -584,7 +584,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "order": 2,
       "sliceTitle": "Repository layout"
@@ -603,7 +603,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "order": 3,
       "sliceTitle": "Release quality gates"
@@ -622,7 +622,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 2 \u2014 Upgrades are predictable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 2 — Upgrades are predictable"
       ],
       "order": 4,
       "sliceTitle": "Upgrades are predictable"
@@ -641,7 +641,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "order": 5,
       "sliceTitle": "A release only when consumers are affected"
@@ -660,7 +660,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "order": 6,
       "sliceTitle": "Four-step release lifecycle"
@@ -692,7 +692,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 4 \u2014 AI tools can consume the assets"
+        "spec:docs/IOMR-developer-narrative.md#Slice 4 — AI tools can consume the assets"
       ],
       "order": 7,
       "sliceTitle": "AI tools can consume the assets"
@@ -711,7 +711,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "order": 8,
       "sliceTitle": "The model captures why"
@@ -730,7 +730,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "order": 9,
       "sliceTitle": "Human-authored mode"
@@ -749,7 +749,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 6 \u2014 The AI's understanding is inspectable before implementation"
+        "spec:docs/IOMR-developer-narrative.md#Slice 6 — The AI's understanding is inspectable before implementation"
       ],
       "order": 10,
       "sliceTitle": "AI understanding is inspectable before implementation"
@@ -781,7 +781,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 7 \u2014 The reviewer understands the system at minimum cost"
+        "spec:docs/IOMR-developer-narrative.md#Slice 7 — The reviewer understands the system at minimum cost"
       ],
       "order": 11,
       "sliceTitle": "The reviewer understands the system at minimum cost"
@@ -800,7 +800,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 8 \u2014 Unresolved uncertainty is visible, not hidden"
+        "spec:docs/IOMR-developer-narrative.md#Slice 8 — Unresolved uncertainty is visible, not hidden"
       ],
       "order": 12,
       "sliceTitle": "Unresolved uncertainty stays visible"
@@ -819,7 +819,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 9 \u2014 Required skills are verified before significant operations"
+        "spec:docs/IOMR-developer-narrative.md#Slice 9 — Required skills are verified before significant operations"
       ],
       "order": 13,
       "sliceTitle": "Required skills are verified first"
@@ -851,7 +851,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 10 \u2014 The constraint language bounds solutions without restricting them"
+        "spec:docs/IOMR-developer-narrative.md#Slice 10 — The constraint language bounds solutions without restricting them"
       ],
       "order": 14,
       "sliceTitle": "Constraints bound solutions without restricting them",
@@ -871,7 +871,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 10 \u2014 The constraint language bounds solutions without restricting them"
+        "spec:docs/IOMR-developer-narrative.md#Slice 10 — The constraint language bounds solutions without restricting them"
       ],
       "order": 15,
       "sliceTitle": "Conformance per requirement"
@@ -890,7 +890,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "order": 16,
       "sliceTitle": "Verification role"
@@ -909,7 +909,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "order": 17,
       "sliceTitle": "Canonical tests"
@@ -928,7 +928,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "order": 18,
       "sliceTitle": "Execution adapter"
@@ -947,7 +947,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "delivery",
       "acceptance": "Given a release folder named v0.1.0, when its manifest is read, then version is 0.1.0."
@@ -963,7 +963,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "governance",
       "acceptance": "Given a release folder, when it is checked, then RELEASE.md and CHANGELOG.md exist."
@@ -979,7 +979,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "delivery",
       "acceptance": "Given a release, when its kit is compared with that release's source snapshot, then every file matches and the digest matches."
@@ -995,7 +995,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "architectural",
       "acceptance": "Given the release folder, when its text files are scanned, then none contain a network URL, an absolute home path, or a link that leaves the folder."
@@ -1011,7 +1011,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "architectural",
       "acceptance": "Given the repository, when validate-framework.py runs, then src, releases, meta/iomr-model, changelog, docs, and iomr-manifest.json exist."
@@ -1027,7 +1027,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "governance",
       "acceptance": "Given a release folder, when it is checked, then VALIDATION_CHECKLIST.md exists."
@@ -1043,7 +1043,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "governance",
       "acceptance": "Given a clean tree, when validate-framework.py runs, then it prints VALID and errors: 0."
@@ -1059,7 +1059,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 1 \u2014 Releases are consistent and reproducible"
+        "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible"
       ],
       "category": "governance",
       "acceptance": "Given a same-type refines chain deeper than 2, or a vector outcome used as a refines endpoint, when validate runs, then a refines.discipline finding is raised."
@@ -1075,7 +1075,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 2 \u2014 Upgrades are predictable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 2 — Upgrades are predictable"
       ],
       "category": "delivery",
       "acceptance": "Given a second release folder v0.2.0 after v0.1.0, when it is checked, then UPGRADE_FROM_v0.1.0.md exists. The first release does not need one."
@@ -1091,7 +1091,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "category": "governance",
       "acceptance": "Given a change set of only meta/ and changelog/ paths, when eligibility is classified, then the result is no release. Given a change under src/schemas/, the result is release."
@@ -1107,7 +1107,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "category": "governance",
       "acceptance": "Given a release, when RELEASE.md is read, then Consumer impact is YES and a behavioural difference of at least 20 characters is recorded. NO is a failed release. The release change list must include a consumer asset."
@@ -1123,7 +1123,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "category": "governance",
       "acceptance": "Given RELEASE.md, when it is read, then the four lifecycle markers are present, including a Green light line."
@@ -1139,7 +1139,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "category": "governance",
       "acceptance": "Given TRACEABILITY.md and the role narratives, when export runs again, then the bytes match. Hand edits fail validation."
@@ -1155,7 +1155,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 3 \u2014 A release only happens when consumers are actually affected"
+        "spec:docs/IOMR-developer-narrative.md#Slice 3 — A release only happens when consumers are actually affected"
       ],
       "category": "delivery",
       "acceptance": "Given RELEASE.md, when it is read, then it records imk validate --strict and validate-framework.py."
@@ -1171,7 +1171,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 4 \u2014 AI tools can consume the assets"
+        "spec:docs/IOMR-developer-narrative.md#Slice 4 — AI tools can consume the assets"
       ],
       "category": "functional",
       "acceptance": "Given src/examples/project-manifest.json, when it is checked against project-manifest.schema.json, then iomrVersion, modelLocation, and upgradeEligibility are present and valid."
@@ -1187,7 +1187,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "category": "governance",
       "acceptance": "Given the model, when validate runs, then there is at least 1 Intent and 1 Outcome, and every Requirement reaches an Intent."
@@ -1203,7 +1203,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "category": "non-functional",
       "acceptance": "Given every evidence pointer, when it is opened, then the file is inside the repository and the anchor is present.",
@@ -1220,7 +1220,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "category": "governance",
       "acceptance": "Given a gap challenge, when it is formatted, then it contains POTENTIAL MODEL GAP and the four labels, and it writes no model file."
@@ -1236,7 +1236,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "category": "governance",
       "acceptance": "Given a future test record, when it is derived, then its precondition, trigger, and expected result already exist on the model. Not enforced in 0.1.0."
@@ -1252,7 +1252,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 5 \u2014 The model captures *why*, and keeps it inspectable"
+        "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
       ],
       "category": "functional",
       "acceptance": "Given the integrated model, when it is checked, then no record has basis inferred."
@@ -1268,7 +1268,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 6 \u2014 The AI's understanding is inspectable before implementation"
+        "spec:docs/IOMR-developer-narrative.md#Slice 6 — The AI's understanding is inspectable before implementation"
       ],
       "category": "functional",
       "acceptance": "Given a new slice record, when it is created, then status is proposed, basis is inferred, and metadata.slice is set. Slice files stay out of the integrated model until integrate runs."
@@ -1284,7 +1284,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 6 \u2014 The AI's understanding is inspectable before implementation"
+        "spec:docs/IOMR-developer-narrative.md#Slice 6 — The AI's understanding is inspectable before implementation"
       ],
       "category": "governance",
       "acceptance": "Given an inferred record, when it is checked, then metadata.inference is non-empty."
@@ -1300,7 +1300,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 6 \u2014 The AI's understanding is inspectable before implementation"
+        "spec:docs/IOMR-developer-narrative.md#Slice 6 — The AI's understanding is inspectable before implementation"
       ],
       "category": "governance",
       "acceptance": "Given a material undesigned choice, when it is surfaced, then a Decision with status proposed exists. Not enforced in 0.1.0."
@@ -1316,7 +1316,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 7 \u2014 The reviewer understands the system at minimum cost"
+        "spec:docs/IOMR-developer-narrative.md#Slice 7 — The reviewer understands the system at minimum cost"
       ],
       "category": "functional",
       "acceptance": "Given export narrative for the three roles, when the headers are read, then each names its role and a next step."
@@ -1332,7 +1332,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 7 \u2014 The reviewer understands the system at minimum cost"
+        "spec:docs/IOMR-developer-narrative.md#Slice 7 — The reviewer understands the system at minimum cost"
       ],
       "category": "functional",
       "acceptance": "Given the power-user narrative, when it is scanned, then a delivery-only requirement such as versioning is absent and the word SemVer does not appear."
@@ -1348,7 +1348,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 7 \u2014 The reviewer understands the system at minimum cost"
+        "spec:docs/IOMR-developer-narrative.md#Slice 7 — The reviewer understands the system at minimum cost"
       ],
       "category": "non-functional",
       "acceptance": "Given a generated narrative, when the header is read, then it records minutes and a cognitive load of H, M, or L.",
@@ -1365,7 +1365,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 7 \u2014 The reviewer understands the system at minimum cost"
+        "spec:docs/IOMR-developer-narrative.md#Slice 7 — The reviewer understands the system at minimum cost"
       ],
       "category": "governance",
       "acceptance": "Given the developer narrative, when requirement ids are collected, then each one exists in the model and none of the model's requirements are missing."
@@ -1381,7 +1381,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 7 \u2014 The reviewer understands the system at minimum cost"
+        "spec:docs/IOMR-developer-narrative.md#Slice 7 — The reviewer understands the system at minimum cost"
       ],
       "category": "governance",
       "acceptance": "Given each role narrative, when it is scanned, then the judgement marker is present."
@@ -1397,7 +1397,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 8 \u2014 Unresolved uncertainty is visible, not hidden"
+        "spec:docs/IOMR-developer-narrative.md#Slice 8 — Unresolved uncertainty is visible, not hidden"
       ],
       "category": "governance",
       "acceptance": "Given the repository, when files named open-questions*.md are listed, then the only one is meta/open-questions.md."
@@ -1413,7 +1413,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 8 \u2014 Unresolved uncertainty is visible, not hidden"
+        "spec:docs/IOMR-developer-narrative.md#Slice 8 — Unresolved uncertainty is visible, not hidden"
       ],
       "category": "governance",
       "acceptance": "Given meta/open-questions.md, when it is parsed, then each question has the eleven named fields and a risk level from that set."
@@ -1429,7 +1429,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 8 \u2014 Unresolved uncertainty is visible, not hidden"
+        "spec:docs/IOMR-developer-narrative.md#Slice 8 — Unresolved uncertainty is visible, not hidden"
       ],
       "category": "governance",
       "acceptance": "Given docs/recommendations.md and OQ-001 at High, when the recommendation depends on it, then the text names OQ-001, High, and says results may change."
@@ -1445,7 +1445,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 9 \u2014 Required skills are verified before significant operations"
+        "spec:docs/IOMR-developer-narrative.md#Slice 9 — Required skills are verified before significant operations"
       ],
       "category": "governance",
       "acceptance": "Given meta/required-skills.md, when it is parsed, then every skill has those five fields and a known criticality."
@@ -1461,7 +1461,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 9 \u2014 Required skills are verified before significant operations"
+        "spec:docs/IOMR-developer-narrative.md#Slice 9 — Required skills are verified before significant operations"
       ],
       "category": "governance",
       "acceptance": "Given a registry whose critical skill file is missing, when validate runs, then it exits with a FAIL report and does not continue."
@@ -1477,7 +1477,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 10 \u2014 The constraint language bounds solutions without restricting them"
+        "spec:docs/IOMR-developer-narrative.md#Slice 10 — The constraint language bounds solutions without restricting them"
       ],
       "category": "functional",
       "acceptance": "Given the layer-role contract, when a solution is assessed, then only requirement boundaries can fail it."
@@ -1493,7 +1493,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 10 \u2014 The constraint language bounds solutions without restricting them"
+        "spec:docs/IOMR-developer-narrative.md#Slice 10 — The constraint language bounds solutions without restricting them"
       ],
       "category": "governance",
       "acceptance": "Given a solution whose only novelty is an unknown field, when it is assessed against a boundary on a different field, then it passes. Given the forbidden value, it fails."
@@ -1509,7 +1509,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 10 \u2014 The constraint language bounds solutions without restricting them"
+        "spec:docs/IOMR-developer-narrative.md#Slice 10 — The constraint language bounds solutions without restricting them"
       ],
       "category": "delivery",
       "acceptance": "Given a future conformance run, when it finishes, then each in-scope requirement is passed, failed, or flagged for a person. Not enforced in 0.1.0."
@@ -1525,7 +1525,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "architectural",
       "acceptance": "Given a manifest with no role, when it is read, then the role is development. Scope switching is not enforced in 0.1.0."
@@ -1541,7 +1541,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "functional",
       "acceptance": "Given the development role and one artefact, when verification runs, then only that model's requirements are in scope. Not enforced in 0.1.0."
@@ -1557,7 +1557,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "functional",
       "acceptance": "Given the solution-test role, when verification runs, then the pinned snapshot is read-only and the chain is in scope. Not enforced in 0.1.0."
@@ -1573,7 +1573,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "governance",
       "acceptance": "Given a pin diff, when it is classified, then a regressed chain blocks the pin. Not enforced in 0.1.0."
@@ -1589,7 +1589,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "governance",
       "acceptance": "Given a solution-test report, when coverage is read, then gaps name outcome or requirement ids. Not enforced in 0.1.0."
@@ -1605,7 +1605,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "integration",
       "acceptance": "Given a consumer model, when a foreign contract is needed, then the reference is an id and a version, not a copy. Not enforced in 0.1.0."
@@ -1621,7 +1621,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "architectural",
       "acceptance": "Given the authoritative model, when it is scanned, then no runner product name is required. Not enforced in 0.1.0."
@@ -1637,7 +1637,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "architectural",
       "acceptance": "Given a canonical test, when it is read, then precondition, trigger, and expected are present and no selector is required. Not enforced in 0.1.0."
@@ -1653,7 +1653,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "architectural",
       "acceptance": "Given a locator, when it is recorded, then it is a test id or an accessible name. Not enforced in 0.1.0."
@@ -1669,7 +1669,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "audit",
       "acceptance": "Given a result record, when it is read, then it names the acceptance, the snapshot, and the run. Not enforced in 0.1.0."
@@ -1685,7 +1685,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "architectural",
       "acceptance": "Given one canonical test and level-0 recipes, when it runs twice, then the actions match. Not enforced in 0.1.0."
@@ -1701,7 +1701,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "architectural",
       "acceptance": "Given the model, when adapters are described, then provisioning and execution are different capabilities. Not enforced in 0.1.0."
@@ -1717,7 +1717,7 @@
       "project": "project-scl",
       "basis": "stated",
       "evidence": [
-        "spec:docs/IOMR-developer-narrative.md#Slice 11 \u2014 A repo verifies against the authoritative model without forking the truth"
+        "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth"
       ],
       "category": "security",
       "acceptance": "Given the repository, when a future secret scan runs, then only references such as secret names appear. Not enforced in 0.1.0.",
@@ -1834,5 +1834,782 @@
       "businessConsequence": "A draft process does not become a rule until a person accepts it."
     },
     "status": "implemented"
+  },
+  {
+    "id": "intent-preserve-coherent-context-across-uses",
+    "type": "Intent",
+    "name": "Preserve coherent context across uses",
+    "description": "Maintain authoritative coherent understanding across independently evolving uses without duplication, loss of meaning or unintended foundation changes.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Problem and intent"
+      ],
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Problem and intent"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "outcome-shared-foundation",
+    "type": "Outcome",
+    "name": "Independent realisations retain authoritative meaning",
+    "description": "Two realisations reuse the same identity and local changes do not implicitly alter its foundational meaning.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+      ],
+      "measure": "Two realisations reuse the same identity and local changes do not implicitly alter its foundational meaning.",
+      "evaluation": "human-judgement",
+      "measurement": "judgement",
+      "businessConsequence": "Two realisations reuse the same identity and local changes do not implicitly alter its foundational meaning.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "model-shared-foundation",
+    "type": "Model",
+    "name": "Independent realisations retain authoritative meaning interaction",
+    "description": "Author or consumer defines a foundation and purpose-specific realisations referencing canonical identities.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+      ],
+      "sliceTitle": "Independent realisations retain authoritative meaning",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    },
+    "interaction": [
+      "human-system"
+    ]
+  },
+  {
+    "id": "requirement-canonical-meaning",
+    "type": "Requirement",
+    "name": "Canonical meaning across uses",
+    "description": "SCL SHALL support one canonical representation of a meaning and references to it across realisations.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+      ],
+      "acceptance": "Given two realisations referencing shared meaning, both resolve its same stable identity; attempts to introduce an identity collision fail; semantic duplicates are surfaced for review.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-realisation-isolation",
+    "type": "Requirement",
+    "name": "Explicit foundation and realisation boundaries",
+    "description": "SCL SHALL distinguish foundational understanding from realisation-owned context and prevent implicit redefinition of foundational identities.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+      ],
+      "acceptance": "Given a realisation extension, the foundation revision remains unchanged; an attempted foundational change requires an explicit reviewed change.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-realisation-pins",
+    "type": "Requirement",
+    "name": "Independent realisation revisions",
+    "description": "SCL SHALL support traceable, version-specific foundational dependencies for independently evolving realisations.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+      ],
+      "acceptance": "Given two realisations pinned to different approved compatible revisions, each resolves its own reference set; moving one pin does not move the other.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "outcome-domain-linkage",
+    "type": "Outcome",
+    "name": "Domain relationships are inspectable",
+    "description": "A cross-domain dependency can be traced to its endpoints, contract and rationale without relying on overlapping membership.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+      ],
+      "measure": "A cross-domain dependency can be traced to its endpoints, contract and rationale without relying on overlapping membership.",
+      "evaluation": "human-judgement",
+      "measurement": "judgement",
+      "businessConsequence": "A cross-domain dependency can be traced to its endpoints, contract and rationale without relying on overlapping membership.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "model-domain-linkage",
+    "type": "Model",
+    "name": "Domain relationships are inspectable interaction",
+    "description": "Author organises context into discrete domains and declares explicit semantic connections.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+      ],
+      "sliceTitle": "Domain relationships are inspectable",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    },
+    "interaction": [
+      "human-system"
+    ]
+  },
+  {
+    "id": "requirement-domain-ownership",
+    "type": "Requirement",
+    "name": "Domain organisation preserves meaning",
+    "description": "SCL SHALL support domain organisation without duplicating meaning, and shall allow genuinely domain-independent context.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+      ],
+      "acceptance": "Given a domain-specific entity and a shared entity, each retains a canonical identity; filtering does not create copies or force an arbitrary owner for the shared concept.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-linkage-surface",
+    "type": "Requirement",
+    "name": "Explicit cross-domain linkage",
+    "description": "SCL SHALL represent cross-domain connections with identifiable endpoints, meaning, dependency and validation information.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+      ],
+      "acceptance": "Given a link between two discrete domain entities, inspect both endpoints and constraints, and detect dangling and inconsistent links. Exact uniqueness and multi-domain representation are subject to reviewed design.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-semantic-decomposition",
+    "type": "Requirement",
+    "name": "Meaning-led decomposition",
+    "description": "SCL SHALL preserve composite meaning and avoid requiring decomposition solely for domain membership.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+      ],
+      "acceptance": "Given an irreducible cross-domain proposition, a reviewed representation retains its complete meaning; structural constraints shall not force a lossy pairwise decomposition.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Domains and linkage"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "outcome-dependency-validation",
+    "type": "Outcome",
+    "name": "Changes have bounded, explainable impact",
+    "description": "A fixture distinguishes unrelated, affected and broken dependencies across domains and realisations.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+      ],
+      "measure": "A fixture distinguishes unrelated, affected and broken dependencies across domains and realisations.",
+      "evaluation": "human-judgement",
+      "measurement": "judgement",
+      "businessConsequence": "A fixture distinguishes unrelated, affected and broken dependencies across domains and realisations.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "model-dependency-validation",
+    "type": "Model",
+    "name": "Changes have bounded, explainable impact interaction",
+    "description": "Developer or reviewer evaluates domain, linkage and realisation impact using explicit dependency contracts.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+      ],
+      "sliceTitle": "Changes have bounded, explainable impact",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    },
+    "interaction": [
+      "human-system"
+    ]
+  },
+  {
+    "id": "requirement-semantic-impact",
+    "type": "Requirement",
+    "name": "Impact follows explicit dependencies",
+    "description": "SCL SHALL compute impact from explicit dependencies rather than classification or membership alone.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+      ],
+      "acceptance": "Given a domain-local change with no exposed dependency change, unrelated domain checks remain unaffected; a changed exposed contract identifies all reachable relevant dependants.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-validation-scopes",
+    "type": "Requirement",
+    "name": "Independent validation scopes",
+    "description": "SCL SHALL distinguish domain-internal, linkage and whole-model validation and make the affected scope inspectable.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+      ],
+      "acceptance": "Given valid domain internals and an invalid linkage, report the linkage failure separately; whole-model validity reflects the failure without falsely labelling both internal suites as failed.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "outcome-consumer-classification",
+    "type": "Outcome",
+    "name": "Consumers organise context independently",
+    "description": "Two consumers classify the same identities differently without changing authoritative meaning.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+      ],
+      "measure": "Two consumers classify the same identities differently without changing authoritative meaning.",
+      "evaluation": "human-judgement",
+      "measurement": "judgement",
+      "businessConsequence": "Two consumers classify the same identities differently without changing authoritative meaning.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "model-consumer-classification",
+    "type": "Model",
+    "name": "Consumers organise context independently interaction",
+    "description": "Consumer declares label group configuration and the validator evaluates scoped assignments.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+      ],
+      "sliceTitle": "Consumers organise context independently",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    },
+    "interaction": [
+      "human-system"
+    ]
+  },
+  {
+    "id": "requirement-label-group-config",
+    "type": "Requirement",
+    "name": "Configurable label groups",
+    "description": "SCL SHALL accept independently namespaced JSON label group declarations scoped by entity types, domains and realisations, with allowed labels and selection cardinality.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+      ],
+      "acceptance": "Given groups scoped to all, one or several entity types, domains and realisations, validation uses documented intersection/union semantics, permits optional groups and checks required and multi-select cardinalities.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-label-validation",
+    "type": "Requirement",
+    "name": "Deterministic classification validation",
+    "description": "SCL SHALL validate label configuration and assignments via the shared Python service without mutating semantic content or treating labels as access grants.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+      ],
+      "acceptance": "Given unknown labels, invalid references, duplicate group IDs, out-of-scope assignments or cardinality violations, return deterministic diagnostics; valid differing consumer classifications do not modify foundational content.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "outcome-epistemic-integrity",
+    "type": "Outcome",
+    "name": "Epistemic distinctions remain visible",
+    "description": "An adopted hypothesis remains a hypothesis, its grounds are inspectable and its status cannot grant model authority.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+      ],
+      "measure": "An adopted hypothesis remains a hypothesis, its grounds are inspectable and its status cannot grant model authority.",
+      "evaluation": "human-judgement",
+      "measurement": "judgement",
+      "businessConsequence": "An adopted hypothesis remains a hypothesis, its grounds are inspectable and its status cannot grant model authority.",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "model-epistemic-integrity",
+    "type": "Model",
+    "name": "Epistemic distinctions remain visible interaction",
+    "description": "Author records claim type, warrant and model adoption position separately from lifecycle and approval.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+      ],
+      "sliceTitle": "Epistemic distinctions remain visible",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    },
+    "interaction": [
+      "human-system"
+    ]
+  },
+  {
+    "id": "requirement-epistemic-axes",
+    "type": "Requirement",
+    "name": "Independent epistemic dimensions",
+    "description": "SCL SHALL support statement type, warrant and adoption status for applicable claims without conflating them with lifecycle, evidence basis or approval.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+      ],
+      "acceptance": "Given an adopted hypothesis with evidence and a rejected coherent proposition, inspection retains distinct axes and existing approval checks remain unchanged.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "requirement-warrant-grounding",
+    "type": "Requirement",
+    "name": "Warrant refers to grounds",
+    "description": "SCL SHALL enable warrant to reference inspectable supporting grounds, distinguishing compatibility from positive support.",
+    "status": "planned",
+    "metadata": {
+      "project": "project-scl",
+      "basis": "derived",
+      "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+      "evidence": [
+        "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+      ],
+      "acceptance": "Given a claim with only compatibility evidence, the representation does not automatically adopt or mark it proven; unresolved warrant stays visible.",
+      "category": "governance",
+      "provenance": [
+        {
+          "proposal_id": "proposal-556331989d4edf55c5f02df0",
+          "change_digest": "2f561e9933ca739dd8fd4be801593c4d4f85ec3bead2813821a12672c4030f20",
+          "origin": "ai-inferred",
+          "author_claim": "implementation agent, following the coherent-foundations handoff",
+          "original_basis": "inferred",
+          "original_status": "planned",
+          "inference": "Formal IOMR representation inferred from the design discussion; review required.",
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Epistemic governance"
+          ],
+          "reviewer": "gellsmore-svg",
+          "previous_record_digest": null
+        }
+      ]
+    }
   }
 ]

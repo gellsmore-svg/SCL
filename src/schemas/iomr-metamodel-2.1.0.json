@@ -1,0 +1,38 @@
+{
+  "name": "iomr-evolved",
+  "version": "2.1.0",
+  "chain": ["Intent", "Outcome", "Model", "Requirement"],
+  "types": [
+    "Intent",
+    "Outcome",
+    "Model",
+    "Requirement",
+    "Actor",
+    "System",
+    "Policy",
+    "Decision",
+    "Project",
+    "Foundation",
+    "Realisation",
+    "Domain",
+    "Linkage"
+  ],
+  "relationships": {
+    "delivers": "Outcome -> Intent",
+    "serves": "Model -> Outcome",
+    "specifies": "Requirement -> Model",
+    "refines": "same type -> same type",
+    "involves": "Model -> Actor or System",
+    "constrains": "Policy, Decision, or Requirement -> any record",
+    "depends_on": "context",
+    "supersedes": "same type -> same type",
+    "belongs_to": "context",
+    "references": "Realisation -> Foundation, with pin.revision and pin.compatibility",
+    "owned_by": "member record -> Domain"
+  },
+  "compatibility": {
+    "accepts": ["2.0.0", "2.1.0"],
+    "recordRewrite": false,
+    "note": "Additive. A 2.0.0 project stays valid. New types and relationships are available only when both imk.json and metamodel.json say 2.1.0."
+  }
+}

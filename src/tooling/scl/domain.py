@@ -105,6 +105,11 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
     links = {r["id"]: r for r in candidate.relationships}
     affected, removed, destructive = set(), [], []
     for change in proposal["changes"]:
+        from scl.foundations import foundation_violation
+
+        violation = foundation_violation(candidate, change, nodes, links)
+        if violation:
+            raise ServiceError("foundation.implicit", violation[1], violation[0])
         op = change["op"]
         if op == "declare_source":
             from scl.model import contained_path
@@ -131,7 +136,10 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
             rid = node["id"]
             if rid in nodes:
                 raise ServiceError("record.id-prefix", "Record already exists; reuse its id or update it.", rid)
-            if any(n.get("type") == node["type"] and n.get("name", "").casefold() == node["name"].casefold() for n in nodes.values()):
+            from scl.foundations import names_conflict
+            from scl.model import active_version
+
+            if names_conflict(nodes, node, active_version(candidate)):
                 raise ServiceError("record.duplicate", "Same-type record with this name exists; find and reuse it.", rid)
             _check_record(node)
             if node.get("status") == "retired":

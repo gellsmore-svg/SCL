@@ -18,6 +18,10 @@ TYPE_PREFIX = {
     "Policy": "policy-",
     "Decision": "decision-",
     "Project": "project-",
+    "Foundation": "foundation-",
+    "Realisation": "realisation-",
+    "Domain": "domain-",
+    "Linkage": "linkage-",
 }
 
 # Relationship legality. "same" means both ends share a type. "any" means any
@@ -42,6 +46,47 @@ BASIS = {"stated", "derived", "inferred"}
 STATUS = {"implemented", "partial", "planned", "proposed", "retired"}
 INTERACTION = {"human-system", "system-system"}
 SUPPORTED_METAMODEL = ("iomr-evolved", "2.0.0")
+SUPPORTED_METAMODELS = {("iomr-evolved", "2.0.0"), ("iomr-evolved", "2.1.0")}
+TYPES_20 = {
+    "Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project",
+}
+TYPES_21 = TYPES_20 | {"Foundation", "Realisation", "Domain", "Linkage"}
+# Domain membership is for chain and participant records. Organisational
+# records are contexts, not members, so they are not legal owned_by sources.
+_OWNED = {(kind, "Domain") for kind in TYPES_21 if kind not in {"Foundation", "Realisation", "Domain", "Linkage"}}
+LEGAL_21 = {**LEGAL, "references": {("Realisation", "Foundation")}, "owned_by": _OWNED}
+
+
+def allowed_types(version: str) -> set[str]:
+    if version == "2.1.0":
+        return set(TYPES_21)
+    return set(TYPES_20)
+
+
+def legal_for(version: str) -> dict:
+    if version == "2.1.0":
+        return LEGAL_21
+    return LEGAL
+
+
+def project_metamodel(root: Path) -> tuple[str, str]:
+    try:
+        config = _read_json(root / "imk.json")
+        meta = _read_json(root / config["model"] / "metamodel.json")
+        return (str(meta.get("name")), str(meta.get("version")))
+    except (OSError, json.JSONDecodeError, TypeError, KeyError):
+        return SUPPORTED_METAMODEL
+
+
+def active_version(loaded: Loaded) -> str:
+    meta = loaded.metamodel
+    if isinstance(meta, dict) and meta.get("name") and meta.get("version"):
+        pair = (str(meta.get("name")), str(meta.get("version")))
+    else:
+        pair = project_metamodel(loaded.root)
+    if pair in SUPPORTED_METAMODELS:
+        return pair[1]
+    return "2.0.0"
 
 
 @dataclass
@@ -193,8 +238,8 @@ def metamodel_findings(root: Path) -> list[Finding]:
                 f"declared {declared[0]} {declared[1]} does not match metamodel {actual[0]} {actual[1]}",
             )
         )
-    if actual != SUPPORTED_METAMODEL:
-        findings.append(Finding("metamodel.identity", "only iomr-evolved 2.0.0 is supported"))
+    if actual not in SUPPORTED_METAMODELS:
+        findings.append(Finding("metamodel.identity", "supported metamodels are iomr-evolved 2.0.0 and 2.1.0"))
     return findings
 
 
@@ -276,8 +321,13 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
     findings: list[Finding] = []
     if loaded.metamodel is None:
         findings.extend(metamodel_findings(loaded.root))
-    elif (loaded.metamodel.get("name"), loaded.metamodel.get("version")) != SUPPORTED_METAMODEL:
-        findings.append(Finding("metamodel.identity", "only iomr-evolved 2.0.0 is supported"))
+    else:
+        pair = (loaded.metamodel.get("name"), loaded.metamodel.get("version"))
+        if pair not in SUPPORTED_METAMODELS:
+            findings.append(Finding("metamodel.identity", "supported metamodels are iomr-evolved 2.0.0 and 2.1.0"))
+    version = active_version(loaded)
+    allowed = allowed_types(version)
+    legal = legal_for(version)
     by_id = loaded.by_id
     sources = {}
     for item in loaded.sources:
@@ -300,10 +350,13 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
         usable.append(node)
 
     for node in usable:
-        prefix = TYPE_PREFIX.get(node.get("type"))
+        kind_name = node.get("type")
+        prefix = TYPE_PREFIX.get(kind_name)
         record_id = str(node.get("id", ""))
         if prefix is None:
-            findings.append(Finding("record.id-prefix", f"unknown type {node.get('type')}", record_id))
+            findings.append(Finding("record.id-prefix", f"unknown type {kind_name}", record_id))
+        elif kind_name not in allowed:
+            findings.append(Finding("record.id-prefix", f"unknown type {kind_name} for iomr-evolved {version}", record_id))
         elif not record_id.startswith(prefix):
             findings.append(Finding("record.id-prefix", f"id must start with {prefix}", record_id))
         metadata = _metadata(node, findings, record_id)
@@ -365,7 +418,7 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
         if source is None or target is None:
             findings.append(Finding("rel.legality", "relationship endpoint is missing", rel_id))
             continue
-        rule = LEGAL.get(kind)
+        rule = legal.get(kind)
         if rule is None:
             findings.append(Finding("rel.legality", f"unknown relationship type {kind}", rel_id))
             continue
@@ -555,4 +608,8 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
     for item in loaded.expect:
         if item not in known:
             findings.append(Finding("expect.missing", f"expected record {item} is absent", str(item)))
+    if version == "2.1.0":
+        from scl.foundations import extension_findings
+
+        findings.extend(extension_findings(loaded))
     return findings

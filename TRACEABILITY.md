@@ -8,6 +8,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 
 - `intent-externalise-context` (implemented) Externalise context
 - `intent-govern-framework` (implemented) Govern framework evolution
+- `intent-preserve-coherent-context-across-uses` (planned) Preserve coherent context across uses
 
 ## Outcome
 
@@ -17,7 +18,11 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `outcome-backwards-compatibility` (implemented) Backwards compatibility where practical
 - `outcome-consistent-frameworks` (implemented) Consistent frameworks
 - `outcome-constraints-reliable-not-restrictive` (implemented) Constraints bound without restricting
+- `outcome-consumer-classification` (planned) Consumers organise context independently
 - `outcome-context-survives` (implemented) Context survives
+- `outcome-dependency-validation` (planned) Changes have bounded, explainable impact
+- `outcome-domain-linkage` (planned) Domain relationships are inspectable
+- `outcome-epistemic-integrity` (planned) Epistemic distinctions remain visible
 - `outcome-intent-visible` (implemented) Intent visible
 - `outcome-predictable-upgrades` (implemented) Predictable upgrades
 - `outcome-prerequisites-verified` (implemented) Prerequisites verified
@@ -25,6 +30,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `outcome-releases-mean-consumer-impact` (implemented) Releases mean consumer impact
 - `outcome-reproducible-releases` (implemented) Reproducible releases
 - `outcome-reviewers-understand-min-constraint` (implemented) Reviewers understand at minimum cost
+- `outcome-shared-foundation` (planned) Independent realisations retain authoritative meaning
 - `outcome-uncertainty-visible` (implemented) Uncertainty visible
 - `outcome-verification-role-aligned` (implemented) Verification matches the repo role
 
@@ -35,8 +41,12 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `model-cairn-process` (implemented) Cairn process
 - `model-canonical-test-definition` (planned) Canonical test definition
 - `model-conformance-check` (planned) Conformance check
+- `model-consumer-classification` (planned) Consumers organise context independently interaction
 - `model-contextual-reasoning` (implemented) Contextual reasoning
+- `model-dependency-validation` (planned) Changes have bounded, explainable impact interaction
 - `model-development-release-lifecycle` (implemented) Development and release lifecycle
+- `model-domain-linkage` (planned) Domain relationships are inspectable interaction
+- `model-epistemic-integrity` (planned) Epistemic distinctions remain visible interaction
 - `model-execution-adapter` (planned) Execution adapter
 - `model-governance` (implemented) Governance
 - `model-human-authored-iomr` (implemented) Human-authored IOMR
@@ -46,6 +56,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `model-release-eligibility` (implemented) Release eligibility
 - `model-repository` (implemented) Repository
 - `model-requirements-narrative` (implemented) Requirements narrative
+- `model-shared-foundation` (planned) Independent realisations retain authoritative meaning interaction
 - `model-skill-validation` (implemented) Skill validation
 - `model-upgrade` (implemented) Upgrade
 - `model-verification-role` (planned) Verification role
@@ -56,6 +67,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-cairn-bind` (implemented) Reject an unknown step bind
 - `requirement-cairn-export` (implemented) Export a named process
 - `requirement-cairn-propose` (implemented) Propose a process without changing the model
+- `requirement-canonical-meaning` (planned) Canonical meaning across uses
 - `requirement-canonical-test-result` (planned) Canonical results
 - `requirement-capture-why` (implemented) Capture why, not only what
 - `requirement-change-docs` (implemented) Releases include change documentation
@@ -66,11 +78,16 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-cross-system-contract` (planned) Cross-system contracts are referenced
 - `requirement-ctd-declarative` (planned) Canonical tests are declarative
 - `requirement-declare-verification-role` (planned) Declare a verification role
+- `requirement-domain-ownership` (planned) Domain organisation preserves meaning
 - `requirement-emergent-design-surfaced` (planned) Surface material design choices
+- `requirement-epistemic-axes` (planned) Independent epistemic dimensions
 - `requirement-execution-adapter-deterministic` (planned) Deterministic adapter resolution
 - `requirement-expose-ai-understanding` (implemented) Expose the AI understanding
 - `requirement-interpreter-honours-layers` (implemented) Execution honours layer roles
+- `requirement-label-group-config` (planned) Configurable label groups
+- `requirement-label-validation` (planned) Deterministic classification validation
 - `requirement-lifecycle-four-steps` (implemented) Four-step lifecycle
+- `requirement-linkage-surface` (planned) Explicit cross-domain linkage
 - `requirement-model-holds-test-preconditions` (planned) Test context lives in the model first
 - `requirement-model-is-source-of-truth` (implemented) The model is the source of truth
 - `requirement-narrative-flag-manual-eval` (implemented) Flag human judgement
@@ -84,6 +101,8 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-open-questions-central` (implemented) One open-question list
 - `requirement-provisioning-separate` (planned) Provisioning is separate from execution
 - `requirement-raise-gap-challenge` (implemented) Raise a gap challenge
+- `requirement-realisation-isolation` (planned) Explicit foundation and realisation boundaries
+- `requirement-realisation-pins` (planned) Independent realisation revisions
 - `requirement-refines-discipline-enforced` (implemented) Refines discipline
 - `requirement-release-eligibility` (implemented) Release eligibility rule
 - `requirement-repin-triage` (planned) Re-pin triage
@@ -91,6 +110,8 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-reproducible` (implemented) Releases are reproducible
 - `requirement-secrets-referenced-not-embedded` (planned) Secrets are referenced, never embedded
 - `requirement-self-contained` (implemented) Releases are self-contained
+- `requirement-semantic-decomposition` (planned) Meaning-led decomposition
+- `requirement-semantic-impact` (planned) Impact follows explicit dependencies
 - `requirement-semantic-locator-contract` (planned) Stable semantic locators
 - `requirement-skills-registry` (implemented) Skills registry
 - `requirement-solution-coverage` (planned) Coverage against the model
@@ -101,9 +122,11 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-unit-scope-single-model` (planned) Development role checks one model
 - `requirement-upgrade-instructions` (implemented) Upgrade instructions
 - `requirement-validation-instructions` (implemented) Validation instructions ship
+- `requirement-validation-scopes` (planned) Independent validation scopes
 - `requirement-verify-skills-before-ops` (implemented) Verify skills before significant operations
 - `requirement-version-discovery` (implemented) Version information is machine-discoverable
 - `requirement-versioned` (implemented) Releases are versioned
+- `requirement-warrant-grounding` (planned) Warrant refers to grounds
 
 ## Actor
 
@@ -140,6 +163,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 
 - `intent-externalise-context-belongs_to-project-scl` belongs_to: `intent-externalise-context` → `project-scl`
 - `intent-govern-framework-belongs_to-project-scl` belongs_to: `intent-govern-framework` → `project-scl`
+- `intent-preserve-coherent-context-across-uses-belongs_to-project-scl` belongs_to: `intent-preserve-coherent-context-across-uses` → `project-scl`
 - `model-ai-consumption-involves-system-ai-tool` involves: `model-ai-consumption` → `system-ai-tool`
 - `model-ai-consumption-involves-system-project-manifest` involves: `model-ai-consumption` → `system-project-manifest`
 - `model-ai-consumption-serves-outcome-ai-consumable` serves: `model-ai-consumption` → `outcome-ai-consumable`
@@ -156,15 +180,27 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `model-conformance-check-involves-system-iomr-model` involves: `model-conformance-check` → `system-iomr-model`
 - `model-conformance-check-involves-system-validator` involves: `model-conformance-check` → `system-validator`
 - `model-conformance-check-serves-outcome-constraints-reliable-not-restrictive` serves: `model-conformance-check` → `outcome-constraints-reliable-not-restrictive`
+- `model-consumer-classification-involves-actor-author` involves: `model-consumer-classification` → `actor-author`
+- `model-consumer-classification-involves-system-iomr-model` involves: `model-consumer-classification` → `system-iomr-model`
+- `model-consumer-classification-serves-outcome-consumer-classification` serves: `model-consumer-classification` → `outcome-consumer-classification`
 - `model-contextual-reasoning-involves-actor-author` involves: `model-contextual-reasoning` → `actor-author`
 - `model-contextual-reasoning-involves-system-iomr-model` involves: `model-contextual-reasoning` → `system-iomr-model`
 - `model-contextual-reasoning-serves-outcome-ai-outcome-aligned` serves: `model-contextual-reasoning` → `outcome-ai-outcome-aligned`
 - `model-contextual-reasoning-serves-outcome-context-survives` serves: `model-contextual-reasoning` → `outcome-context-survives`
 - `model-contextual-reasoning-serves-outcome-intent-visible` serves: `model-contextual-reasoning` → `outcome-intent-visible`
+- `model-dependency-validation-involves-actor-author` involves: `model-dependency-validation` → `actor-author`
+- `model-dependency-validation-involves-system-iomr-model` involves: `model-dependency-validation` → `system-iomr-model`
+- `model-dependency-validation-serves-outcome-dependency-validation` serves: `model-dependency-validation` → `outcome-dependency-validation`
 - `model-development-release-lifecycle-involves-actor-maintainer` involves: `model-development-release-lifecycle` → `actor-maintainer`
 - `model-development-release-lifecycle-involves-system-scl-kit` involves: `model-development-release-lifecycle` → `system-scl-kit`
 - `model-development-release-lifecycle-serves-outcome-predictable-upgrades` serves: `model-development-release-lifecycle` → `outcome-predictable-upgrades`
 - `model-development-release-lifecycle-serves-outcome-releases-mean-consumer-impact` serves: `model-development-release-lifecycle` → `outcome-releases-mean-consumer-impact`
+- `model-domain-linkage-involves-actor-author` involves: `model-domain-linkage` → `actor-author`
+- `model-domain-linkage-involves-system-iomr-model` involves: `model-domain-linkage` → `system-iomr-model`
+- `model-domain-linkage-serves-outcome-domain-linkage` serves: `model-domain-linkage` → `outcome-domain-linkage`
+- `model-epistemic-integrity-involves-actor-author` involves: `model-epistemic-integrity` → `actor-author`
+- `model-epistemic-integrity-involves-system-iomr-model` involves: `model-epistemic-integrity` → `system-iomr-model`
+- `model-epistemic-integrity-serves-outcome-epistemic-integrity` serves: `model-epistemic-integrity` → `outcome-epistemic-integrity`
 - `model-execution-adapter-involves-system-ai-harness` involves: `model-execution-adapter` → `system-ai-harness`
 - `model-execution-adapter-involves-system-consumer-repo` involves: `model-execution-adapter` → `system-consumer-repo`
 - `model-execution-adapter-serves-outcome-verification-role-aligned` serves: `model-execution-adapter` → `outcome-verification-role-aligned`
@@ -195,6 +231,9 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `model-requirements-narrative-involves-system-iomr-model` involves: `model-requirements-narrative` → `system-iomr-model`
 - `model-requirements-narrative-involves-system-narrative-generator` involves: `model-requirements-narrative` → `system-narrative-generator`
 - `model-requirements-narrative-serves-outcome-reviewers-understand-min-constraint` serves: `model-requirements-narrative` → `outcome-reviewers-understand-min-constraint`
+- `model-shared-foundation-involves-actor-author` involves: `model-shared-foundation` → `actor-author`
+- `model-shared-foundation-involves-system-iomr-model` involves: `model-shared-foundation` → `system-iomr-model`
+- `model-shared-foundation-serves-outcome-shared-foundation` serves: `model-shared-foundation` → `outcome-shared-foundation`
 - `model-skill-validation-involves-system-ai-harness` involves: `model-skill-validation` → `system-ai-harness`
 - `model-skill-validation-involves-system-skills-registry` involves: `model-skill-validation` → `system-skills-registry`
 - `model-skill-validation-serves-outcome-prerequisites-verified` serves: `model-skill-validation` → `outcome-prerequisites-verified`
@@ -211,7 +250,11 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `outcome-backwards-compatibility-delivers-intent-govern-framework` delivers: `outcome-backwards-compatibility` → `intent-govern-framework`
 - `outcome-consistent-frameworks-delivers-intent-govern-framework` delivers: `outcome-consistent-frameworks` → `intent-govern-framework`
 - `outcome-constraints-reliable-not-restrictive-delivers-intent-govern-framework` delivers: `outcome-constraints-reliable-not-restrictive` → `intent-govern-framework`
+- `outcome-consumer-classification-delivers-intent-preserve-coherent-context-across-uses` delivers: `outcome-consumer-classification` → `intent-preserve-coherent-context-across-uses`
 - `outcome-context-survives-delivers-intent-externalise-context` delivers: `outcome-context-survives` → `intent-externalise-context`
+- `outcome-dependency-validation-delivers-intent-preserve-coherent-context-across-uses` delivers: `outcome-dependency-validation` → `intent-preserve-coherent-context-across-uses`
+- `outcome-domain-linkage-delivers-intent-preserve-coherent-context-across-uses` delivers: `outcome-domain-linkage` → `intent-preserve-coherent-context-across-uses`
+- `outcome-epistemic-integrity-delivers-intent-preserve-coherent-context-across-uses` delivers: `outcome-epistemic-integrity` → `intent-preserve-coherent-context-across-uses`
 - `outcome-intent-visible-delivers-intent-externalise-context` delivers: `outcome-intent-visible` → `intent-externalise-context`
 - `outcome-predictable-upgrades-delivers-intent-govern-framework` delivers: `outcome-predictable-upgrades` → `intent-govern-framework`
 - `outcome-prerequisites-verified-delivers-intent-govern-framework` delivers: `outcome-prerequisites-verified` → `intent-govern-framework`
@@ -219,6 +262,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `outcome-releases-mean-consumer-impact-delivers-intent-govern-framework` delivers: `outcome-releases-mean-consumer-impact` → `intent-govern-framework`
 - `outcome-reproducible-releases-delivers-intent-govern-framework` delivers: `outcome-reproducible-releases` → `intent-govern-framework`
 - `outcome-reviewers-understand-min-constraint-delivers-intent-externalise-context` delivers: `outcome-reviewers-understand-min-constraint` → `intent-externalise-context`
+- `outcome-shared-foundation-delivers-intent-preserve-coherent-context-across-uses` delivers: `outcome-shared-foundation` → `intent-preserve-coherent-context-across-uses`
 - `outcome-uncertainty-visible-delivers-intent-externalise-context` delivers: `outcome-uncertainty-visible` → `intent-externalise-context`
 - `outcome-verification-role-aligned-delivers-intent-govern-framework` delivers: `outcome-verification-role-aligned` → `intent-govern-framework`
 - `policy-consumer-impact-constrains-model-release-eligibility` constrains: `policy-consumer-impact` → `model-release-eligibility`
@@ -226,6 +270,7 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-cairn-bind-specifies-model-cairn-process` specifies: `requirement-cairn-bind` → `model-cairn-process`
 - `requirement-cairn-export-specifies-model-cairn-process` specifies: `requirement-cairn-export` → `model-cairn-process`
 - `requirement-cairn-propose-specifies-model-cairn-process` specifies: `requirement-cairn-propose` → `model-cairn-process`
+- `requirement-canonical-meaning-specifies-model-shared-foundation` specifies: `requirement-canonical-meaning` → `model-shared-foundation`
 - `requirement-canonical-test-result-specifies-model-canonical-test-definition` specifies: `requirement-canonical-test-result` → `model-canonical-test-definition`
 - `requirement-capture-why-specifies-model-contextual-reasoning` specifies: `requirement-capture-why` → `model-contextual-reasoning`
 - `requirement-change-docs-specifies-model-release` specifies: `requirement-change-docs` → `model-release`
@@ -236,11 +281,16 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-cross-system-contract-specifies-model-verification-role` specifies: `requirement-cross-system-contract` → `model-verification-role`
 - `requirement-ctd-declarative-specifies-model-canonical-test-definition` specifies: `requirement-ctd-declarative` → `model-canonical-test-definition`
 - `requirement-declare-verification-role-specifies-model-verification-role` specifies: `requirement-declare-verification-role` → `model-verification-role`
+- `requirement-domain-ownership-specifies-model-domain-linkage` specifies: `requirement-domain-ownership` → `model-domain-linkage`
 - `requirement-emergent-design-surfaced-specifies-model-ai-inferred-iomr` specifies: `requirement-emergent-design-surfaced` → `model-ai-inferred-iomr`
+- `requirement-epistemic-axes-specifies-model-epistemic-integrity` specifies: `requirement-epistemic-axes` → `model-epistemic-integrity`
 - `requirement-execution-adapter-deterministic-specifies-model-execution-adapter` specifies: `requirement-execution-adapter-deterministic` → `model-execution-adapter`
 - `requirement-expose-ai-understanding-specifies-model-ai-inferred-iomr` specifies: `requirement-expose-ai-understanding` → `model-ai-inferred-iomr`
 - `requirement-interpreter-honours-layers-specifies-model-interpreter-contract` specifies: `requirement-interpreter-honours-layers` → `model-interpreter-contract`
+- `requirement-label-group-config-specifies-model-consumer-classification` specifies: `requirement-label-group-config` → `model-consumer-classification`
+- `requirement-label-validation-specifies-model-consumer-classification` specifies: `requirement-label-validation` → `model-consumer-classification`
 - `requirement-lifecycle-four-steps-specifies-model-development-release-lifecycle` specifies: `requirement-lifecycle-four-steps` → `model-development-release-lifecycle`
+- `requirement-linkage-surface-specifies-model-domain-linkage` specifies: `requirement-linkage-surface` → `model-domain-linkage`
 - `requirement-model-holds-test-preconditions-specifies-model-contextual-reasoning` specifies: `requirement-model-holds-test-preconditions` → `model-contextual-reasoning`
 - `requirement-model-is-source-of-truth-specifies-model-development-release-lifecycle` specifies: `requirement-model-is-source-of-truth` → `model-development-release-lifecycle`
 - `requirement-narrative-flag-manual-eval-specifies-model-requirements-narrative` specifies: `requirement-narrative-flag-manual-eval` → `model-requirements-narrative`
@@ -254,6 +304,8 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-open-questions-central-specifies-model-open-question-management` specifies: `requirement-open-questions-central` → `model-open-question-management`
 - `requirement-provisioning-separate-specifies-model-execution-adapter` specifies: `requirement-provisioning-separate` → `model-execution-adapter`
 - `requirement-raise-gap-challenge-specifies-model-contextual-reasoning` specifies: `requirement-raise-gap-challenge` → `model-contextual-reasoning`
+- `requirement-realisation-isolation-specifies-model-shared-foundation` specifies: `requirement-realisation-isolation` → `model-shared-foundation`
+- `requirement-realisation-pins-specifies-model-shared-foundation` specifies: `requirement-realisation-pins` → `model-shared-foundation`
 - `requirement-refines-discipline-enforced-specifies-model-governance` specifies: `requirement-refines-discipline-enforced` → `model-governance`
 - `requirement-release-eligibility-specifies-model-release-eligibility` specifies: `requirement-release-eligibility` → `model-release-eligibility`
 - `requirement-repin-triage-specifies-model-verification-role` specifies: `requirement-repin-triage` → `model-verification-role`
@@ -261,6 +313,8 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-reproducible-specifies-model-release` specifies: `requirement-reproducible` → `model-release`
 - `requirement-secrets-referenced-not-embedded-specifies-model-execution-adapter` specifies: `requirement-secrets-referenced-not-embedded` → `model-execution-adapter`
 - `requirement-self-contained-specifies-model-release` specifies: `requirement-self-contained` → `model-release`
+- `requirement-semantic-decomposition-specifies-model-domain-linkage` specifies: `requirement-semantic-decomposition` → `model-domain-linkage`
+- `requirement-semantic-impact-specifies-model-dependency-validation` specifies: `requirement-semantic-impact` → `model-dependency-validation`
 - `requirement-semantic-locator-contract-specifies-model-canonical-test-definition` specifies: `requirement-semantic-locator-contract` → `model-canonical-test-definition`
 - `requirement-skills-registry-specifies-model-skill-validation` specifies: `requirement-skills-registry` → `model-skill-validation`
 - `requirement-solution-coverage-specifies-model-verification-role` specifies: `requirement-solution-coverage` → `model-verification-role`
@@ -271,6 +325,8 @@ Relationships point up the chain: Requirement specifies Model serves Outcome del
 - `requirement-unit-scope-single-model-specifies-model-verification-role` specifies: `requirement-unit-scope-single-model` → `model-verification-role`
 - `requirement-upgrade-instructions-specifies-model-upgrade` specifies: `requirement-upgrade-instructions` → `model-upgrade`
 - `requirement-validation-instructions-specifies-model-governance` specifies: `requirement-validation-instructions` → `model-governance`
+- `requirement-validation-scopes-specifies-model-dependency-validation` specifies: `requirement-validation-scopes` → `model-dependency-validation`
 - `requirement-verify-skills-before-ops-specifies-model-skill-validation` specifies: `requirement-verify-skills-before-ops` → `model-skill-validation`
 - `requirement-version-discovery-specifies-model-ai-consumption` specifies: `requirement-version-discovery` → `model-ai-consumption`
 - `requirement-versioned-specifies-model-release` specifies: `requirement-versioned` → `model-release`
+- `requirement-warrant-grounding-specifies-model-epistemic-integrity` specifies: `requirement-warrant-grounding` → `model-epistemic-integrity`

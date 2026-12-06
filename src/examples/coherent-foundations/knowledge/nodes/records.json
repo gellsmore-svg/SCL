@@ -1,0 +1,578 @@
+[
+  {
+    "description": "The person who establishes or reviews context.",
+    "id": "actor-author",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Author",
+    "status": "planned",
+    "type": "Actor"
+  },
+  {
+    "description": "An adopted hypothesis remains a hypothesis.",
+    "id": "decision-adopted-hypothesis",
+    "metadata": {
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated",
+      "epistemic": {
+        "adoption": "adopted",
+        "statement_type": "hypothesis",
+        "warrant": {
+          "grounds": [
+            "requirement-shared-meaning"
+          ],
+          "kind": "coherence"
+        }
+      }
+    },
+    "name": "Working hypothesis",
+    "status": "planned",
+    "type": "Decision"
+  },
+  {
+    "description": "Compatibility evidence does not adopt the claim or mark it proven.",
+    "id": "decision-compatibility-only",
+    "metadata": {
+      "authority": {
+        "context": "realisation-book",
+        "kind": "realisation"
+      },
+      "basis": "stated",
+      "epistemic": {
+        "adoption": "undetermined",
+        "statement_type": "inference",
+        "warrant": {
+          "grounds": [],
+          "kind": "compatibility"
+        }
+      }
+    },
+    "name": "Compatibility is not proof",
+    "status": "planned",
+    "type": "Decision"
+  },
+  {
+    "description": "Narrative working context.",
+    "id": "domain-narrative",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Narrative",
+    "status": "planned",
+    "type": "Domain"
+  },
+  {
+    "description": "Scripture working context.",
+    "id": "domain-scripture",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Scripture",
+    "status": "planned",
+    "type": "Domain"
+  },
+  {
+    "description": "Worship working context.",
+    "id": "domain-worship",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Worship",
+    "status": "planned",
+    "type": "Domain"
+  },
+  {
+    "description": "Canonical context referenced by each realisation.",
+    "id": "foundation-shared",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Shared understanding",
+    "status": "planned",
+    "type": "Foundation"
+  },
+  {
+    "description": "Why the Book use exists.",
+    "id": "intent-book",
+    "metadata": {
+      "authority": {
+        "context": "realisation-book",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Book intent",
+    "status": "planned",
+    "type": "Intent"
+  },
+  {
+    "description": "Why the Delivery use exists.",
+    "id": "intent-delivery",
+    "metadata": {
+      "authority": {
+        "context": "realisation-delivery",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Delivery intent",
+    "status": "planned",
+    "type": "Intent"
+  },
+  {
+    "description": "Why the Research use exists.",
+    "id": "intent-research",
+    "metadata": {
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Research intent",
+    "status": "planned",
+    "type": "Intent"
+  },
+  {
+    "description": "Why the Shared use exists.",
+    "id": "intent-shared",
+    "metadata": {
+      "authority": {
+        "context": "foundation-shared",
+        "kind": "foundation"
+      },
+      "basis": "stated"
+    },
+    "name": "Shared intent",
+    "status": "planned",
+    "type": "Intent"
+  },
+  {
+    "description": "Why the Verification use exists.",
+    "id": "intent-verification",
+    "metadata": {
+      "authority": {
+        "context": "realisation-verification",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Verification intent",
+    "status": "planned",
+    "type": "Intent"
+  },
+  {
+    "description": "Why the Worship use exists.",
+    "id": "intent-worship",
+    "metadata": {
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Worship intent",
+    "status": "planned",
+    "type": "Intent"
+  },
+  {
+    "description": "Worship, scripture and narrative together state one proposition that none of the pairs states alone.",
+    "id": "linkage-irreducible",
+    "metadata": {
+      "basis": "stated",
+      "endpoints": [
+        "domain-narrative",
+        "domain-scripture",
+        "domain-worship"
+      ],
+      "relations": [
+        {
+          "meaning": "Worship, scripture and narrative together state one proposition that none of the pairs states alone.",
+          "participants": [
+            "domain-narrative",
+            "domain-scripture",
+            "domain-worship"
+          ],
+          "rationale": "This relationship is explicit, reviewable and long enough to be stored."
+        }
+      ]
+    },
+    "name": "Irreducible three-domain proposition",
+    "status": "planned",
+    "type": "Linkage"
+  },
+  {
+    "description": "One pair surface holding two distinct meanings.",
+    "id": "linkage-scripture-narrative",
+    "metadata": {
+      "basis": "stated",
+      "endpoints": [
+        "domain-narrative",
+        "domain-scripture"
+      ],
+      "relations": [
+        {
+          "from": "domain-scripture",
+          "meaning": "cites",
+          "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+          "to": "domain-narrative"
+        },
+        {
+          "from": "domain-narrative",
+          "meaning": "illustrates",
+          "rationale": "This relationship is explicit, reviewable and long enough to be stored.",
+          "to": "domain-scripture"
+        }
+      ]
+    },
+    "name": "Scripture and narrative",
+    "status": "planned",
+    "type": "Linkage"
+  },
+  {
+    "description": "The Book interaction with the model service.",
+    "id": "model-book",
+    "interaction": [
+      "human-system"
+    ],
+    "metadata": {
+      "authority": {
+        "context": "realisation-book",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Book interaction",
+    "status": "planned",
+    "type": "Model"
+  },
+  {
+    "description": "The Delivery interaction with the model service.",
+    "id": "model-delivery",
+    "interaction": [
+      "human-system"
+    ],
+    "metadata": {
+      "authority": {
+        "context": "realisation-delivery",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Delivery interaction",
+    "status": "planned",
+    "type": "Model"
+  },
+  {
+    "description": "The Research interaction with the model service.",
+    "id": "model-research",
+    "interaction": [
+      "human-system"
+    ],
+    "metadata": {
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Research interaction",
+    "status": "planned",
+    "type": "Model"
+  },
+  {
+    "description": "The Shared interaction with the model service.",
+    "id": "model-shared",
+    "interaction": [
+      "human-system"
+    ],
+    "metadata": {
+      "authority": {
+        "context": "foundation-shared",
+        "kind": "foundation"
+      },
+      "basis": "stated"
+    },
+    "name": "Shared interaction",
+    "status": "planned",
+    "type": "Model"
+  },
+  {
+    "description": "The Verification interaction with the model service.",
+    "id": "model-verification",
+    "interaction": [
+      "human-system"
+    ],
+    "metadata": {
+      "authority": {
+        "context": "realisation-verification",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Verification interaction",
+    "status": "planned",
+    "type": "Model"
+  },
+  {
+    "description": "The Worship interaction with the model service.",
+    "id": "model-worship",
+    "interaction": [
+      "human-system"
+    ],
+    "metadata": {
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Worship interaction",
+    "status": "planned",
+    "type": "Model"
+  },
+  {
+    "description": "Observable result of the Book use.",
+    "id": "outcome-book",
+    "metadata": {
+      "authority": {
+        "context": "realisation-book",
+        "kind": "realisation"
+      },
+      "basis": "stated",
+      "measure": "The Book use can be inspected without copying shared meaning."
+    },
+    "name": "Book outcome",
+    "status": "planned",
+    "type": "Outcome"
+  },
+  {
+    "description": "Observable result of the Delivery use.",
+    "id": "outcome-delivery",
+    "metadata": {
+      "authority": {
+        "context": "realisation-delivery",
+        "kind": "realisation"
+      },
+      "basis": "stated",
+      "measure": "The Delivery use can be inspected without copying shared meaning."
+    },
+    "name": "Delivery outcome",
+    "status": "planned",
+    "type": "Outcome"
+  },
+  {
+    "description": "Observable result of the Research use.",
+    "id": "outcome-research",
+    "metadata": {
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated",
+      "measure": "The Research use can be inspected without copying shared meaning."
+    },
+    "name": "Research outcome",
+    "status": "planned",
+    "type": "Outcome"
+  },
+  {
+    "description": "Observable result of the Shared use.",
+    "id": "outcome-shared",
+    "metadata": {
+      "authority": {
+        "context": "foundation-shared",
+        "kind": "foundation"
+      },
+      "basis": "stated",
+      "measure": "The Shared use can be inspected without copying shared meaning."
+    },
+    "name": "Shared outcome",
+    "status": "planned",
+    "type": "Outcome"
+  },
+  {
+    "description": "Observable result of the Verification use.",
+    "id": "outcome-verification",
+    "metadata": {
+      "authority": {
+        "context": "realisation-verification",
+        "kind": "realisation"
+      },
+      "basis": "stated",
+      "measure": "The Verification use can be inspected without copying shared meaning."
+    },
+    "name": "Verification outcome",
+    "status": "planned",
+    "type": "Outcome"
+  },
+  {
+    "description": "Observable result of the Worship use.",
+    "id": "outcome-worship",
+    "metadata": {
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated",
+      "measure": "The Worship use can be inspected without copying shared meaning."
+    },
+    "name": "Worship outcome",
+    "status": "planned",
+    "type": "Outcome"
+  },
+  {
+    "description": "Synthetic research, book, delivery and verification uses.",
+    "id": "project-example",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Coherent example",
+    "status": "planned",
+    "type": "Project"
+  },
+  {
+    "description": "Publishing use of the shared understanding.",
+    "id": "realisation-book",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Book",
+    "status": "planned",
+    "type": "Realisation"
+  },
+  {
+    "description": "Software delivery consuming the shared contract.",
+    "id": "realisation-delivery",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Delivery",
+    "status": "planned",
+    "type": "Realisation"
+  },
+  {
+    "description": "Research use of the shared understanding.",
+    "id": "realisation-research",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Research",
+    "status": "planned",
+    "type": "Realisation"
+  },
+  {
+    "description": "Independent verification consuming the shared contract.",
+    "id": "realisation-verification",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Verification",
+    "status": "planned",
+    "type": "Realisation"
+  },
+  {
+    "description": "The Book use shall keep its constraint explicit.",
+    "id": "requirement-book-local",
+    "metadata": {
+      "acceptance": "Given a book-only note, the shared identity is referenced and the other realisation pin is unchanged.",
+      "authority": {
+        "context": "realisation-book",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Book local note",
+    "status": "planned",
+    "type": "Requirement"
+  },
+  {
+    "description": "The Delivery use shall keep its constraint explicit.",
+    "id": "requirement-delivery-local",
+    "metadata": {
+      "acceptance": "Given the shared contract, delivery resolves requirement-shared-meaning at its own pin.",
+      "authority": {
+        "context": "realisation-delivery",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Delivery consumes the contract",
+    "status": "planned",
+    "type": "Requirement"
+  },
+  {
+    "description": "The Research use shall keep its constraint explicit.",
+    "id": "requirement-research-local",
+    "metadata": {
+      "acceptance": "Given a research-only note, the shared identity is referenced and the foundation text is unchanged.",
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Research local note",
+    "status": "planned",
+    "type": "Requirement"
+  },
+  {
+    "description": "The Shared use shall keep its constraint explicit.",
+    "id": "requirement-shared-meaning",
+    "metadata": {
+      "acceptance": "Given two realisations, both resolve requirement-shared-meaning and neither stores a second copy.",
+      "authority": {
+        "context": "foundation-shared",
+        "kind": "foundation"
+      },
+      "basis": "stated"
+    },
+    "name": "Shared canonical meaning",
+    "status": "planned",
+    "type": "Requirement"
+  },
+  {
+    "description": "The Verification use shall keep its constraint explicit.",
+    "id": "requirement-verification-local",
+    "metadata": {
+      "acceptance": "Given the shared contract, verification keeps its own pin when delivery moves.",
+      "authority": {
+        "context": "realisation-verification",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Verification consumes the contract",
+    "status": "planned",
+    "type": "Requirement"
+  },
+  {
+    "description": "The Worship use shall keep its constraint explicit.",
+    "id": "requirement-worship-local",
+    "metadata": {
+      "acceptance": "Given a worship-only note, a scripture-local edit does not mark this requirement affected.",
+      "authority": {
+        "context": "realisation-research",
+        "kind": "realisation"
+      },
+      "basis": "stated"
+    },
+    "name": "Worship local note",
+    "status": "planned",
+    "type": "Requirement"
+  },
+  {
+    "description": "The service that stores authoritative identities.",
+    "id": "system-model",
+    "metadata": {
+      "basis": "stated"
+    },
+    "name": "Model service",
+    "status": "planned",
+    "type": "System"
+  }
+]

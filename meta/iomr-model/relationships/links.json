@@ -950,5 +950,236 @@
     "from": "model-cairn-process",
     "to": "system-scl-kit",
     "rationale": "system-scl-kit takes part in the interaction model-cairn-process."
+  },
+  {
+    "type": "delivers",
+    "from": "outcome-shared-foundation",
+    "to": "intent-preserve-coherent-context-across-uses",
+    "rationale": "This observable outcome fulfils coherent context across uses.",
+    "id": "outcome-shared-foundation-delivers-intent-preserve-coherent-context-across-uses"
+  },
+  {
+    "type": "serves",
+    "from": "model-shared-foundation",
+    "to": "outcome-shared-foundation",
+    "rationale": "This interaction produces the outcome.",
+    "id": "model-shared-foundation-serves-outcome-shared-foundation"
+  },
+  {
+    "type": "involves",
+    "from": "model-shared-foundation",
+    "to": "actor-author",
+    "rationale": "The author or consumer establishes or reviews the context.",
+    "id": "model-shared-foundation-involves-actor-author"
+  },
+  {
+    "type": "involves",
+    "from": "model-shared-foundation",
+    "to": "system-iomr-model",
+    "rationale": "The IOMR model provides authoritative identities and constraints.",
+    "id": "model-shared-foundation-involves-system-iomr-model"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-canonical-meaning",
+    "to": "model-shared-foundation",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-canonical-meaning-specifies-model-shared-foundation"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-realisation-isolation",
+    "to": "model-shared-foundation",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-realisation-isolation-specifies-model-shared-foundation"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-realisation-pins",
+    "to": "model-shared-foundation",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-realisation-pins-specifies-model-shared-foundation"
+  },
+  {
+    "type": "delivers",
+    "from": "outcome-domain-linkage",
+    "to": "intent-preserve-coherent-context-across-uses",
+    "rationale": "This observable outcome fulfils coherent context across uses.",
+    "id": "outcome-domain-linkage-delivers-intent-preserve-coherent-context-across-uses"
+  },
+  {
+    "type": "serves",
+    "from": "model-domain-linkage",
+    "to": "outcome-domain-linkage",
+    "rationale": "This interaction produces the outcome.",
+    "id": "model-domain-linkage-serves-outcome-domain-linkage"
+  },
+  {
+    "type": "involves",
+    "from": "model-domain-linkage",
+    "to": "actor-author",
+    "rationale": "The author or consumer establishes or reviews the context.",
+    "id": "model-domain-linkage-involves-actor-author"
+  },
+  {
+    "type": "involves",
+    "from": "model-domain-linkage",
+    "to": "system-iomr-model",
+    "rationale": "The IOMR model provides authoritative identities and constraints.",
+    "id": "model-domain-linkage-involves-system-iomr-model"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-domain-ownership",
+    "to": "model-domain-linkage",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-domain-ownership-specifies-model-domain-linkage"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-linkage-surface",
+    "to": "model-domain-linkage",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-linkage-surface-specifies-model-domain-linkage"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-semantic-decomposition",
+    "to": "model-domain-linkage",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-semantic-decomposition-specifies-model-domain-linkage"
+  },
+  {
+    "type": "delivers",
+    "from": "outcome-dependency-validation",
+    "to": "intent-preserve-coherent-context-across-uses",
+    "rationale": "This observable outcome fulfils coherent context across uses.",
+    "id": "outcome-dependency-validation-delivers-intent-preserve-coherent-context-across-uses"
+  },
+  {
+    "type": "serves",
+    "from": "model-dependency-validation",
+    "to": "outcome-dependency-validation",
+    "rationale": "This interaction produces the outcome.",
+    "id": "model-dependency-validation-serves-outcome-dependency-validation"
+  },
+  {
+    "type": "involves",
+    "from": "model-dependency-validation",
+    "to": "actor-author",
+    "rationale": "The author or consumer establishes or reviews the context.",
+    "id": "model-dependency-validation-involves-actor-author"
+  },
+  {
+    "type": "involves",
+    "from": "model-dependency-validation",
+    "to": "system-iomr-model",
+    "rationale": "The IOMR model provides authoritative identities and constraints.",
+    "id": "model-dependency-validation-involves-system-iomr-model"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-semantic-impact",
+    "to": "model-dependency-validation",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-semantic-impact-specifies-model-dependency-validation"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-validation-scopes",
+    "to": "model-dependency-validation",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-validation-scopes-specifies-model-dependency-validation"
+  },
+  {
+    "type": "delivers",
+    "from": "outcome-consumer-classification",
+    "to": "intent-preserve-coherent-context-across-uses",
+    "rationale": "This observable outcome fulfils coherent context across uses.",
+    "id": "outcome-consumer-classification-delivers-intent-preserve-coherent-context-across-uses"
+  },
+  {
+    "type": "serves",
+    "from": "model-consumer-classification",
+    "to": "outcome-consumer-classification",
+    "rationale": "This interaction produces the outcome.",
+    "id": "model-consumer-classification-serves-outcome-consumer-classification"
+  },
+  {
+    "type": "involves",
+    "from": "model-consumer-classification",
+    "to": "actor-author",
+    "rationale": "The author or consumer establishes or reviews the context.",
+    "id": "model-consumer-classification-involves-actor-author"
+  },
+  {
+    "type": "involves",
+    "from": "model-consumer-classification",
+    "to": "system-iomr-model",
+    "rationale": "The IOMR model provides authoritative identities and constraints.",
+    "id": "model-consumer-classification-involves-system-iomr-model"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-label-group-config",
+    "to": "model-consumer-classification",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-label-group-config-specifies-model-consumer-classification"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-label-validation",
+    "to": "model-consumer-classification",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-label-validation-specifies-model-consumer-classification"
+  },
+  {
+    "type": "delivers",
+    "from": "outcome-epistemic-integrity",
+    "to": "intent-preserve-coherent-context-across-uses",
+    "rationale": "This observable outcome fulfils coherent context across uses.",
+    "id": "outcome-epistemic-integrity-delivers-intent-preserve-coherent-context-across-uses"
+  },
+  {
+    "type": "serves",
+    "from": "model-epistemic-integrity",
+    "to": "outcome-epistemic-integrity",
+    "rationale": "This interaction produces the outcome.",
+    "id": "model-epistemic-integrity-serves-outcome-epistemic-integrity"
+  },
+  {
+    "type": "involves",
+    "from": "model-epistemic-integrity",
+    "to": "actor-author",
+    "rationale": "The author or consumer establishes or reviews the context.",
+    "id": "model-epistemic-integrity-involves-actor-author"
+  },
+  {
+    "type": "involves",
+    "from": "model-epistemic-integrity",
+    "to": "system-iomr-model",
+    "rationale": "The IOMR model provides authoritative identities and constraints.",
+    "id": "model-epistemic-integrity-involves-system-iomr-model"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-epistemic-axes",
+    "to": "model-epistemic-integrity",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-epistemic-axes-specifies-model-epistemic-integrity"
+  },
+  {
+    "type": "specifies",
+    "from": "requirement-warrant-grounding",
+    "to": "model-epistemic-integrity",
+    "rationale": "This requirement constrains the interaction.",
+    "id": "requirement-warrant-grounding-specifies-model-epistemic-integrity"
+  },
+  {
+    "type": "belongs_to",
+    "from": "intent-preserve-coherent-context-across-uses",
+    "to": "project-scl",
+    "rationale": "This intent belongs to the SCL project whose model is being extended.",
+    "id": "intent-preserve-coherent-context-across-uses-belongs_to-project-scl"
   }
 ]

@@ -1,5 +1,6 @@
 """Graph, transactions, approval and trusted publication boundary integration tests."""
 from copy import deepcopy
+import base64
 import json
 import os
 from pathlib import Path
@@ -227,12 +228,13 @@ class ServiceTests(unittest.TestCase):
         self.assertFalse(self.service.approval.signature_required)
 
     def test_configured_signers_require_a_valid_signature(self):
+        from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
         keys = tempfile.TemporaryDirectory()
         try:
-            key = Path(keys.name) / 'review'
-            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key)], check=True)
+            private = MLDSA65PrivateKey.generate()
+            public = base64.b64encode(private.public_key().public_bytes_raw()).decode('ascii')
             signers = Path(keys.name) / 'allowed_signers'
-            signers.write_text('test-reviewer ' + key.with_suffix('.pub').read_text())
+            signers.write_text(f'# reviewer public key\ntest-reviewer mldsa65 {public}\n')
             with patch.dict(os.environ, {'SCL_ALLOWED_SIGNERS': str(signers)}):
                 self.service = ModelService(self.root)
             self.verifier = self.service.approval
@@ -240,12 +242,20 @@ class ServiceTests(unittest.TestCase):
             p = self.propose()
             missing = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer', expected_revision=self.revision)
             self.assertEqual(missing['findings'][0]['rule'], 'approval.invalid')
+            self.assertIn('ML-DSA', missing['findings'][0]['message'])
             preview = self.call('preview_change', proposal_id=p['proposal_id'], reviewer='test-reviewer')
-            with tempfile.TemporaryDirectory() as directory:
-                payload = Path(directory) / 'payload'
-                payload.write_bytes(canonical(preview['data']['approval_payload']))
-                subprocess.run(['ssh-keygen', '-Y', 'sign', '-f', str(key), '-n', 'scl-iomr-v1', str(payload)], check=True, capture_output=True)
-                signature = payload.with_suffix('.sig').read_text()
+            payload = preview['data']['approval_payload']
+            message = canonical(payload)
+            ssh = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer',
+                            signature='-----BEGIN SSH SIGNATURE-----\nforged\n-----END SSH SIGNATURE-----\n',
+                            expected_revision=self.revision)
+            self.assertEqual(ssh['findings'][0]['rule'], 'approval.invalid')
+            self.assertIn('ML-DSA', ssh['findings'][0]['message'])
+            unbound = base64.b64encode(private.sign(message)).decode('ascii')
+            wrong_context = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer',
+                                      signature=unbound, expected_revision=self.revision)
+            self.assertEqual(wrong_context['findings'][0]['rule'], 'approval.invalid')
+            signature = base64.b64encode(private.sign(message, b'scl-iomr-v1')).decode('ascii')
             base = Path(self.temp.name) / 'signed-base'
             shutil.copytree(self.root, base)
             approved = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer',
@@ -254,12 +264,44 @@ class ServiceTests(unittest.TestCase):
             self.call('commit_change', proposal_id=p['proposal_id'], expected_revision=self.revision)
             receipt = next((self.root / '.scl/receipts').glob('*.json'))
             data = json.loads(receipt.read_text())
-            self.assertIn('signature', data['approval'])
+            self.assertEqual(data['approval']['signature'], signature)
             self.assertEqual(verify_transition(base, self.root, ReviewerApproval(signers)), [])
             self.assertEqual(verify_transition(base, self.root, ReviewerApproval())[0].rule, 'approval.unavailable')
             data['approval']['signature'] = 'forged'
             receipt.write_bytes(json_bytes(data))
             self.assertEqual(verify_transition(base, self.root, ReviewerApproval(signers))[0].rule, 'approval.invalid')
+        finally:
+            keys.cleanup()
+
+    def test_mldsa44_and_mldsa87_signatures_verify(self):
+        from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PrivateKey, MLDSA87PrivateKey
+        payload = {"protocol": "scl-iomr-v1", "reviewer": "test-reviewer"}
+        message = canonical(payload)
+        keys = tempfile.TemporaryDirectory()
+        try:
+            signers = Path(keys.name) / "allowed_signers"
+            for algorithm, private_type in (("mldsa44", MLDSA44PrivateKey), ("mldsa87", MLDSA87PrivateKey)):
+                private = private_type.generate()
+                public = base64.b64encode(private.public_key().public_bytes_raw()).decode("ascii")
+                signers.write_text(f"test-reviewer {algorithm} {public}\n")
+                signature = base64.b64encode(private.sign(message, b"scl-iomr-v1")).decode("ascii")
+                ReviewerApproval(signers).verify(payload, {"identity": "test-reviewer", "signature": signature})
+        finally:
+            keys.cleanup()
+
+    def test_classical_ssh_signer_is_rejected(self):
+        keys = tempfile.TemporaryDirectory()
+        try:
+            signers = Path(keys.name) / 'allowed_signers'
+            signers.write_text('test-reviewer ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyMaterialForRejection\n')
+            with patch.dict(os.environ, {'SCL_ALLOWED_SIGNERS': str(signers)}):
+                self.service = ModelService(self.root)
+            p = self.propose()
+            refused = self.call('approve_change', proposal_id=p['proposal_id'], identity='test-reviewer',
+                                signature=base64.b64encode(b'not-an-ml-dsa-signature').decode('ascii'),
+                                expected_revision=self.revision)
+            self.assertEqual(refused['findings'][0]['rule'], 'approval.invalid')
+            self.assertIn('ML-DSA', refused['findings'][0]['message'])
         finally:
             keys.cleanup()
 

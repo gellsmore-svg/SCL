@@ -27,6 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Verify the reviewed transition with trusted code
         env:
+          # When set, ML-DSA allowed-signers lines: identity mldsa65 BASE64_RAW_PUBLIC_KEY
           SCL_REVIEW_SIGNERS: ${{ vars.SCL_REVIEW_SIGNERS }}
         run: |
           args=(--base "$GITHUB_WORKSPACE/trusted" --candidate "$GITHUB_WORKSPACE/candidate")

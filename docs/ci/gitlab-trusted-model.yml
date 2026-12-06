@@ -7,4 +7,5 @@ iomr-signed-transition:
   script:
     - 'PYTHONPATH="$TRUSTED_SCL/src/tooling" python -m scl.governance --base "$BASE_TREE" --candidate "$CANDIDATE_TREE"'
     # Optional stricter host: append --allowed-signers "$SCL_ALLOWED_SIGNERS"
-    # when that file is administered outside both trees. Omit it for identity review.
+    # when that file is administered outside both trees. Lines are
+    # "identity mldsa65 BASE64_RAW_PUBLIC_KEY". Omit the flag for identity review.

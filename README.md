@@ -20,7 +20,7 @@ python3 validate-framework.py
 python3 -m unittest discover -s tests -v
 ```
 
-`./imk` is the same command as `python3 -m scl`. The contract's check is `./imk validate --strict`. These commands do not use `PYTHONPATH`.
+`./imk` is the same command as `python3 -m scl`. The contract's check is `./imk validate --strict`. These commands do not use `PYTHONPATH`. The signature tests need `mldsa` and the `pq` extra (`cryptography` 48 or later).
 
 `./imk export` renders to stdout or to `-o`. It does not rewrite the repository. Regenerate the derived documents with:
 
@@ -41,7 +41,7 @@ A release is cut only when a project-consumable path changes (`src/templates`, `
 Use `./imk api get_context` or install `.[mcp]` and run `scl-mcp --root PROJECT`.
 Semantic operations create proposals, validate the complete candidate graph and preserve
 inference provenance. Integration requires `approve_change` with a reviewer identity,
-the current revision and a valid candidate. A detached SSH signature is optional when
+the current revision and a valid candidate. A detached ML-DSA signature is optional when
 `SCL_ALLOWED_SIGNERS` is set outside the checkout. Records and derived documents are written
 with recovery protection.
 

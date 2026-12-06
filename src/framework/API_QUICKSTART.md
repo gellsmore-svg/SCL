@@ -11,7 +11,7 @@ MCP is optional: install `mcp>=2.3,<3`, put `src/tooling` on the Python path, an
 `python3 -m scl.mcp_server --root PROJECT`. It uses local stdio.
 
 Normal agents propose through the API. Integration requires `approve_change`
-with a reviewer identity, then `commit_change`. A detached SSH signature is optional
+with a reviewer identity, then `commit_change`. A detached ML-DSA signature is optional
 when `SCL_ALLOWED_SIGNERS` is set outside the checkout. Required
 trusted CI and protected branches must be configured by the consumer's administrators.
 The API does not remove local filesystem privileges.

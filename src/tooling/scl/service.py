@@ -32,10 +32,10 @@ OPERATIONS = {
     "propose_change": "Store a coherent change set and validate its complete candidate.",
     "update_proposal": "Replace or rebase a proposal; invalidate earlier approval.",
     "get_proposal": "Read proposal state and its content revision.",
-    "preview_change": "Preview affected records and the approval payload. Sign that payload only when the host requires a detached signature.",
+    "preview_change": "Preview affected records and the approval payload. Sign that payload only when the host requires a detached ML-DSA signature.",
     "validate_proposal": "Validate the entire candidate graph without committing it.",
     "reject_proposal": "Close a proposal without changing canonical content.",
-    "approve_change": "Record the reviewer identity for this exact candidate. A detached signature is required only when the host configured allowed signers.",
+    "approve_change": "Record the reviewer identity for this exact candidate. A detached ML-DSA signature is required only when the host configured allowed signers.",
     "commit_change": "Integrate an approved candidate and derived documents in one recoverable transaction.",
     "add_intent": "Propose an Intent; complete lower-layer coverage in the same proposal.",
     "add_outcome": "Propose an Outcome and automatically link it to its Intent.",
@@ -121,7 +121,7 @@ class ModelService:
                 "sources": loaded.sources, "approval_available": True,
                 "signature_required": self.approval.signature_required,
                 "governance": ["Commit requires approve_change with a reviewer identity.",
-                               "A detached SSH signature is optional. Set SCL_ALLOWED_SIGNERS outside the checkout to require one.",
+                               "A detached ML-DSA signature is optional. Set SCL_ALLOWED_SIGNERS outside the checkout to require one.",
                                "Validation is not approval. Inferred basis is retained in provenance and approved as derived.",
                                "No record deletion. Retirement requires supersession. Complete candidate graphs are validated.",
                                "Direct canonical editing is unsupported. Required trusted CI verifies reviewed transitions."],
@@ -284,7 +284,7 @@ class ModelService:
             if findings:
                 data["recommended_actions"] = ["Correct findings with update_proposal."]
             elif self.approval.signature_required:
-                data["recommended_actions"] = ["Sign approval_payload, then call approve_change with the reviewer identity, the signature, and commit_change."]
+                data["recommended_actions"] = ["Sign approval_payload with ML-DSA, then call approve_change with the reviewer identity, the signature, and commit_change."]
             else:
                 data["recommended_actions"] = ["Call approve_change with the reviewer identity, then commit_change."]
         except ServiceError as exc:

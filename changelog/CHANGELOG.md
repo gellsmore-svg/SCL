@@ -20,7 +20,7 @@ An experimental `iomr-evolved` 2.1.0 candidate adds foundation, realisation, dom
 
 An agent may read the canonical model files and generated documents directly. Authoring writes still go through the service.
 
-A detached SSH signature is optional. Ordinary `approve_change` records the reviewer identity. Set `SCL_ALLOWED_SIGNERS` outside the checkout when a host wants the signature check.
+The optional detached signature is ML-DSA (FIPS 204). Ordinary `approve_change` records the reviewer identity. Set `SCL_ALLOWED_SIGNERS` outside the checkout when a host wants the signature check. Accepted public keys are `mldsa44`, `mldsa65`, and `mldsa87`. File and revision digests remain SHA-256.
 
 ## 0.3.0
 

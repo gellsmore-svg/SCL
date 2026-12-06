@@ -26,7 +26,7 @@ still gates significant operations. Validation never grants approval.
 
 The receipt binds the reviewer identity, proposal content, prior revision and resulting
 file hashes, including evidence and generated documents. `approve_change` records that
-identity. A detached SSH signature is optional, through `SCL_ALLOWED_SIGNERS` outside
+identity. A detached ML-DSA signature is optional, through `SCL_ALLOWED_SIGNERS` outside
 the checkout, and is not required for ordinary review. Commit still requires that
 approval, the current revision, and a valid candidate. Original inference, basis, status, evidence, author
 claim, prior record digest and reviewer remain in provenance; approved inferred records
@@ -78,8 +78,8 @@ storage migration requires a new source version or explicit administrator baseli
   edits. Its schema-discovery/read-lock findings were fixed; a follow-up verified the
   exact schema operation and concurrent reads successfully.
 
-GitHub regression CI now covers Python 3.11, 3.12 and 3.13 with the MCP extra. GitLab
-installs OpenSSH and the optional MCP dependency for the full test suite. Remote CI
+GitHub regression CI now covers Python 3.11, 3.12 and 3.13 with the MCP extra and the
+ML-DSA test signer. GitLab runs the same checks. Remote CI
 results are separate from these local results and must be inspected on the pull request.
 
 ## Prepared but not authorised or activated

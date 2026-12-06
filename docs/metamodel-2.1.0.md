@@ -64,8 +64,9 @@ characters.
 
 A change that rewrites foundation-governed meaning must set
 `foundation_change` to true. The flag is a marker inside the proposal. It
-does not approve the proposal, and an unsigned commit still returns
-`approval.required`. A record is foundation-governed when its type is
+does not approve the proposal, and a commit without `approve_change` still returns
+`approval.required`. A detached ML-DSA signature is optional and is required only
+when the host set `SCL_ALLOWED_SIGNERS` outside the checkout. A record is foundation-governed when its type is
 Foundation, its authority kind is `foundation`, or its authority context is a
 Foundation. The marker is required for add, update and retire of such a
 record, and for adding or removing a relationship whose source is
@@ -116,9 +117,9 @@ rebuild `release-candidates/v0.4.0`, and does not publish a release.
 
 ## Open questions and assumptions
 
-OQ-003, OQ-004, OQ-005 and OQ-006 are open in unsigned proposal
-`proposal-556331989d4edf55c5f02df0`. They are not in the canonical register
-`meta/open-questions.md`. The experiment decides only what a reversible
+OQ-003, OQ-004, OQ-005 and OQ-006 are open in the canonical register
+`meta/open-questions.md`. They were recorded through proposal
+`proposal-556331989d4edf55c5f02df0`. The experiment decides only what a reversible
 candidate needs:
 
 - Linkage endpoints are a list of at least two domains. A relation may be

@@ -1,5 +1,7 @@
 # Upgrade from 0.3.0 to the 0.4.0 candidate
 
+This file describes the frozen snapshot in this folder. Its kit still expects detached OpenSSH signatures. The living tree uses reviewer identity, with optional ML-DSA when `SCL_ALLOWED_SIGNERS` is set outside the checkout. Read `docs/api-modelling.md` and `docs/upgrade.md` in the repository root for the current candidate.
+
 Canonical layouts and the metamodel do not need restructuring. Existing exports,
 validation, Cairn checks, consumer manifests and historical release kits remain valid.
 

@@ -49,7 +49,9 @@ code is never imported. Evidence cannot alias mutable outputs or service state.
 Existing `imk`/`scl`, framework/strict validation, release validation, consumer manifests,
 Cairn export/check/proposal, role narratives, Mermaid exports and independent read-only
 exports remain. Model-location discovery and generated source labels now respect consumer
-configuration. Historical v0.1.0–v0.3.0 release snapshots are unchanged.
+configuration. Historical v0.1.0–v0.3.0 release snapshots are unchanged. An experimental
+`iomr-evolved` 2.1.0 candidate is opt-in per project. The framework self-model stays
+2.0.0. Read `docs/metamodel-2.1.0.md`.
 
 Intentional changes: `integrate_slice` raises `approval.required`; use `import_slice`,
 complete the proposal and obtain verified review. Relationship ids now must be present
@@ -73,7 +75,8 @@ storage migration requires a new source version or explicit administrator baseli
 - Clean optional-MCP installation verified with the official MCP SDK 2.3.x.
 - Six repeatable agent scenarios A–F passed. See `agent-evaluation.md` and its JSON data.
   A known-parent Requirement requires one authoring call after revision discovery;
-  preview, external signing, verified approval and commit remain separate review steps.
+  preview, reviewer identity, and commit remain separate review steps. A detached
+  ML-DSA signature is optional.
 - Independent instruction trial reached a valid pending proposal with no direct file
   edits. Its schema-discovery/read-lock findings were fixed; a follow-up verified the
   exact schema operation and concurrent reads successfully.
@@ -84,14 +87,16 @@ results are separate from these local results and must be inspected on the pull 
 
 ## Prepared but not authorised or activated
 
-1. **Self-model integration:** proposal `proposal-c62f6d6c2c6a837f93e3d620` is valid but
-   unsigned. It reuses existing Intents, Outcomes and participants, adds two interaction
-   Models, ten requested Requirements and one explicitly inferred SSH-review Decision.
+1. **Self-model integration:** proposal `proposal-c62f6d6c2c6a837f93e3d620` is valid and
+   has no reviewer approval. It reuses existing Intents, Outcomes and participants, adds two interaction
+   Models, ten requested Requirements and one explicitly inferred Decision about detached SSH review.
    Views in `internal/api-model-preview` are labelled pending. The canonical model is
-   valid and unchanged; no human model approval has been invented.
+   valid and unchanged; no human model approval has been invented. The living service records
+   a reviewer identity. When a host requires a signature, that signature is ML-DSA.
 2. **Hosting enforcement:** the GitHub trusted-base workflow and GitLab policy template
-   are implemented. An administrator must provision reviewer keys, activate required
-   checks and protect the branch/trusted code. The first PR is a reviewed trust bootstrap;
+   are implemented. Ordinary review needs no key. An administrator may set an ML-DSA
+   allowed-signers file outside the checkout, then activate required
+   checks and protect the branch and trusted code. The first PR is a reviewed trust bootstrap;
    its base does not yet contain this checker. GitLab needs a separately protected policy
    job or external required check. Local filesystem writes are not technically prevented.
 3. **Release:** a reproducible 0.4.0 candidate, change notes, upgrade guide and validation
@@ -110,6 +115,6 @@ results are separate from these local results and must be inspected on the pull 
 - `docs/api-modelling.md`, updated agent instructions and trusted CI workflow.
 - `.scl/proposals`, `internal/api-model-preview`, `release-candidates/v0.4.0`.
 
-Review hosting configuration and reviewer-key ownership before claiming this installation
-has an enforced authoritative boundary. Passing tests is technical evidence, not the
+Review hosting configuration before claiming this installation
+has an enforced authoritative boundary. An ML-DSA allowed-signers file is optional and stays outside the checkout. Passing tests is technical evidence, not the
 missing human approval or host-policy activation.

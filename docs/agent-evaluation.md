@@ -11,7 +11,7 @@ Executed against a disposable consumer project with a different model location, 
 | E — Rebase after a competing revision commits | 13 | 32152 / 5389 | Passed |
 | F — Reject an unapproved commit and a blank reviewer | 7 | 13214 / 5345 | Passed |
 
-No scenario needs canonical filenames or direct JSON editing. A known-parent Requirement takes one authoring call after revision discovery; separate preview, approve_change and commit_change calls preserve human review. Discovery returns paginated summaries rather than the complete graph.
+No scenario needs canonical filenames or direct JSON editing. A known-parent Requirement takes one authoring call after revision discovery; separate preview, approve_change and commit_change calls preserve human review. Those scenarios record a reviewer identity and omit a detached signature. Discovery returns paginated summaries rather than the complete graph.
 
 D obtains `rel.legality`, replaces the proposal using its content revision and commits the corrected candidate. E receives `revision.conflict`, refreshes, rebases and reviews again; both changes survive. F rejects an unapproved commit and a blank reviewer identity, then records a reviewer and commits. A and B validate the complete graph and generated documents after integration.
 

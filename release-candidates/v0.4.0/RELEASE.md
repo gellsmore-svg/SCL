@@ -1,5 +1,7 @@
 # SCL 0.4.0 release candidate
 
+This folder is a frozen snapshot. The `iomr-kit` bytes stay pinned to `source-snapshot.json`. That kit still documents detached OpenSSH approval. The living tree records a reviewer identity, and when a host requires a signature it verifies ML-DSA. Read the repository `docs/api-modelling.md` for the current steps.
+
 Status: **pending human release approval**. Development package: `0.4.0rc1`.
 Target release: `0.4.0`. Latest approved consumer release: `0.3.0`.
 

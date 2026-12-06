@@ -2,8 +2,8 @@
 
 The model is a semantic graph governed through `ModelService`. JSON remains its
 storage format. CLI and MCP call the same `execute(operation, **parameters)` boundary.
-The stdlib service supports Python 3.11+. MCP is an optional official Python SDK dependency.
-HTTP, databases, remote identity providers and an execution runtime are not implemented.
+The service supports Python 3.11 or later. `pip install -e .` installs `mldsa`, which verifies an optional ML-DSA signature. MCP is an optional official Python SDK dependency. The `pq` extra (`cryptography` 48 or later) is for tests that create signatures.
+HTTP, databases, remote identity providers and an execution runtime are not implemented. The service does not encrypt model contents. File and revision digests are SHA-256.
 
 ## Architecture
 
@@ -15,6 +15,8 @@ HTTP, databases, remote identity providers and an execution runtime are not impl
 - `approval.py`: records the reviewer identity. A detached ML-DSA signature is optional when `SCL_ALLOWED_SIGNERS` is set outside the checkout. The service verifies only and does not hold a private key.
 - `cli.py` and `mcp_server.py`: interface adapters without independent mutation rules.
 - `governance.py`: read-only trusted CI verifier for reviewed canonical transitions.
+
+Canonical model JSON, generated traceability, role narratives, and `meta/open-questions.md` may be read directly. Authoring writes go through the service. Direct modification of those files is unsupported.
 
 `iomr-evolved` 2.0.0 remains supported. `iomr-evolved` 2.1.0 is an additive
 experimental candidate for a project that sets both `imk.json` and its

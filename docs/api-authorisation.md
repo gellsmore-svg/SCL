@@ -42,3 +42,7 @@ Filesystem filenames must not be required knowledge for normal modelling.
 Unsupported direct edits must fail the available authoritative acceptance boundary.
 A forgeable marker or branch-controlled CI evidence is insufficient. Local filesystem
 access and hosting limitations must be stated accurately.
+
+## Current boundary
+
+Canonical model JSON, generated traceability, and the question register may be read directly. Authoring writes go through `ModelService`. `approve_change` records the reviewer identity for one exact candidate. A detached ML-DSA signature is optional. Set `SCL_ALLOWED_SIGNERS` outside the checkout to require one. The service verifies that signature and holds no private key. File and revision digests are SHA-256. The service does not encrypt model contents. Local filesystem access remains. Trusted CI detects an unreviewed canonical transition. It does not remove that access.

@@ -1,3 +1,3 @@
 # Pending self-model review
 
-Proposal: `proposal-c62f6d6c2c6a837f93e3d620`. Canonical IOMR remains valid and unchanged. These views show the complete candidate, not integrated authority. New requirements reflect the task; the interaction grouping and SSH mechanism are explicitly inferred design decisions. Review and sign through the API before integration. No reviewer identity has been fabricated.
+Proposal: `proposal-c62f6d6c2c6a837f93e3d620`. Canonical IOMR remains valid and unchanged. These views show the complete candidate, not integrated authority. New requirements reflect the task. The interaction grouping and a detached-SSH review Decision are inferred design decisions inside this proposal, which has no reviewer approval. The living service records a reviewer identity with `approve_change`. When a host requires a signature, that signature is ML-DSA. This folder is not the current approval guide. No reviewer identity has been fabricated for this proposal.

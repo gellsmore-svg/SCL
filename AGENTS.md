@@ -13,4 +13,5 @@ Existing release snapshots are immutable.
 Human model approval and human release approval are separate. `approve_change`
 records the reviewer identity. A detached ML-DSA signature is optional when
 `SCL_ALLOWED_SIGNERS` is set outside the checkout. Most reviews do not use a key.
+File and revision digests are SHA-256. The service does not encrypt model contents.
 Review changes to the service and trusted CI as changes to trusted code.

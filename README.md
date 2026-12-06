@@ -41,9 +41,13 @@ A release is cut only when a project-consumable path changes (`src/templates`, `
 Use `./imk api get_context` or install `.[mcp]` and run `scl-mcp --root PROJECT`.
 Semantic operations create proposals, validate the complete candidate graph and preserve
 inference provenance. Integration requires `approve_change` with a reviewer identity,
-the current revision and a valid candidate. A detached ML-DSA signature is optional when
-`SCL_ALLOWED_SIGNERS` is set outside the checkout. Records and derived documents are written
-with recovery protection.
+the current revision and a valid candidate. A detached ML-DSA (FIPS 204) signature is
+optional when `SCL_ALLOWED_SIGNERS` is set outside the checkout. The signature is
+standard base64 of the raw signature over the canonical approval payload, with context
+`scl-iomr-v1`. Use `mldsa65`. `mldsa44` and `mldsa87` also verify. The service verifies
+only and holds no private key. File and revision digests are SHA-256. The service does
+not encrypt model contents. Records and derived documents are written with recovery
+protection. `pip install -e .` installs the `mldsa` verifier.
 
 Read [API modelling](docs/api-modelling.md) for architecture, MCP/CLI examples, migration,
 configuration, approval, concurrency and the precise security boundary. Direct canonical

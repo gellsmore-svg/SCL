@@ -1,6 +1,6 @@
 # 0.4.0-rc.1 — pending human approval
 
-Added shared semantic service, CLI/MCP adapters, full-candidate validation, signed review, provenance, revision checks, recoverable JSON transactions and trusted publication verification. Direct integrate_slice is intentionally disabled. Existing exports, Cairn proposals and historical release kits remain supported.
+Added shared semantic service, CLI/MCP adapters, full-candidate validation, reviewer-identity approval with an optional ML-DSA signature, provenance, revision checks, recoverable JSON transactions and trusted publication verification. Direct integrate_slice is intentionally disabled. Existing exports, Cairn proposals and historical release kits remain supported.
 
 # Changelog
 
@@ -21,6 +21,8 @@ An experimental `iomr-evolved` 2.1.0 candidate adds foundation, realisation, dom
 An agent may read the canonical model files and generated documents directly. Authoring writes still go through the service.
 
 The optional detached signature is ML-DSA (FIPS 204). Ordinary `approve_change` records the reviewer identity. Set `SCL_ALLOWED_SIGNERS` outside the checkout when a host wants the signature check. Accepted public keys are `mldsa44`, `mldsa65`, and `mldsa87`. File and revision digests remain SHA-256.
+
+Living guides describe that approval path. Generated traceability and the bytes inside frozen kits stay as they are. The 0.4.0 candidate notes point at those living guides.
 
 ## 0.3.0
 

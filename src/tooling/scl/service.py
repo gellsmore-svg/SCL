@@ -55,6 +55,8 @@ OPERATIONS = {
     "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
     "get_intent_coverage": "Report how each Intent is covered (direct, through subordinate Intents, both or none), uncovered leaves, declared gaps, untraced Outcomes, refinement cycles and product readiness, kept apart from structural validity. intent narrows it to one subtree; as_of reads the recorded graph.",
+    "resolve_collective": "Resolve the collective intent view: the consumer's own contributes_to links, followed recursively into catalogued read-only providers, each read at the requested time through its own history. Reports qualified nodes with every path, edges, per-source status and time, cycles, truncation and integration findings. Never writes to any model.",
+    "review_contributions": "For each consumer-owned contribution, compare the supplier Intent when the link was recorded (or since) with now: unaffected, affected (with changed fields and local dependants), retired (with successor) or unknown. Changes nothing.",
     "export_model": "Return an optional validated portable JSON export of the model, or one realisation's context, at current or a recorded date. Refuses an invalid model or incomplete context. Ordinary reads never create one; this does not write.",
     "plan_pin_migration": "Dry-run the explicit migration of legacy pinned references: archive status, meaning compared with current, recorded dates if any, and the changes to propose. This does not write.",
     "get_classification": "Read consumer label groups and assignments. as_of reads the classification recorded at that date or time.",
@@ -64,7 +66,7 @@ OPERATIONS = {
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
                    "get_dependants", "get_model_revision", "get_history", "diff_history", "get_proposal", "preview_change", "validate_proposal",
                    "list_questions", "validate_model", "validate_scopes", "analyse_impact",
-                   "plan_metamodel_migration", "plan_pin_migration", "export_model", "get_intent_coverage", "get_classification", "validate_classification"}
+                   "plan_metamodel_migration", "plan_pin_migration", "export_model", "get_intent_coverage", "resolve_collective", "review_contributions", "get_classification", "validate_classification"}
 
 
 def proposal_revision(proposal):
@@ -124,6 +126,7 @@ class ModelService:
     def _get_context(self, query: str = "", limit: int = 10):
         loaded = self.storage.load()
         return {"projects": [{"id": n["id"], "name": n.get("name")} for n in loaded.nodes if n["type"] == "Project"],
+                "model_id": loaded.model_identity,
                 "model_location": self.storage.model_location, "metamodel": self._get_metamodel(),
                 "related_records": self._find_records(query=query, limit=limit),
                 "sources": loaded.sources, "approval_available": True,
@@ -156,6 +159,7 @@ class ModelService:
                 "Proposition": "a claim that is not forced into the Intent to Requirement chain",
                 "epistemic": "optional metadata.epistemic, orthogonal to basis, status and approval; warrants may list more than one warrant; role and applicability are free strings",
                 "classification": "consumer file outside the semantic revision; labels are not authorisation",
+                "contributes_to": "external Intent written model_id::record_id -> local Intent; consumer-owned; needs model_id in imk.json; providers in federation.json; resolve_collective and review_contributions read only",
                 "Intent refinement": "refines child -> parent; acyclic, multiple parents, no fixed depth; an Intent is covered by a direct Outcome, a refining Intent, or a declared gap (metadata.gaps); get_intent_coverage reports readiness",
             })
             meta["experimental"] = "2.1.0 is an additive candidate. 2.0.0 projects remain valid. It is not a release approval."
@@ -805,6 +809,32 @@ class ModelService:
                 "The context is incomplete at this time: " + ", ".join(view["unavailable"]) + "."})
         report["context"] = view_metadata(view)
         return report
+
+    def _resolve_collective(self, intent: str | None = None, as_of: str | None = None, timezone: str = "UTC",
+                            max_depth: int = 8, max_nodes: int = 200):
+        from scl.chronology import parse_cutoff
+        from scl.federation import resolve_collective
+        from scl.foundations import _public_time
+
+        for name, value, top in (("max_depth", max_depth, 64), ("max_nodes", max_nodes, 5000)):
+            if type(value) is not int or not 1 <= value <= top:
+                raise ServiceError("query.bounds", f"{name} must be an integer from 1 to {top}.")
+        loaded, time = self._temporal(as_of, timezone)
+        if intent is not None:
+            self._absent(loaded, intent, time)
+            if loaded.by_id[intent].get("type") != "Intent":
+                raise ServiceError("record.type", "intent must name a local Intent.", intent)
+        cutoff = parse_cutoff(as_of, timezone) if as_of is not None else None
+        report = resolve_collective(loaded, self.root, cutoff, self.clock(), intent, max_depth, max_nodes)
+        report["consumer_time"] = _public_time(time)
+        return report
+
+    def _review_contributions(self, since: str | None = None, timezone: str = "UTC"):
+        from scl.chronology import Journal, parse_cutoff
+        from scl.federation import review_contributions
+
+        cutoff = parse_cutoff(since, timezone) if since is not None else None
+        return review_contributions(self.storage.load(), Journal(self.storage).entries(), self.root, self.clock(), cutoff)
 
     def _get_intent_coverage(self, intent: str | None = None, as_of: str | None = None, timezone: str = "UTC",
                              offset: int = 0, limit: int = 20):

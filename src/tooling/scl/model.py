@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,7 +56,36 @@ TYPES_21 = TYPES_20 | {"Proposition", "Foundation", "Realisation", "Domain", "Li
 # Domain membership is for chain and participant records. Organisational
 # records are contexts, not members, so they are not legal owned_by sources.
 _OWNED = {(kind, "Domain") for kind in TYPES_21 if kind not in {"Foundation", "Realisation", "Domain", "Linkage"}}
-LEGAL_21 = {**LEGAL, "references": {("Realisation", "Foundation")}, "owned_by": _OWNED}
+# contributes_to: an external Intent (model::record) contributes to a local
+# Intent. Checked separately, because one endpoint is in another model.
+CONTRIBUTES = "contributes_to"
+QUALIFIED = re.compile(r"([a-z0-9][a-z0-9.-]*)::([a-z][a-z0-9-]*)")
+MODEL_ID = re.compile(r"[a-z0-9][a-z0-9.-]*")
+LEGAL_21 = {**LEGAL, "references": {("Realisation", "Foundation")}, "owned_by": _OWNED, CONTRIBUTES: "external"}
+
+
+def qualified(value) -> tuple[str, str] | None:
+    """(model id, record id) of a qualified external endpoint, or None."""
+    match = QUALIFIED.fullmatch(value) if isinstance(value, str) else None
+    return (match.group(1), match.group(2)) if match else None
+
+
+def _contribution_findings(rel: dict, rel_id: str, by_id: dict, own: str | None) -> list[Finding]:
+    findings = []
+    external = qualified(rel.get("from"))
+    target = by_id.get(rel.get("to")) if isinstance(rel.get("to"), str) else None
+    if own is None or not MODEL_ID.fullmatch(own):
+        findings.append(Finding("federation.identity", "A model with contributes_to must declare a model_id in imk.json", rel_id))
+    if external is None:
+        findings.append(Finding("rel.legality", "contributes_to starts at an external Intent written model::record; a local purpose uses refines", rel_id))
+    elif own is not None and external[0] == own:
+        findings.append(Finding("rel.legality", "contributes_to must start in another model; a local purpose uses refines", rel_id))
+    if target is None:
+        findings.append(Finding("rel.legality", "contributes_to must end at a local record", rel_id))
+    elif target.get("type") != "Intent":
+        findings.append(Finding("rel.legality", f"contributes_to ends at an Intent, not {target.get('type')}", rel_id))
+    return findings
+
 
 
 def allowed_types(version: str) -> set[str]:
@@ -102,6 +132,7 @@ class Loaded:
     questions: list[dict] = field(default_factory=list)
     captures: dict[str, str] = field(default_factory=dict)
     questions_changed: bool = False
+    model_identity: str | None = None
 
     @property
     def by_id(self) -> dict[str, dict]:
@@ -174,6 +205,7 @@ def load_model(root: Path, include_slices: bool = False) -> Loaded:
         sources=list(config.get("sources") or []),
         expect=list(config.get("expect") or []),
         questions=_load_questions(root),
+        model_identity=config.get("model_id") if isinstance(config.get("model_id"), str) else None,
     )
 
 
@@ -446,6 +478,12 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
         rationale = rel.get("rationale") or ""
         if not isinstance(rationale, str) or len(rationale.strip()) < 20:
             findings.append(Finding("rel.rationale", "rationale must be at least 20 characters", rel_id))
+        if kind == CONTRIBUTES and CONTRIBUTES in legal:
+            found = _contribution_findings(rel, rel_id, by_id, loaded.model_identity)
+            findings.extend(found)
+            if found:
+                illegal_ids.add(rel_id)
+            continue
         source = by_id.get(source_id) if isinstance(source_id, str) else None
         target = by_id.get(target_id) if isinstance(target_id, str) else None
         if source is None or target is None:
@@ -500,7 +538,8 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
         if kind == "Intent" and node["id"] not in delivered:
             if not recursive:
                 findings.append(Finding("trace.coverage", "Intent has no Outcome", node["id"]))
-            elif node["id"] not in refined_by and not str(_metadata(node, [], node["id"]).get("gaps") or "").strip():
+            elif (node.get("status") != "retired" and node["id"] not in refined_by
+                  and not str(_metadata(node, [], node["id"]).get("gaps") or "").strip()):
                 findings.append(Finding("trace.coverage",
                                         "Intent has no Outcome, no refining Intent and no declared gap (metadata.gaps)",
                                         node["id"]))

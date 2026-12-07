@@ -34,7 +34,8 @@
     "supersedes": "same type -> same type",
     "belongs_to": "context",
     "references": "Realisation -> Foundation by stable logical identity; no required pin, date or snapshot. Time is selected by the resolved context.",
-    "owned_by": "member record -> Domain"
+    "owned_by": "member record -> Domain",
+    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model only; not refinement, delivery or fulfilment"
   },
   "compatibility": {
     "accepts": [
@@ -111,6 +112,17 @@
         "pin": "Deprecated experimental input for legacy compatibility/migration only; not a required temporal primitive or ordinary authoring field."
       }
     }
+  },
+  "federation": {
+    "version": "1",
+    "status": "experimental-implemented",
+    "model_identity": "imk.json model_id: a stable logical identity independent of location",
+    "qualified_identity": "model_id::record_id; the same local id in two models stays distinct",
+    "catalogue": "consumer-local federation.json mapping model_id to a read-only local-folder provider; location, not meaning",
+    "ownership": "The consumer authors each contributes_to once; suppliers are never written, referenced back or copied",
+    "resolution": "resolve_collective: recursive, qualified-id deduplication, cycle-safe, bounded with explicit truncation, each source at the requested time through its own history",
+    "review": "review_contributions: supplier meaning when the link was recorded versus now; unaffected, affected, retired or unknown; no rebinding",
+    "validity": "Local structural validity never depends on suppliers; integration findings are separate"
   },
   "temporal_semantics": {
     "version": "1",

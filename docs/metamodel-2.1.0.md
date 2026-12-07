@@ -242,6 +242,65 @@ of traceability, not proof that the parent purpose is fulfilled. The report
 says so. Retired Intents are outside the active graph, and `as_of` reads the
 graph recorded at that time.
 
+## Federated intents
+
+Independently governed models can contribute to one another's purpose
+without a shared master copy (#65). A model declares a stable `model_id` in
+`imk.json`. The id is independent of where the model is stored. A record in
+another model is written `model_id::record_id`, so the same local id in two
+models never collides.
+
+The consumer keeps a catalogue, `federation.json`, at its root:
+`{"models": [{"model_id": "beta", "provider": {"kind": "local-folder", "path": "../beta"}}]}`.
+It is location, not meaning. Moving a provider is a catalogue edit and
+changes no relationship. A model that is not in the catalogue is not read.
+There is no registry, network, Git or credential.
+
+In 2.1.0 the consumer owns one relationship per contribution:
+`contributes_to`, from an external Intent (`beta::intent-core`) to one of
+its own Intents. Structural validation checks only what is local:
+- the local target must be an Intent;
+- the source must be qualified and in another model;
+- `model_id` must be declared (`federation.identity`);
+- duplicates are rejected (`rel.identity`).
+
+A supplier is never written, referenced back or copied. A contribution is
+not refinement, delivery, coverage or fulfilment. Local coverage still needs
+local Outcomes, refinement or a declared gap.
+
+`resolve_collective` (read-only; `intent`, `as_of`, `timezone`,
+`max_depth` up to 64, `max_nodes` up to 5000) follows the consumer's
+contributions into catalogued providers, then the providers' own
+contributions to those Intents, recursively. The catalogue of the root
+consumer bounds what is read. Each qualified record appears once with every
+path that reaches it. Edges keep their single owner, and reverse links are
+derived. Contribution cycles terminate and are reported; they are not
+evidence of anything. Limits truncate explicitly. A provider is read without
+taking its lock or running its recovery, so nothing, not even a lock file,
+is created in it, and a provider with an interrupted write is
+`unavailable`. Statuses: `resolved`, `retired` (with successor),
+`type-mismatch`, `absent`, `missing`, `denied`, `not-authorised`,
+`identity-mismatch` and `unavailable`. Anything but `resolved` makes the
+view incomplete.
+
+With `as_of`, the consumer and every supplier are read at that time through
+their own recorded history. The result gives each source's actual resolved
+transaction and time (`sources`, `consumer_time`). There is no global
+distributed snapshot, and a supplier whose history does not reach that time
+is `unavailable`, never current.
+
+`review_contributions` (read-only; optional `since`) compares, for each
+contribution, the supplier's Intent at the time the consumer recorded the
+link (from the consumer's journal) or at `since`, with now. The result is:
+- `unaffected` (same meaning, with a count of other supplier transactions);
+- `affected` (changed semantic fields, with the consumer's local dependants, for review);
+- `retired` (with successor, for review);
+- `unknown` (supplier unreadable, or its history does not reach that time).
+
+Nothing is rebound or rewritten.
+
+In 2.1.0 a retired Intent needs no coverage; it is outside the active graph.
+
 ## Recorded chronology
 
 The candidate's temporal primitive is the recorded journey of committed

@@ -119,6 +119,13 @@ Outcome only because children exist. Give each leaf purpose its own Outcome, or 
 what is unknown in `metadata.gaps` while discovery continues (status `partial`).
 `get_intent_coverage` separates coverage and readiness from structural validity;
 reaching an Outcome is not proof that the parent purpose is fulfilled.
+To show that another model's purpose contributes to yours, declare your
+`model_id` in `imk.json`, list the supplier in your `federation.json`, and add
+`contributes_to` from `supplier::intent-id` to your own Intent. Use an id read
+from the supplier, never a guessed one. Never edit the supplier or copy its
+records. A contribution is not your coverage, refinement or proof of fulfilment.
+Use `resolve_collective` to inspect and `review_contributions` after supplier
+changes; rebind a retired target only by your own reviewed change.
 History is recorded on every commit. A `references` link needs no pin: a
 realisation follows current meaning. To see earlier understanding, pass `as_of`
 (a date means the end of that local date; `timezone` defaults to UTC), or use

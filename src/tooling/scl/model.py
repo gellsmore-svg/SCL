@@ -133,6 +133,8 @@ class Loaded:
     captures: dict[str, str] = field(default_factory=dict)
     questions_changed: bool = False
     model_identity: str | None = None
+    authoring: dict[str, list[dict]] = field(default_factory=dict)
+    unchecked_sources: set[str] = field(default_factory=set)
 
     @property
     def by_id(self) -> dict[str, dict]:
@@ -282,6 +284,7 @@ def _evidence_finding(
     evidence: str,
     record_id: str,
     captured: str | None = None,
+    check_anchor: bool = True,
 ) -> Finding | None:
     if not isinstance(evidence, str) or ":" not in evidence:
         return Finding("ref.evidence", "evidence must be alias:path#anchor", record_id)
@@ -298,16 +301,10 @@ def _evidence_finding(
     file_path = contained_path(root, path_part)
     if file_path is None:
         return Finding("context.external", "evidence path escapes the repository", record_id)
-    if captured is None:
-        if not file_path.is_file():
-            return Finding("ref.evidence", f"cited file does not exist: {path_part}", record_id)
-        text = file_path.read_text(encoding="utf-8")
-    else:
-        text = captured
     if not sep or not anchor:
         return Finding("ref.evidence", "evidence is missing #anchor", record_id)
-    lines = text.splitlines()
-    if anchor.startswith("L") and anchor[1:2].isdigit():
+    line_anchor = anchor.startswith("L") and anchor[1:2].isdigit()
+    if line_anchor:
         body = anchor[1:]
         if "-L" in body:
             start_s, end_s = body.split("-L", 1)
@@ -316,7 +313,18 @@ def _evidence_finding(
         if not start_s.isdigit() or not end_s.isdigit():
             return Finding("ref.evidence", "malformed line anchor", record_id)
         start, end = int(start_s), int(end_s)
-        if start < 1 or end > len(lines) or start > end:
+        if start < 1 or start > end:
+            return Finding("ref.evidence", f"line anchor {anchor} is outside {path_part}", record_id)
+    if not check_anchor:
+        return None
+    if captured is None:
+        if not file_path.is_file():
+            return Finding("ref.evidence", f"cited file does not exist: {path_part}", record_id)
+        text = file_path.read_text(encoding="utf-8")
+    else:
+        text = captured
+    if line_anchor:
+        if end > len(text.splitlines()):
             return Finding("ref.evidence", f"line anchor {anchor} is outside {path_part}", record_id)
         return None
     if anchor not in text:
@@ -382,7 +390,7 @@ def _metadata(node: dict, findings: list[Finding], record_id: str) -> dict:
     return metadata
 
 
-def structural_findings(loaded: Loaded) -> list[Finding]:
+def structural_findings(loaded: Loaded, *, check_archives: bool = True) -> list[Finding]:
     findings: list[Finding] = []
     if loaded.metamodel is None:
         findings.extend(metamodel_findings(loaded.root))
@@ -453,6 +461,7 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
                 item,
                 record_id,
                 captured=captured if isinstance(captured, str) else None,
+                check_anchor=not isinstance(item, str) or item.partition(":")[0] not in loaded.unchecked_sources,
             )
             if found:
                 findings.append(found)
@@ -711,5 +720,5 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
     if version == "2.1.0":
         from scl.foundations import extension_findings
 
-        findings.extend(extension_findings(loaded))
+        findings.extend(extension_findings(loaded, check_archives=check_archives))
     return findings

@@ -180,7 +180,7 @@ def _acknowledged(node: dict) -> bool:
     return metadata.get("distinct_meaning") is True and isinstance(reason, str) and len(reason.strip()) >= 20
 
 
-def extension_findings(loaded: Loaded) -> list[Finding]:
+def extension_findings(loaded: Loaded, *, check_archives: bool = True) -> list[Finding]:
     findings: list[Finding] = []
     by_id = loaded.by_id
     findings.extend(_authority_findings(loaded, by_id))
@@ -190,7 +190,8 @@ def extension_findings(loaded: Loaded) -> list[Finding]:
     findings.extend(_linkage_findings(loaded, by_id))
     findings.extend(_epistemic_findings(loaded, by_id))
     findings.extend(_context_findings(loaded))
-    findings.extend(_pin_conflict_findings(loaded))
+    if check_archives:
+        findings.extend(_pin_conflict_findings(loaded))
     findings.extend(projection_findings(loaded))
     return findings
 
@@ -488,10 +489,11 @@ def _ground_ok(ground: str, loaded: Loaded) -> bool:
         return True
     if ":" not in ground:
         return False
-    from scl.model import _evidence_finding
+    from scl.model import _evidence_finding, path_part
 
     sources = {item.get("alias"): item for item in loaded.sources if isinstance(item, dict) and isinstance(item.get("alias"), str)}
-    return _evidence_finding(loaded.root, sources, ground, "") is None
+    return _evidence_finding(loaded.root, sources, ground, "", captured=loaded.captures.get(path_part(ground)),
+                             check_anchor=ground.partition(":")[0] not in loaded.unchecked_sources) is None
 
 
 def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
@@ -894,12 +896,12 @@ def _cited_aliases(records: dict) -> set[str]:
 def _file_digest(root: Path, relative: str, captures: dict | None = None) -> str | None:
     if captures and relative in captures and isinstance(captures[relative], str):
         return hashlib.sha256(captures[relative].encode("utf-8")).hexdigest()
-    path = root / relative
+    path = contained_path(root, relative)
     try:
-        if path.is_symlink() or not path.is_file():
+        if path is None or (root / relative).is_symlink() or not path.is_file():
             return None
         stat = path.stat()
-        key = (str(path), stat.st_mtime_ns, stat.st_size)
+        key = (str(path), stat.st_ino, stat.st_ctime_ns, stat.st_mtime_ns, stat.st_size)
         if key not in _SOURCE_DIGESTS:
             _SOURCE_DIGESTS[key] = hashlib.sha256(path.read_bytes()).hexdigest()
         return _SOURCE_DIGESTS[key]
@@ -923,6 +925,57 @@ def _git_digest(root: Path, ref: str, relative: str) -> str | None:
     if completed.returncode != 0:
         return None
     return hashlib.sha256(completed.stdout).hexdigest()
+
+
+def _git_bytes(root: Path, ref: str, relative: str) -> bytes | None:
+    """Bytes of an explicit git object, when the source names a ref. Never the working file."""
+    import subprocess
+
+    if not ref or ref.startswith("-") or relative.startswith("-"):
+        return None
+    try:
+        completed = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f"{ref}:{relative}"],
+                                   capture_output=True, check=False, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return completed.stdout if completed.returncode == 0 else None
+
+
+def selected_source_text(loaded: Loaded, time: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """Select text against declared or recorded digests and disclose unavailable evidence."""
+    captures: dict[str, str] = {}
+    not_checked: dict[str, str] = {}
+    for source in loaded.sources:
+        if not isinstance(source, dict) or not isinstance(source.get("path"), str) or not isinstance(source.get("alias"), str):
+            continue
+        if time.get("mode") != "as_of" and not isinstance(source.get("sha256"), str):
+            continue
+        alias, path = source["alias"], source["path"]
+        selected = selected_source(loaded, alias, time, include_bytes=True)
+        payload = selected.get("bytes")
+        if payload is not None:
+            try:
+                text = payload.decode("utf-8")
+                if path in captures and captures[path] != text:
+                    not_checked[alias] = "the selected source path has conflicting bytes"
+                else:
+                    captures[path] = text
+                continue
+            except UnicodeError:
+                pass
+        not_checked[alias] = ("no digest was recorded for this source at that time" if selected["status"] == "unrecorded"
+                              else "the selected source bytes are not available as UTF-8")
+    return captures, not_checked
+
+
+def historical_structural_findings(loaded: Loaded, time: dict) -> tuple[list[Finding], dict[str, str]]:
+    """structural_findings against the source bytes of the selected time."""
+    from dataclasses import replace
+    from scl.model import structural_findings
+
+    captures, not_checked = selected_source_text(loaded, time)
+    view = replace(loaded, captures={**loaded.captures, **captures}, unchecked_sources=set(not_checked))
+    return structural_findings(view), not_checked
 
 
 def source_status(root: Path, source: dict) -> str:
@@ -1015,80 +1068,12 @@ def foundation_contract(loaded: Loaded, foundation_id: str, projection: dict) ->
     }
 
 
-def _all_pins(loaded: Loaded) -> list[tuple[str, str]]:
-    found = []
-    for relationship in loaded.relationships:
-        if not isinstance(relationship, dict) or relationship.get("type") != "references":
-            continue
-        pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
-        if isinstance(relationship.get("to"), str) and isinstance(pin.get("revision"), str):
-            found.append((relationship["to"], pin["revision"]))
-    return found
-
-
 def current_foundation_revision(loaded: Loaded, foundation_id: str) -> str | None:
     """Digest of a foundation's current meaning. Read-only; pinning it mints the file."""
     projection = semantic_projection(loaded)
     if projection is None or active_version(loaded) != "2.1.0":
         return None
     return hashlib.sha256(canonical(foundation_contract(loaded, foundation_id, projection))).hexdigest()
-
-
-def _foundation_ids_in(loaded: Loaded) -> set[str]:
-    return {
-        node["id"] for node in loaded.nodes
-        if isinstance(node, dict) and node.get("type") == "Foundation" and isinstance(node.get("id"), str)
-    }
-
-
-def foundation_revision_writes(base: Loaded, candidate: Loaded) -> tuple[dict[str, bytes], dict]:
-    """Write one content-addressed revision per logical foundation whose meaning changed.
-
-    An unrelated foundation, a consumer-local edit, a pin move or a selection
-    change leaves a foundation's revision unchanged. Both the previous and the
-    new revision are written, so an existing pin to the earlier meaning resolves.
-    `info["foundations"]` maps each changed foundation to before/after; when
-    exactly one changed, `before` and `after` are repeated at the top level.
-    """
-    if active_version(candidate) != "2.1.0":
-        return {}, {}
-    projection = semantic_projection(candidate)
-    if projection is None:
-        return {}, {}
-    base_projection = semantic_projection(base) or projection
-    writes: dict[str, bytes] = {}
-    changed: dict[str, dict] = {}
-    base_ids, candidate_ids = _foundation_ids_in(base), _foundation_ids_in(candidate)
-    for foundation_id in sorted(base_ids | candidate_ids):
-        before = canonical(foundation_contract(base, foundation_id, base_projection)) if foundation_id in base_ids else None
-        after = canonical(foundation_contract(candidate, foundation_id, projection)) if foundation_id in candidate_ids else None
-        if before == after:
-            continue
-        entry: dict[str, str | None] = {"before": None, "after": None}
-        for key, payload in (("before", before), ("after", after)):
-            if payload is not None:
-                digest = hashlib.sha256(payload).hexdigest()
-                entry[key] = digest
-                writes[f"revisions/{digest}.json"] = payload
-        changed[foundation_id] = entry
-    # A pin to a foundation's current meaning must resolve even if that
-    # foundation never changed: mint its revision when a commit pins that exact
-    # digest. Content addressing makes this idempotent. Nothing else is written.
-    current: dict[str, str] = {}
-    payloads: dict[str, bytes] = {}
-    for foundation_id in sorted(candidate_ids):
-        payload = canonical(foundation_contract(candidate, foundation_id, projection))
-        current[foundation_id] = hashlib.sha256(payload).hexdigest()
-        payloads[foundation_id] = payload
-    for foundation_id, revision in _all_pins(candidate):
-        if current.get(foundation_id) == revision and not (candidate.root / "revisions" / f"{revision}.json").is_file():
-            writes.setdefault(f"revisions/{revision}.json", payloads[foundation_id])
-    if not changed:
-        return writes, {}
-    info: dict = {"foundations": changed, "current": current}
-    if len(changed) == 1:
-        info.update(next(iter(changed.values())))
-    return writes, info
 
 
 def _revision_aliased(root: Path, revision: str) -> bool:
@@ -1443,25 +1428,50 @@ def _public_time(time: dict | None) -> dict:
     return {key: value for key, value in time.items() if key != "source_digests"}
 
 
-def _source_check(loaded: Loaded, alias: str, time: dict) -> str:
-    """Whether a cited source's bytes are the ones the selected time recorded.
-
-    Current: a declared digest is checked, otherwise the present file is the
-    current source. As of a cutoff: the declared digest, or the digest the
-    journal recorded at that transaction, must match the working file or the
-    source's explicit git ref. Nothing else counts as verified.
-    """
+def selected_source(loaded: Loaded, alias: str, time: dict, *, include_bytes: bool = False) -> dict:
+    """Resolve a source identity and, on request, the bytes that match it."""
     declared = next((src for src in loaded.sources if isinstance(src, dict) and src.get("alias") == alias), None)
     if declared is None or not isinstance(declared.get("path"), str):
-        return "undeclared"
-    if time.get("mode") != "as_of":
-        if isinstance(declared.get("sha256"), str):
-            return source_status(loaded.root, declared)
-        return "current" if _file_digest(loaded.root, declared["path"]) is not None else "unavailable"
-    expected = declared.get("sha256") if isinstance(declared.get("sha256"), str) else (time.get("source_digests") or {}).get(alias)
+        return {"status": "undeclared", "sha256": None}
+    path = declared["path"]
+    expected = declared.get("sha256")
+    historical = time.get("mode") == "as_of"
     if not isinstance(expected, str):
-        return "unrecorded"
-    return source_status(loaded.root, {**declared, "sha256": expected})
+        expected = (time.get("source_digests") or {}).get(alias) if historical else None
+    if historical and expected is None:
+        return {"status": "unrecorded", "sha256": None}
+    present = _file_digest(loaded.root, path, loaded.captures)
+    if expected is None or expected == present:
+        status = "verified" if expected else "current" if present else "unavailable"
+        result = {"status": status, "sha256": expected or present}
+        if include_bytes and present:
+            source = loaded.captures.get(path)
+            try:
+                payload = source.encode("utf-8") if isinstance(source, str) else (loaded.root / path).read_bytes()
+            except OSError:
+                payload = None
+            if payload is not None and hashlib.sha256(payload).hexdigest() == present:
+                result["bytes"] = payload
+        return result
+    payload = _git_bytes(loaded.root, declared.get("ref") or "", path)
+    if payload is not None and hashlib.sha256(payload).hexdigest() == expected:
+        result = {"status": "verified-git", "sha256": expected}
+        if include_bytes:
+            result["bytes"] = payload
+        return result
+    return {"status": "changed" if present else "unavailable", "sha256": expected}
+
+
+def context_identity(loaded, realisation_id, selection, selected, edges, sources) -> str:
+    from scl.chronology import interpretation
+
+    projection = semantic_projection(loaded)
+    return hashlib.sha256(canonical({
+        "realisation": realisation_id, "selection": selection,
+        "records": {rid: project_record(node, projection) if projection else node for rid, node in selected.items()},
+        "relationships": sorted((project_relationship(rel, projection) if projection else rel for rel in edges), key=canonical),
+        "interpretation": interpretation(loaded.metamodel), "sources": sources,
+    })).hexdigest()
 
 
 def chronological_view(loaded: Loaded, realisation_id: str, selection: str, time: dict | None) -> dict:
@@ -1469,8 +1479,8 @@ def chronological_view(loaded: Loaded, realisation_id: str, selection: str, time
 
     Foundation meaning is the referenced foundations' records in that same
     state, and local meaning is the realisation's own records in it, so the
-    two can never come from different times. A reference needs no pin. The
-    foundation digests are internal identity, not something a user manages.
+    two can never come from different times. Identity follows the selected
+    records, their relationship graph, and the sources they cite.
     """
     time = time or {"mode": "current"}
     references = _references(loaded, realisation_id)
@@ -1487,77 +1497,75 @@ def chronological_view(loaded: Loaded, realisation_id: str, selection: str, time
     records = {record_id: node for record_id, node in by_id.items()
                if isinstance(node, dict) and _node_foundation(node, record_id, by_id) in foundations}
     local = local_live - set(records)
-    edges = [rel for rel in loaded.relationships if isinstance(rel, dict) and (rel.get("from") in records or rel.get("from") in local)]
+    relationships = [rel for rel in loaded.relationships if isinstance(rel, dict)
+                     and isinstance(rel.get("from"), str) and isinstance(rel.get("to"), str)]
+    edges_by_source: dict[str, list[dict]] = {}
+    for rel in relationships:
+        edges_by_source.setdefault(rel["from"], []).append(rel)
     bodies = {**records, **{record_id: by_id[record_id] for record_id in local}}
-    unavailable: set[str] = set()
-    # Relevant semantic dependencies: explicit depends_on edges, and the
-    # grounds and targets of a claim's warrants. Not generic proximity.
-    needs: dict[str, list[str]] = {}
-    for relationship in edges:
-        if relationship.get("type") == "depends_on" and isinstance(relationship.get("to"), str):
-            needs.setdefault(str(relationship.get("from")), []).append(relationship["to"])
-    for record_id, body in bodies.items():
-        metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
-        needs.setdefault(record_id, []).extend(target for target in _warrant_references(metadata.get("epistemic"))
-                                               if target != record_id)
-    if selection == "foundation":
-        ids = set(local) | set(records)
-        pending = list(ids)
-    else:
-        ids = set(local)
-        pending = list(local)
-    while pending:
-        current = pending.pop()
-        for target in needs.get(current, []):
-            if target in ids or target in unavailable:
-                continue
-            if target in bodies:
-                ids.add(target)
-                pending.append(target)
-            else:
-                unavailable.add(target)
-    # A linkage states meaning among the records it joins. It belongs to this
-    # context when every endpoint is already here; it never pulls others in.
     for record_id, node in by_id.items():
-        if record_id in ids or not isinstance(node, dict) or node.get("type") != "Linkage":
-            continue
-        endpoints = _linkage_endpoints(node) or []
-        if endpoints and all(endpoint in ids for endpoint in endpoints):
-            ids.add(record_id)
-            bodies[record_id] = node
+        if node.get("type") in {"Linkage", "Domain"}:
+            bodies.setdefault(record_id, node)
+    bodies[realisation_id] = by_id[realisation_id]
+    ids = set(local) | set(foundations) | {realisation_id}
+    if selection == "foundation":
+        ids.update(records)
+    for fid in foundations:
+        bodies[fid] = by_id[fid]
+    unavailable: set[str] = set()
+    pending = list(ids)
+    while True:
+        while pending:
+            current = pending.pop()
+            body = bodies[current]
+            metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
+            needs = _warrant_references(metadata.get("epistemic"))
+            if body.get("type") == "Linkage":
+                needs.extend(_linkage_endpoints(body) or [])
+            needs.extend(rel["to"] for rel in edges_by_source.get(current, []) if rel.get("type") in {"depends_on", "owned_by"})
+            for target in needs:
+                if target in ids:
+                    continue
+                if target in bodies:
+                    ids.add(target)
+                    pending.append(target)
+                else:
+                    unavailable.add(target)
+        # Joined linkages can have dependencies and can themselves be endpoints.
+        for record_id, body in bodies.items():
+            if record_id in ids or body.get("type") != "Linkage":
+                continue
+            endpoints = _linkage_endpoints(body) or []
+            if endpoints and all(endpoint in ids for endpoint in endpoints):
+                ids.add(record_id)
+                pending.append(record_id)
+        if not pending:
+            break
+    from scl.model import CONTRIBUTES, qualified
+    edges = [rel for rel in relationships if rel["to"] in ids and
+             (rel["from"] in ids or (rel.get("type") == CONTRIBUTES and qualified(rel["from"])))]
+    selected = {record_id: bodies[record_id] for record_id in ids}
+    source_identities = {}
     sources = {}
-    for alias in sorted(_cited_aliases({record_id: bodies[record_id] for record_id in ids})):
-        status = _source_check(loaded, alias, time)
-        sources[alias] = status
-        if status not in {"verified", "verified-git", "current"}:
+    for alias in sorted(_cited_aliases(selected)):
+        source = selected_source(loaded, alias, time)
+        sources[alias] = source["status"]
+        declared = next((item for item in loaded.sources if isinstance(item, dict) and item.get("alias") == alias), {})
+        source_identities[alias] = {"path": declared.get("path"), "sha256": source["sha256"]}
+        if source["status"] not in {"verified", "verified-git", "current"}:
             unavailable.add(f"source:{alias}")
     projection = semantic_projection(loaded)
-    digests = {}
-    for fid in foundations:
-        if projection is None:
-            meaning = {rid: node for rid, node in records.items() if _node_foundation(node, rid, by_id) == fid}
-        else:
-            contract = foundation_contract(loaded, fid, projection)
-            meaning = {key: contract[key] for key in ("records", "relationships", "endpoints", "projection")}
-        digests[fid] = hashlib.sha256(canonical(meaning)).hexdigest()
+    meaning = {rid: project_record(node, projection) if projection else node for rid, node in selected.items()}
+    digests = {fid: hashlib.sha256(canonical({
+        rid: meaning[rid] for rid in ids if _node_foundation(bodies[rid], rid, by_id) == fid
+    })).hexdigest() for fid in foundations}
     local_revision = _local_revision(loaded, local)
     public = _public_time(time)
-    # The identity is the resolved meaning, not the time it was read at: an
-    # unrelated commit elsewhere leaves it unchanged, and two cutoffs with
-    # the same meaning share it. `time` says when.
-    # Records the context holds that are neither foundation nor local (a
-    # linkage among its records) are meaning too.
-    joined = sorted(ids - set(records) - set(local))
-    joined_meaning = {rid: (project_record(bodies[rid], projection) if projection else bodies[rid]) for rid in joined}
-    identity = hashlib.sha256(canonical({
-        "realisation": realisation_id, "selection": selection, "foundations": digests, "local": local_revision,
-        **({"joined": joined_meaning} if joined else {}),
-    })).hexdigest()
+    identity = context_identity(loaded, realisation_id, selection, selected, edges, source_identities)
     return {
         "realisation": realisation_id, "selection": selection, "status": "resolved", "rule": None, "message": "",
-        "ids": ids, "local": local, "records": records,
-        "bodies": {record_id: bodies[record_id] for record_id in ids},
-        "endpoints": {}, "edges": edges, "owners": _owners_from_edges(edges),
+        "ids": ids, "local": local, "records": {rid: records[rid] for rid in ids & records.keys()},
+        "bodies": selected, "endpoints": {}, "edges": edges, "owners": _owners_from_edges(edges),
         "revisions": [], "pins": {}, "foundations": digests, "local_revision": local_revision, "identity": identity,
         "unavailable": sorted(unavailable), "projections": {}, "sources": sources,
         "complete": not unavailable, "time": public,
@@ -1749,7 +1757,9 @@ def _pin_conflict_findings(loaded: Loaded) -> list[Finding]:
     Different foundation revisions are not a conflict.
     """
     findings = []
-    for realisation_id in sorted(consumed_foundations(loaded)):
+    pinned = {rel.get("from") for rel in loaded.relationships if isinstance(rel, dict)
+              and rel.get("type") == "references" and isinstance(rel.get("from"), str) and "pin" in rel}
+    for realisation_id in sorted(pinned):
         view = context_view(loaded, realisation_id)
         if view is None or (view["status"] != "conflict" and view["rule"] != "revision.foundation"):
             continue
@@ -2004,12 +2014,13 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str, time: dict 
     }
 
 
-def scope_report(loaded: Loaded) -> dict:
-    from scl.model import structural_findings
+def scope_report(loaded: Loaded, time: dict | None = None) -> dict:
     from scl.questions import question_findings
 
-    structural = structural_findings(loaded)
-    model = list(structural) + question_findings(loaded.root)
+    structural, unchecked = historical_structural_findings(loaded, time or {"mode": "current"})
+    model = list(structural)
+    if (time or {}).get("mode") != "as_of":
+        model += question_findings(loaded.root)
     by_id = loaded.by_id
     owners = _owners(loaded)
     domains = {node["id"]: [] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Domain"}
@@ -2062,7 +2073,16 @@ def scope_report(loaded: Loaded) -> dict:
                     placed = True
         if not placed:
             global_findings.append(finding)
-    return {"domains": domains, "linkages": linkages, "model": model, "global": global_findings}
+    scoped_sources = {}
+    if unchecked:
+        for owner, grouping in (("domain", domains), ("linkage", linkages)):
+            for ident in grouping:
+                selected = {key: node for key, node in by_id.items() if key == ident or
+                            (owner == "domain" and ident in owners.get(key, []))}
+                aliases = _cited_aliases(selected)
+                scoped_sources[f"{owner}:{ident}"] = {key: reason for key, reason in unchecked.items() if key in aliases}
+    return {"domains": domains, "linkages": linkages, "model": model, "global": global_findings,
+            "not_checked_sources": unchecked, "scoped_sources": scoped_sources}
 
 
 def migration_plan(loaded: Loaded, target: str) -> dict:

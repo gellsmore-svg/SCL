@@ -35,7 +35,7 @@
     "belongs_to": "context",
     "references": "Realisation -> Foundation by stable logical identity; no required pin, date or snapshot. Time is selected by the resolved context.",
     "owned_by": "member record -> Domain",
-    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model only; not refinement, delivery or fulfilment"
+    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model; collective reads compose with eligible refinement and explicit dependencies"
   },
   "compatibility": {
     "accepts": [
@@ -88,7 +88,7 @@
       ],
       "operational": {
         "basis": "How the record was authored (stated, derived, inferred); not what it means.",
-        "provenance": "Where the record came from; evidence and warrant carry the grounds.",
+        "provenance": "Latest authoring event in current records; chronological history retains the earlier events. Evidence and warrants carry the grounds.",
         "inference": "Authoring trail for an inferred record.",
         "gaps": "Open review notes about the record.",
         "project": "Organisational grouping; belongs_to carries the semantic link.",
@@ -135,7 +135,7 @@
       "time_basis": "recorded UTC commit time",
       "date_only": "Inclusive end of requested local date, explicit timezone or documented UTC default.",
       "tie_break": "Deterministic transaction order; return actual resolved cutoff and ordering boundary.",
-      "effective_time": "Optional asserted applicability distinct from recorded knowledge; never backdate recorded history."
+      "effective_time": "Not implemented. Recorded time is the journey; add asserted applicability only if an actual requirement emerges. Never backdate recorded history."
     },
     "history": {
       "unit": "Atomic committed change set",

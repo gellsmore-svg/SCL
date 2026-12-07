@@ -64,7 +64,7 @@ class CompletionTests(unittest.TestCase):
             "op": "update_record", "id": "foundation-shared", "foundation_change": True,
             "patch": {"description": "Canonical context referenced by each realisation (reviewed)."},
         }])
-        after = self.commit(changed["data"]["proposal_id"])["data"]["foundation_revisions"]["after"]
+        after = self.commit(changed["data"]["proposal_id"])["data"]["legacy_archives"]["after"]
         for realisation in realisations:
             self.repin(realisation, after)
         return after
@@ -254,14 +254,14 @@ class CompletionTests(unittest.TestCase):
         owned = self.propose("Shared meaning owned by scripture", [
             _edge("owned_by", "requirement-shared-meaning", "domain-scripture", foundation=True),
         ])
-        first = self.commit(owned["data"]["proposal_id"])["data"]["foundation_revisions"]["after"]
+        first = self.commit(owned["data"]["proposal_id"])["data"]["legacy_archives"]["after"]
         self.repin("realisation-research", first)
         moved = self.propose("Shared meaning moves to narrative", [
             {"op": "remove_relationship", "id": "requirement-shared-meaning-owned_by-domain-scripture",
              "reason": "Ownership moves to the narrative domain.", "foundation_change": True},
             _edge("owned_by", "requirement-shared-meaning", "domain-narrative", foundation=True),
         ])
-        second = self.commit(moved["data"]["proposal_id"])["data"]["foundation_revisions"]["after"]
+        second = self.commit(moved["data"]["proposal_id"])["data"]["legacy_archives"]["after"]
         self.repin("realisation-book", second)
         return first, second
 

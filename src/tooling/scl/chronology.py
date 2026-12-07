@@ -162,7 +162,7 @@ def verify(entries: list[dict], expected_format: str = FORMAT) -> list[str]:
         if not isinstance(entry, dict) or entry.get("format") != expected_format:
             problems.append(f"entry {position} has an unknown format")
             break
-        if entry.get("seq") != position:
+        if type(entry.get("seq")) is not int or entry["seq"] != position:
             problems.append(f"entry {position} has sequence {entry.get('seq')}")
             break
         if entry.get("previous") != (_digest(previous) if previous else None):
@@ -176,6 +176,16 @@ def verify(entries: list[dict], expected_format: str = FORMAT) -> list[str]:
         if previous and moment < parse_time(previous["recorded_at"]):
             problems.append(f"entry {position} is recorded before entry {position - 1}")
             break
+        if expected_format == FORMAT:
+            changes = entry.get("changes")
+            if (not isinstance(changes, list)
+                    or any(not isinstance(change, dict) or change.get("kind") not in KINDS
+                           or not isinstance(change.get("id"), str) or "undo" not in change
+                           or "after_digest" not in change for change in changes)
+                    or any(not isinstance(entry.get(key), str) for key in (
+                        "prior_state_digest", "state_digest", "committed_revision", "proposal_id"))):
+                problems.append(f"entry {position} has invalid model history metadata")
+                break
         previous = entry
     return problems
 
@@ -216,8 +226,11 @@ def build_entry(before, candidate, proposal: dict, reviewer: str, payload: dict,
             if was != now_value:
                 # undo None: the item did not exist before this transaction.
                 undo = None if was is None else {"=": deepcopy(was)} if now_value is None else reverse_delta(now_value, was)
-                changes.append({"kind": kind, "id": key, "undo": undo,
-                                "after_digest": _digest(now_value) if now_value is not None else None})
+                change = {"kind": kind, "id": key, "undo": undo,
+                          "after_digest": _digest(now_value) if now_value is not None else None}
+                if kind == "records" and key in candidate.authoring:
+                    change["authoring"] = candidate.authoring[key]
+                changes.append(change)
     recorded = now.astimezone(dt_timezone.utc)
     held = False
     if last and recorded < parse_time(last["recorded_at"]):
@@ -336,7 +349,7 @@ def loaded_at(current, state: dict):
                    relationships=[state["relationships"][key] for key in sorted(state["relationships"])],
                    sources=[state["sources"][key] for key in sorted(state["sources"])],
                    questions=[state["questions"][key] for key in sorted(state["questions"])],
-                   metamodel=metamodel, captures={}, questions_changed=False)
+                   metamodel=metamodel, captures={}, questions_changed=False, authoring={})
 
 
 def _undo(state: dict, later: list[dict]) -> dict:
@@ -351,14 +364,16 @@ def _undo(state: dict, later: list[dict]) -> dict:
     return state
 
 
-def classification_entry(relative: str, document: dict, digest: str, count: int, last: dict | None, now: datetime) -> dict:
+def classification_entry(relative: str, document: dict, digest: str, count: int, last: dict | None, now: datetime,
+                         prior_revision: str | None = None) -> dict:
     """One recorded consumer classification. The document is small, so it is kept whole."""
     recorded = now.astimezone(dt_timezone.utc)
     held = bool(last and recorded < parse_time(last["recorded_at"]))
     if held:
         recorded = parse_time(last["recorded_at"])
     entry = {"format": CLASSIFICATION_FORMAT, "seq": count + 1, "recorded_at": format_time(recorded),
-             "previous": _digest(last) if last else None, "path": relative, "revision": digest, "document": document}
+             "previous": _digest(last) if last else None, "path": relative, "revision": digest,
+             "prior_revision": prior_revision, "document": document}
     if held:
         entry["clock_held"] = True
     return entry
@@ -386,9 +401,15 @@ def classification_at(entries: list[dict], current_revision: str, cutoff: dict) 
     if chosen is None:
         return {"status": "unavailable",
                 "message": f"Classification history begins at {entries[0]['recorded_at']}. Nothing earlier was recorded."}
-    if chosen is entries[-1] and current_revision != chosen["revision"]:
+    following = entries[chosen["seq"]] if chosen["seq"] < len(entries) else None
+    if following is None and current_revision != chosen["revision"]:
         return {"status": "unavailable",
                 "message": "The classification file was changed outside the service after its last recorded write, at an unknown time."}
+    if following is not None and "prior_revision" in following and following["prior_revision"] != chosen["revision"]:
+        # A later recorded write found a different file than this one left:
+        # something changed it in between, at an unknown time (#69).
+        return {"status": "unavailable",
+                "message": f"The classification file was changed outside the service between recorded writes {chosen['seq']} and {following['seq']}, at an unknown time."}
     return {"status": "resolved", "document": chosen["document"], "revision": chosen["revision"],
             "transaction": chosen["seq"], "recorded_at": chosen["recorded_at"]}
 
@@ -403,3 +424,23 @@ def summary(entry: dict) -> dict:
     if entry.get("clock_held"):
         data["clock_held"] = True
     return data
+
+
+def record_authoring(entries: list[dict], record: dict | None, record_id: str) -> tuple[dict, list[dict]]:
+    """Return recorded events by sequence plus any provenance preceding the journal."""
+    events = {}
+    state = deepcopy(record)
+    for entry in reversed(entries):
+        for change in entry["changes"]:
+            if change["kind"] != "records" or change["id"] != record_id:
+                continue
+            if change["after_digest"] != (_digest(state) if state is not None else None):
+                return events, []
+            after = (state or {}).get("metadata", {}).get("provenance", [])
+            # Copy before reverse truncation mutates the list.
+            after = list(after)
+            state = apply_delta(state, change["undo"]) if change["undo"] is not None else None
+            before = (state or {}).get("metadata", {}).get("provenance", [])
+            events[entry["seq"]] = change.get("authoring", after[len(before):])
+            break
+    return events, (state or {}).get("metadata", {}).get("provenance", [])

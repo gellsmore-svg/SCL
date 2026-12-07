@@ -172,7 +172,7 @@ class TemporalResolverTests(unittest.TestCase):
         self.journey()
         book = lambda as_of: self.read("find_records", query="worship", realisation="realisation-book", as_of=as_of)["data"]
         self.assertEqual(book(at(12))["total"], 0)
-        self.assertEqual([item["id"] for item in book(at(13))["items"]], ["requirement-worship-local"])
+        self.assertEqual([item["id"] for item in book(at(13))["items"]], ["domain-worship", "requirement-worship-local"])
 
     def test_consumers_read_at_different_dates_without_changing_references(self):
         self.journey()
@@ -301,6 +301,23 @@ class TemporalResolverTests(unittest.TestCase):
         self.change("Declare and cite the basis", changes, when)
         return source
 
+    def test_a_hand_edit_between_recorded_classification_writes_is_not_hidden(self):
+        self.journey()
+        self.classify(datetime(2026, 12, 7, 12, 15, tzinfo=UTC))
+        path = self.root / self.read("get_classification")["data"]["path"]
+        document = json.loads(path.read_text())
+        document["assignments"] = [a for a in document["assignments"] if a["group"] != "research.status"]
+        path.write_text(json.dumps(document, indent=2) + "\n")  # outside the service, time unknown
+        self.clock.now = datetime(2026, 12, 7, 15, tzinfo=UTC)
+        current = self.read("get_classification")["data"]
+        self.assertEqual(self.read("put_classification", document=current["document"],
+                                   expected_classification_revision=current["revision"])["status"], "ok")
+        self.clock.now = datetime(2026, 12, 7, 16, tzinfo=UTC)
+        between = self.read("get_classification", as_of=at(13))
+        self.assertEqual(between["findings"][0]["rule"], "history.unavailable")
+        self.assertIn("between recorded writes 1 and 2", between["findings"][0]["message"])
+        self.assertEqual(self.read("get_classification", as_of=at(15))["data"]["as_of"]["transaction"], 2)
+
     def test_incomplete_contexts_cannot_certify_classification(self):
         self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
         source = self.declare_basis(T["shared"])
@@ -333,7 +350,7 @@ class TemporalResolverTests(unittest.TestCase):
         self.assertEqual(refused["findings"][0]["rule"], "context.incomplete", refused)
         self.assertIn("source:basis", refused["findings"][0]["message"])
         whole = self.read("validate_model", as_of=at(10))["data"]
-        self.assertEqual((whole["validation_status"], whole["not_checked"]), ("valid", ["metamodel files", "question register file"]))
+        self.assertEqual((whole["validation_status"], whole["not_checked"]), ("partial", ["metamodel files", "question register file"]))
 
     def test_impact_follows_current_consumers_at_the_selected_time(self):
         self.journey()
@@ -422,6 +439,105 @@ class TemporalResolverTests(unittest.TestCase):
         self.assertNotEqual(book()["identity"], before)
         changed = self.read("diff_history", from_as_of=at(15, 0), realisation="realisation-book")["data"]["changes"]["items"]
         self.assertEqual([(c["id"], c["change"]) for c in changed], [("linkage-book-shared", "changed")])
+
+        self.change("A dependency of the joined linkage", [{"op": "add_relationship", "relationship": {
+            "type": "depends_on", "from": "linkage-book-shared", "to": "intent-shared",
+            "rationale": "Interpreting the example uses the shared purpose."}}],
+                    datetime(2026, 12, 7, 15, 30, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 15, 40, tzinfo=UTC)
+        resolved = self.read("get_record", record_id="intent-shared", realisation="realisation-book")
+        self.assertEqual(resolved["status"], "ok", resolved)
+
+    def test_context_identity_tracks_consumed_foundation_records_and_source_bytes(self):
+        self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
+        source = self.declare_basis(T["shared"])
+        def context():
+            return self.read("get_record", record_id="requirement-research-local",
+                             realisation="realisation-research")["data"]["context"]
+
+        before = context()
+        self.change("Edit another foundation record", [{"op": "update_record", "id": "intent-shared",
+                                                        "foundation_change": True,
+                                                        "patch": {"description": "Only another consumer needs this meaning."}}],
+                    datetime(2026, 12, 7, 11, tzinfo=UTC))
+        self.assertEqual(context()["identity"], before["identity"])
+        source.write_text("# Basis\n\nA different basis for the same claim.\n", encoding="utf-8")
+        self.assertNotEqual(context()["identity"], before["identity"])
+
+    def test_dated_validation_checks_evidence_against_the_bytes_of_that_time(self):
+        self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
+        source = self.declare_basis(T["shared"])
+        self.clock.now = T["late"]
+        source.write_text("# Rewritten\n\nThe heading the evidence cites is gone.\n", encoding="utf-8")
+        # Today the anchor is missing, so current validation fails.
+        self.assertEqual(self.read("validate_model")["findings"][0]["rule"], "ref.evidence")
+        # As of 10:30 the cited bytes are not available (no git): not rejected, not certified.
+        dated = self.read("validate_model", as_of=at(10))
+        self.assertEqual(dated["status"], "ok", dated)
+        self.assertEqual(set(dated["data"]["not_checked_sources"]), {"basis"})
+        self.assertFalse(dated["data"]["complete"])
+        scoped = self.read("validate_model", scope="domain:domain-scripture", as_of=at(10))
+        self.assertEqual(scoped["data"]["validation_status"], "partial", scoped)
+
+    def test_dated_validation_uses_bytes_from_an_explicit_git_ref(self):
+        import shutil
+        import subprocess
+        if shutil.which("git") is None:
+            self.skipTest("git is not installed")
+        git = lambda *args: subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True, check=True).stdout.strip()
+        (self.root / "docs").mkdir(exist_ok=True)
+        source = self.root / "docs" / "basis.md"
+        source.write_text("# Basis\n\nThe research note rests on this paragraph.\n", encoding="utf-8")
+        git("init", "-q")
+        git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "docs/basis.md")
+        git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "basis")
+        ref = git("rev-parse", "HEAD")
+        changes = [{"op": "declare_source", "source": {"alias": "basis", "path": "docs/basis.md", "ref": ref}}]
+        for node in json.loads((self.root / "knowledge/nodes/records.json").read_text()):
+            if node["type"] in {"Intent", "Outcome", "Model", "Requirement"}:
+                change = {"op": "update_record", "id": node["id"], "patch": {"metadata": {"evidence": ["basis:docs/basis.md#Basis"]}}}
+                if node.get("metadata", {}).get("authority", {}).get("kind") == "foundation":
+                    change["foundation_change"] = True
+                changes.append(change)
+        self.change("Declare a git-hosted basis", changes, T["shared"])
+        self.clock.now = T["late"]
+        source.write_text("# Rewritten\n\nGone.\n", encoding="utf-8")
+        dated = self.read("validate_model", as_of=at(10))
+        self.assertEqual(dated["status"], "ok", dated)
+        self.assertNotIn("not_checked_sources", dated["data"])
+        from base64 import b64decode
+        from scl.baseline import verify_export
+
+        exported = self.read("export_model", as_of=at(10), include_sources=True)["data"]
+        self.assertEqual(b64decode(exported["sources"][0]["content_base64"]),
+                         b"# Basis\n\nThe research note rests on this paragraph.\n")
+        self.assertTrue(verify_export(exported)["verified"], verify_export(exported))
+
+    def test_scoped_validation_keeps_relationship_findings_inside_the_context(self):
+        self.journey()
+        links_path = self.root / "knowledge/relationships/links.json"
+        links = json.loads(links_path.read_text())
+        for link in links:
+            if link["id"] in ("requirement-research-local-depends_on-requirement-shared-term",
+                              "requirement-book-local-depends_on-requirement-shared-meaning"):
+                link["rationale"] = "too short"
+        links_path.write_text(json.dumps(links, indent=2) + "\n")
+        research = self.read("validate_model", realisation="realisation-research")
+        found = {(f["rule"], f["record_id"]) for f in research["findings"]}
+        self.assertIn(("rel.rationale", "requirement-research-local-depends_on-requirement-shared-term"), found)
+        self.assertNotIn(("rel.rationale", "requirement-book-local-depends_on-requirement-shared-meaning"), found)
+
+    def test_scoped_impact_refuses_outside_targets_and_scopes_domains(self):
+        self.journey()
+        outside = self.read("analyse_impact", record_id="requirement-research-local", change_kind="internal",
+                            realisation="realisation-book")
+        self.assertEqual(outside["findings"][0]["rule"], "revision.context")
+        scoped = self.read("analyse_impact", record_id="requirement-shared-meaning", change_kind="revision",
+                           realisation="realisation-book")["data"]
+        self.assertEqual(scoped["scope_domains"], ["domain-narrative", "domain-worship"])
+        for key in ("affected_domains", "unaffected_domains", "unknown_domains"):
+            self.assertTrue(set(scoped[key]) <= set(scoped["scope_domains"]), (key, scoped[key]))
+        self.assertNotIn("domain-scripture", scoped["affected_domains"] + scoped["unaffected_domains"] + scoped["unknown_domains"])
 
     def test_scoped_reads_do_not_write(self):
         self.journey()

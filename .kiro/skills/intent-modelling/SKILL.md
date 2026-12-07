@@ -117,21 +117,25 @@ In 2.1.0, refine an Intent into genuinely more specific purposes to any depth,
 with several parents where meaning requires, never in a cycle. Do not add a parent
 Outcome only because children exist. Give each leaf purpose its own Outcome, or say
 what is unknown in `metadata.gaps` while discovery continues (status `partial`).
-`get_intent_coverage` separates coverage and readiness from structural validity;
-reaching an Outcome is not proof that the parent purpose is fulfilled.
+`get_intent_coverage` reports intent coverage readiness. Structural validity
+and fulfilment need their own checks.
 To show that another model's purpose contributes to yours, declare your
 `model_id` in `imk.json`, list the supplier in your `federation.json`, and add
 `contributes_to` from `supplier::intent-id` to your own Intent. Use an id read
 from the supplier, never a guessed one. Never edit the supplier or copy its
 records. A contribution is not your coverage, refinement or proof of fulfilment.
-Use `resolve_collective` to inspect and `review_contributions` after supplier
-changes; rebind a retired target only by your own reviewed change.
+Use `resolve_collective` to follow refining Intents, explicit dependencies and
+contributions. The requesting model's catalogue controls access throughout.
+Use `review_contributions` for changes to the supplier Intent or the
+dependencies it uses. Rebind a retired target through your own reviewed change.
 History is recorded on every commit. A `references` link needs no pin: a
 realisation follows current meaning. To see earlier understanding, pass `as_of`
 (a date means the end of that local date; `timezone` defaults to UTC), or use
 `get_history` and `diff_history`. Never add a pin or baseline to keep history.
 Move a legacy pin only through `plan_pin_migration` and a reviewed proposal.
-A product that needs a fixed baseline asks for `export_model`. An incomplete
-context cannot be validated or exported as conforming.
+Use `get_history` with the record `id` for earlier authoring provenance. A product
+that needs a fixed baseline asks for `export_model`. Check completeness and
+`not_checked`, especially when an export lists external references or omits source
+bytes.
 OQ-003 through OQ-007 are open in `meta/open-questions.md`. Do not treat the
 candidate as a release.

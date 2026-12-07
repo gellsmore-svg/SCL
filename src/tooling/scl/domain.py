@@ -68,7 +68,8 @@ def normalize(changes: list[dict], origin: str) -> list[dict]:
     return output
 
 
-def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | None) -> None:
+def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | None,
+                authoring: dict[str, list[dict]] | None) -> None:
     metadata = record.setdefault("metadata", {})
     # Record the basis and status from before this patch. A caller cannot
     # label a new inferred record as stated, and an update must not rewrite
@@ -89,8 +90,12 @@ def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | No
              "inference": metadata.get("inference"), "evidence": deepcopy(metadata.get("evidence", [])),
              "reviewer": reviewer, "previous_record_digest": digest(original) if original else None}
     # Never trust caller-supplied provenance, or erase historical changes on update.
-    history = deepcopy((original or {}).get("metadata", {}).get("provenance", []))
-    metadata["provenance"] = history + [entry]
+    if authoring is None:
+        history = deepcopy((original or {}).get("metadata", {}).get("provenance", []))
+        metadata["provenance"] = history + [entry]
+    else:
+        authoring.setdefault(record["id"], []).append(entry)
+        metadata["provenance"] = [entry]
     if proposal.get("origin") == "ai-inferred" or prior_basis == "inferred":
         metadata["basis"] = "derived"
     if record.get("status") == "proposed":
@@ -101,6 +106,9 @@ def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | No
 
 def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-review") -> tuple[Loaded, dict]:
     candidate = deepcopy(loaded)
+    from scl.model import active_version
+
+    authoring = candidate.authoring if active_version(candidate) == "2.1.0" else None
     nodes = candidate.by_id
     links = {r["id"]: r for r in candidate.relationships}
     affected, removed, destructive = set(), [], []
@@ -144,7 +152,7 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
             _check_record(node)
             if node.get("status") == "retired":
                 raise ServiceError("status.transition", "New records cannot start retired; use retire_record with a successor.", rid)
-            _provenance(node, proposal, reviewer, None)
+            _provenance(node, proposal, reviewer, None, authoring)
             nodes[rid] = node
             candidate.nodes.append(node)
             affected.add(rid)
@@ -181,10 +189,14 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
                 patch["metadata"] = {key: value for key, value in merged.items() if value is not None}
             nodes[rid].update(patch)
             _check_record(nodes[rid])
-            _provenance(nodes[rid], proposal, reviewer, old)
+            _provenance(nodes[rid], proposal, reviewer, old, authoring)
             affected.add(rid)
         elif op == "add_relationship":
             rel = deepcopy(change["relationship"])
+            if "pin" in rel:
+                # Pins are legacy data. Existing ones stay readable and migrate
+                # explicitly; new ones are not authored (#69).
+                raise ServiceError("realisation.pin", "Pins are no longer authored. Reference the foundation without a pin and read by date with as_of.", rel.get("id", ""))
             if rel["id"] in links or any((r["from"], r["type"], r["to"]) == (rel["from"], rel["type"], rel["to"]) for r in links.values()):
                 raise ServiceError("rel.identity", "Relationship already exists; reuse it.", rel["id"])
             links[rel["id"]] = rel

@@ -224,10 +224,78 @@ class ChronologyTests(unittest.TestCase):
         entry = Journal(JsonStorage(self.root)).entries()[1]
         undo = entry["changes"][0]["undo"]
         self.assertEqual(undo["keys"]["metadata"]["keys"]["order"], {"=": 7})
-        self.assertEqual(undo["keys"]["metadata"]["keys"]["provenance"], {"truncate": 1})
+        self.assertEqual(undo["keys"]["metadata"]["keys"]["provenance"], {"=": old["metadata"]["provenance"]})
+        history = self.service.execute("get_history", id="requirement-book-local")["data"]["entries"]
+        self.assertEqual([len(row["authoring"]) for row in history["items"]], [1, 1])
+        current = self.record("requirement-book-local")["data"]["record"]
+        self.assertEqual(current["metadata"]["provenance"], history["items"][0]["authoring"])
         for key in ("proposal_id", "title", "origin", "author", "reviewer", "base_revision", "committed_revision", "interpretation"):
             self.assertTrue(entry.get(key), key)
         self.assertEqual(entry["interpretation"]["version"], "2.1.0")
+
+    def test_compaction_preserves_legacy_reverse_deltas_and_receipts(self):
+        from unittest.mock import patch
+        from scl.domain import _provenance
+        from scl.governance import verify_transition
+        import shutil
+
+        rid = "requirement-book-local"
+        def old_writer(record, proposal, reviewer, original, authoring):
+            _provenance(record, proposal, reviewer, original, None)
+
+        def edit(order):
+            return self.change(f"Order {order}", [{"op": "update_record", "id": rid,
+                                                   "patch": {"metadata": {"order": order}}}],
+                               datetime(2026, 12, 7, order, tzinfo=UTC))
+
+        with patch("scl.domain._provenance", old_writer):
+            edit(10)
+            edit(11)
+        before = self.record(rid, as_of="2026-12-07T11:00:00Z")["data"]["record"]
+        self.assertEqual(len(before["metadata"]["provenance"]), 2)
+        base = Path(self.tmp.name) / "base"
+        shutil.copytree(self.root, base)
+        edit(12)
+        self.restart()
+        self.assertEqual(verify_transition(base, self.root, self.service.approval), [])
+        self.assertEqual(self.record(rid, as_of="2026-12-07T11:00:00Z")["data"]["record"], before)
+        events = self.service.execute("get_history", id=rid)["data"]["entries"]["items"]
+        self.assertEqual([len(entry["authoring"]) for entry in events], [1, 1, 1])
+        self.assertEqual([entry["authoring"][0] for entry in reversed(events[1:])], before["metadata"]["provenance"])
+        self.assertEqual(len(self.record(rid)["data"]["record"]["metadata"]["provenance"]), 1)
+
+        # Once this transition is the base, a history-only PR cannot change any entry.
+        shutil.copytree(self.root, base, dirs_exist_ok=True)
+        segment = Journal(JsonStorage(self.root)).segments()[0]
+        original = segment.read_text().splitlines()
+        segment.write_text("\n".join(original[:-1]) + "\n")
+        self.assertEqual(verify_transition(base, self.root, self.service.approval)[0].rule, "governance.history")
+        entries = list(map(json.loads, original))
+        entries[-1]["reviewer"] = "forged-reviewer"
+        segment.write_text("\n".join(map(json.dumps, entries)) + "\n")
+        self.assertEqual(verify_transition(base, self.root, self.service.approval)[0].rule, "governance.history")
+
+    def test_trusted_boundary_checks_classification_history_and_file(self):
+        import shutil
+        from scl.governance import verify_transition
+
+        base = Path(self.tmp.name) / "base"
+        shutil.copytree(self.root, base)
+        current = self.service.execute("get_classification")["data"]
+        current["document"]["groups"][0]["labels"].append("reviewed")
+        result = self.service.execute("put_classification", document=current["document"],
+                                      expected_classification_revision=current["revision"])
+        self.assertEqual(result["status"], "ok", result)
+        self.assertEqual(verify_transition(base, self.root, self.service.approval), [])
+        segment = Journal(JsonStorage(self.root), "classification").segments()[0]
+        original = json.loads(segment.read_text())
+        tampered = original | {"revision": "0" * 64}
+        segment.write_text(json.dumps(tampered) + "\n")
+        self.assertEqual(verify_transition(base, self.root, self.service.approval)[0].rule, "governance.history")
+        segment.write_text(json.dumps(original) + "\n")
+        path = self.root / "classification.json"
+        path.write_bytes(path.read_bytes() + b" ")
+        self.assertEqual(verify_transition(base, self.root, self.service.approval)[0].rule, "governance.history")
 
     def test_unrecorded_changes_are_diagnosed_not_absorbed(self):
         self.change("Recorded edit", [{"op": "update_record", "id": "requirement-book-local",
@@ -270,6 +338,22 @@ class ChronologyTests(unittest.TestCase):
         history = self.service.execute("get_history")["data"]
         self.assertFalse(history["verified"])
         self.assertIn("does not link", history["problems"][0])
+
+    def test_a_current_read_does_not_attribute_unrecorded_changes(self):
+        self.change("Recorded edit", [{"op": "update_record", "id": "requirement-book-local",
+                                       "patch": {"description": "Book note recorded through the service."}}],
+                    datetime(2026, 12, 7, 10, tzinfo=UTC))
+        clean = self.service.execute("analyse_impact", record_id="requirement-book-local", change_kind="internal")["data"]["time"]
+        self.assertEqual((clean["transaction"], clean.get("unrecorded_changes")), (1, None))
+        records = self.root / "knowledge" / "nodes" / "records.json"
+        nodes = json.loads(records.read_text())
+        next(n for n in nodes if n["id"] == "requirement-book-local")["description"] = "Edited by hand, outside the service."
+        records.write_text(json.dumps(nodes, indent=2) + "\n")
+        drifted = self.service.execute("analyse_impact", record_id="requirement-book-local", change_kind="internal")["data"]["time"]
+        self.assertIsNone(drifted["transaction"])
+        self.assertIsNone(drifted["recorded_at"])
+        self.assertTrue(drifted["unrecorded_changes"])
+        self.assertEqual(drifted["last_recorded"], {"transaction": 1, "recorded_at": "2026-12-07T10:00:00.000000Z"})
 
     def test_a_failed_commit_leaves_neither_model_nor_journal_changed(self):
         before = {p: p.read_bytes() for p in (self.root / "knowledge").rglob("*.json")}

@@ -148,7 +148,7 @@ class RecursiveIntentTests(unittest.TestCase):
         self.assertEqual(rows["intent-capability"]["descendant_outcomes"]["outcome-joint"], ["intent-joint"])
         self.assertEqual(rows["intent-purpose"]["uncovered_leaves"], [])
         self.assertTrue(rows["intent-purpose"]["product_ready"])
-        self.assertIn("do not prove", data["note"])
+        self.assertIn("intent coverage readiness", data["note"])
 
     def test_uncovered_leaf_is_invalid_and_a_declared_gap_is_discovery_not_readiness(self):
         self.graph()
@@ -233,6 +233,33 @@ class RecursiveIntentTests(unittest.TestCase):
                                               as_of="2026-12-08T11:00:00Z")["status"], "ok")
         absent = self.service.execute("get_intent_coverage", intent="intent-feature-two", as_of="2026-12-08T11:00:00Z")
         self.assertEqual(absent["findings"][0]["rule"], "history.absent")
+
+    def test_coverage_readiness_needs_active_traceability_on_every_branch(self):
+        from copy import deepcopy
+        from scl.intents import intent_coverage
+        from scl.storage import JsonStorage
+
+        self.commit([intent("review-root"), belongs("review-root"), intent("review-left"), intent("review-right"),
+                     refines("review-left", "review-root"), refines("review-right", "review-root"),
+                     *realised("review-left"), *realised("review-right")], at(10))
+        loaded = JsonStorage(self.root).load()
+
+        def readiness(model):
+            report = intent_coverage(model, "intent-review-root")
+            return next(row for row in report["intents"] if row["id"] == "intent-review-root")
+
+        self.assertTrue(readiness(loaded)["product_ready"])
+        for prefix in ("outcome", "model", "requirement"):
+            with self.subTest(retired=prefix):
+                changed = deepcopy(loaded)
+                changed.by_id[f"{prefix}-review-right"]["status"] = "retired"
+                row = readiness(changed)
+                self.assertFalse(row["product_ready"])
+                self.assertEqual(row["coverage"], "descendant")
+        changed = deepcopy(loaded)
+        changed.nodes.append({"id": "model-alternative", "type": "Model", "status": "planned"})
+        changed.relationships.append({"type": "serves", "from": "model-alternative", "to": "outcome-review-right"})
+        self.assertEqual(readiness(changed)["untraced_outcomes"], ["outcome-review-right"])
 
     def test_a_deep_wide_graph_is_checked_without_walking_every_path(self):
         import time

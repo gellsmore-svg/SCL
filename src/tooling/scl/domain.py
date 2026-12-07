@@ -71,6 +71,11 @@ def normalize(changes: list[dict], origin: str) -> list[dict]:
 def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | None,
                 authoring: dict[str, list[dict]] | None) -> None:
     metadata = record.setdefault("metadata", {})
+    # The basis this record carried as submitted, kept verbatim as a claim
+    # (#90). It never grants authority: committed basis and original_basis
+    # below are still normalised, so an agent-carried "stated" stays
+    # distinguishable from an agent inference without reading proposals.
+    claimed_basis = metadata.get("basis")
     # Record the basis and status from before this patch. A caller cannot
     # label a new inferred record as stated, and an update must not rewrite
     # the history of the record it replaced.
@@ -86,7 +91,7 @@ def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | No
         prior_status = original.get("status")
     entry = {"proposal_id": proposal["id"], "change_digest": digest(proposal["changes"]),
              "origin": proposal["origin"], "author_claim": proposal["author"],
-             "original_basis": prior_basis, "original_status": prior_status,
+             "original_basis": prior_basis, "claimed_basis": claimed_basis, "original_status": prior_status,
              "inference": metadata.get("inference"), "evidence": deepcopy(metadata.get("evidence", [])),
              "reviewer": reviewer, "previous_record_digest": digest(original) if original else None}
     # Never trust caller-supplied provenance, or erase historical changes on update.

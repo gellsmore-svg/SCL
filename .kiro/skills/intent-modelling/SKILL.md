@@ -91,6 +91,10 @@ Use `implemented` only with evidence, `partial` with `metadata.gaps`, and `plann
 for agreed future work. Proposal lifecycle and a record's intended status are separate.
 On integration, inferred basis becomes `derived` and proposed record status becomes
 `planned`; original basis, inference, evidence and review identity remain in provenance.
+Each provenance entry also keeps `claimed_basis`, the basis the record carried as
+submitted. It is a claim, not authority: an owner-stated record carried in an
+`ai-inferred` proposal still integrates as `derived`, but stays distinguishable from
+the agent's own inferences without reading proposals.
 Retire through `retire_record` with a same-type successor. Never remove historical records.
 
 Do not hand-edit generated traceability or role narratives. Read-only exports remain available.

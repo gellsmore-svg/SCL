@@ -1,0 +1,5 @@
+{
+  "purpose": "#70: amends the acceptance of requirement-optional-validated-model-export inside the open proposal-5dbad8f809ee533e576b07d8 (the record is uncommitted there).",
+  "requirement": "requirement-optional-validated-model-export",
+  "appended_acceptance": "A verified result means structural and content integrity of inert data only, and is reported as such; it is not authenticity, trust or authorship."
+}

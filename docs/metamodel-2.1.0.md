@@ -473,6 +473,13 @@ identify local scope and list any qualified external references explicitly.
 whole-model checks outside a realisation export. Export digests provide
 integrity checks. Authentication requires separate trust.
 
+An export is untrusted, inert data: nothing in it is evaluated, imported,
+installed, dispatched or fetched, and text that describes code stays text.
+Unknown fields, including execution or package directives, are refused even
+when the digest is recomputed. A verified result reports `meaning`:
+structural and content integrity only, not authenticity, trust or
+authorship (#70).
+
 ## Resolved realisation view
 
 Current and dated operations use the same selected record graph. The

@@ -10,7 +10,11 @@ validation result. It carries no creation time, so the same request on the
 same history gives the same bytes. Its digest covers everything else.
 
 `verify_export` and `ExportedModel` let a consumer check and read an export
-with no project checkout and no Git.
+with no project checkout and no Git. An export is untrusted, inert data:
+nothing in it is evaluated, imported, installed, dispatched or fetched, and
+text that looks like code stays text (#70). "Verified" means structural and
+content integrity only. The digest is not a signature: it says nothing about
+who made the export or whether to trust it.
 """
 from __future__ import annotations
 
@@ -23,6 +27,8 @@ import tempfile
 from pathlib import Path
 
 FORMAT = "scl-model-export-v1"
+INTEGRITY = ("Structural and content integrity of inert JSON data only; not authenticity, trust or authorship. "
+             "The digest is not a signature.")
 MAX_DOCUMENT_BYTES = 64 * 1024 * 1024
 MAX_SOURCE_BYTES = 32 * 1024 * 1024
 MAX_ITEMS = 250_000
@@ -303,7 +309,7 @@ def verify_export(document) -> dict:
                 problems += [f"{finding.rule}: {finding.message} ({finding.record_id})" for finding in findings]
     except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError) as exc:
         problems.append(str(exc))
-    return {"verified": not problems, "problems": problems, "not_checked": not_checked}
+    return {"verified": not problems, "problems": problems, "not_checked": not_checked, "meaning": INTEGRITY}
 
 
 class ExportedModel:

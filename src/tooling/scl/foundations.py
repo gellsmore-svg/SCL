@@ -2166,11 +2166,15 @@ def _consumer_classification_path(relative: str) -> bool:
 
 
 def _protected_classification_target(relative: str, config: dict, model_location: str) -> str | None:
+    from scl.export import DEFAULT_LAYOUT, generated_layout, generated_paths
+
     model = model_location.strip("/")
-    generated = {"TRACEABILITY.md", "docs/IOMR-developer-narrative.md"}
-    for role in ("developer", "tester", "power-user"):
-        generated.add(f"docs/REQUIREMENTS-{role}.md")
-        generated.add(f"docs/REQUIREMENTS-{role}-appendix.md")
+    # Both the configured and the default locations stay protected (#79).
+    generated = {"docs/IOMR-developer-narrative.md"} | generated_paths(DEFAULT_LAYOUT)
+    try:
+        generated |= generated_paths(generated_layout(config))
+    except ServiceError:
+        pass
     if relative in {"imk.json", "meta/open-questions.md", "meta/required-skills.md", "validate-framework.py", "imk"} or relative in generated:
         return "configuration or generated output"
     if relative.startswith("docs/REQUIREMENTS-") or relative.startswith("docs/IOMR-"):

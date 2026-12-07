@@ -1000,6 +1000,16 @@
           "acceptance": "Given the SCL framework repository, when files named open-questions*.md are listed, then the only one is meta/open-questions.md. Given a product project, a second register under meta/ or the model directory is reported, and an unrelated open-questions file elsewhere in the repository does not fail the project's validation."
         }
       }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-model-is-source-of-truth",
+      "patch": {
+        "metadata": {
+          "acceptance": "Given TRACEABILITY.md and the role narratives, when export runs again, then the bytes match. Hand edits fail validation. A product project may set where they are written (imk.json generated.traceability and generated.requirements); every writer, protector and checker uses that layout, the defaults are unchanged, and a layout outside the project, inside the model, meta/, .scl/ or .git/, or over a declared source is refused.",
+          "inference": "Acceptance extended for #79: the location of generated documents is project configuration, found when bootstrapping the Tirzah product model; the source-of-truth rule itself is unchanged."
+        }
+      }
     }
   ],
   "base_revision": "ea35d4086e97303e862e32cfa5b1794f2d4f06d00a397bfaa10bf7828de2449c",

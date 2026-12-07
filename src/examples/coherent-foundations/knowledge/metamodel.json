@@ -13,10 +13,22 @@
     "note": "Experimental 2.1.0 chronology-first candidate; active 2.0.0 unchanged. Earlier experimental pin data requires explicit compatibility/migration; never infer unavailable historical dates or silently convert a historical request to current.",
     "recordRewrite": false
   },
+  "federation": {
+    "catalogue": "consumer-local federation.json mapping model_id to a read-only local-folder provider; location, not meaning",
+    "model_identity": "imk.json model_id: a stable logical identity independent of location",
+    "ownership": "The consumer authors each contributes_to once; suppliers are never written, referenced back or copied",
+    "qualified_identity": "model_id::record_id; the same local id in two models stays distinct",
+    "resolution": "resolve_collective: recursive, qualified-id deduplication, cycle-safe, bounded with explicit truncation, each source at the requested time through its own history",
+    "review": "review_contributions: supplier meaning when the link was recorded versus now; unaffected, affected, retired or unknown; no rebinding",
+    "status": "experimental-implemented",
+    "validity": "Local structural validity never depends on suppliers; integration findings are separate",
+    "version": "1"
+  },
   "name": "iomr-evolved",
   "relationships": {
     "belongs_to": "context",
     "constrains": "Policy, Decision, or Requirement -> any record",
+    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model only; not refinement, delivery or fulfilment",
     "delivers": "Outcome -> Intent",
     "depends_on": "context",
     "involves": "Model -> Actor or System",

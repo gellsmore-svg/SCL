@@ -1,3 +1,13 @@
+# CURRENT NEXT TRANCHE — 7 December 2026, 22:00 UK
+Read this section first; earlier build instructions below are historical where superseded. #93 provenance claimed_basis fix and #94 governed migration mechanism are now merged (main 89a44c2). Do not redo either. Continue #89:
+1. Reconcile PR #91 onto latest main, diagnose prior mergeability, run validation and trusted replay; verify exact 80-change proposal revision, base and candidate with current code. Prepare clean PR and actual owner approval command/receipt path. Prior preview revision is not guaranteed unchanged after provenance fix. Integrate only after genuine authorised approval; no impersonation.
+2. After approved model integration, propose separate governed migrate_metamodel to 2.1.0 with verified stable model_id scl; reproduce rehearsal and obtain exact approval. Then complete bootstrap status/gate via reviewed transition. Do not migrate ahead of #91 integration without reconciling base.
+3. #90: claimed_basis is merged and available to consumers. Investigate explicit record-specific, source-grounded attestation distinct from normal approval; propose semantics and adversarial test, including untrusted origin claims. This is recommendation for owner review, not authorisation to promote records or implement a new authority policy by fiat. Communicate current compatible pin and limitations to consumer repos now.
+4. #68 remains a real hosted-policy gate: verify current status, report precise owner action, no broad policy relaxation. In parallel do RS-side proposal (#39), consumer/federation proving and #92 read-only collective question-view investigation per prior accepted scope. Build/test evidence-led gaps only. Prepare immutable release candidate (#40), no publication before approval and actual independent boundary success.
+Push verified increments and exact owner decisions required. Do not stop at planning.
+
+---
+
 # BUILD NEXT — evolved SCL, practical proving and release candidate
 Status: ACTIVE BUILD AUTHORISATION — 7 December 2026.
 Read owner execution issue #89 (all nine owner recommendations accepted), #90 provenance investigation and #92 collective question view investigation. Current main af21cc797dc93dc046f793e422248b99ee95f909 at review. Earlier owner-questions list is historical for the answered directions.

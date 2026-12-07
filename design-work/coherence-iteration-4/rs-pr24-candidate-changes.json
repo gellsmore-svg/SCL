@@ -1,0 +1,177 @@
+[
+  {
+    "op": "update_record",
+    "id": "proposition-created-world",
+    "patch": {
+      "metadata": {
+        "epistemic": {
+          "statement_type": "premise",
+          "adoption": "adopted",
+          "applicability": "created world",
+          "warrants": [
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "The earlier revelation warrant cited only the manuscript sentence that states this claim; that is attribution. The revelation grounds are not yet cited."
+            }
+          ],
+          "roles": [
+            "rs:scriptural/theological constraint"
+          ],
+          "attribution": [
+            "cbo-second-edition:books/coherent-biblical-ontology-second-edition.md#God created a real world, distinct from himself, and upholds it"
+          ]
+        },
+        "statement": null
+      }
+    },
+    "foundation_change": true
+  },
+  {
+    "op": "update_record",
+    "id": "proposition-relational-primacy",
+    "patch": {
+      "metadata": {
+        "epistemic": {
+          "statement_type": "hypothesis",
+          "adoption": "provisional",
+          "applicability": "created physical order",
+          "warrants": [
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "No grounds for this claim are cited yet; adoption is unchanged."
+            },
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "The earlier compatibility warrant cited only the manuscript sentence that states this claim; that is attribution. The compatibility grounds are not yet cited."
+            }
+          ],
+          "roles": [
+            "rs:RS working hypothesis"
+          ],
+          "attribution": [
+            "cbo-second-edition:books/coherent-biblical-ontology-second-edition.md#Created physical order is relational at its foundation"
+          ]
+        },
+        "statement": null
+      }
+    },
+    "foundation_change": true
+  },
+  {
+    "op": "update_record",
+    "id": "proposition-runtime-order",
+    "patch": {
+      "metadata": {
+        "epistemic": {
+          "statement_type": "definition",
+          "adoption": "undetermined",
+          "applicability": "created runtime order",
+          "warrants": [
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "No grounds for this claim are cited yet; adoption is unchanged."
+            }
+          ],
+          "roles": [
+            "rs:working definition"
+          ]
+        },
+        "statement": null
+      }
+    },
+    "foundation_change": true
+  },
+  {
+    "op": "update_record",
+    "id": "proposition-admissibility",
+    "patch": {
+      "metadata": {
+        "epistemic": {
+          "statement_type": "inference",
+          "adoption": "adopted",
+          "applicability": "formal models",
+          "warrants": [
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "The earlier demonstration warrant cited only the manuscript sentence that states this claim; that is attribution. The demonstration grounds are not yet cited."
+            }
+          ],
+          "roles": [
+            "rs:mathematical result"
+          ],
+          "attribution": [
+            "cbo-second-edition:books/coherent-biblical-ontology-second-edition.md#Admissibility (forbidding) is distinct from tendency (favouring)"
+          ]
+        },
+        "statement": null
+      }
+    },
+    "foundation_change": true
+  },
+  {
+    "op": "update_record",
+    "id": "proposition-coherence-not-truth",
+    "patch": {
+      "metadata": {
+        "epistemic": {
+          "statement_type": "hypothesis",
+          "adoption": "rejected",
+          "applicability": "accounts of created order",
+          "warrants": [
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "The earlier contrary warrant cited only the manuscript sentence that states this claim; that is attribution. The contrary grounds are not yet cited."
+            }
+          ],
+          "roles": [
+            "rs:rejected claim"
+          ],
+          "attribution": [
+            "cbo-second-edition:books/coherent-biblical-ontology-second-edition.md#A coherent account is thereby true"
+          ]
+        },
+        "statement": null
+      }
+    },
+    "foundation_change": true
+  },
+  {
+    "op": "update_record",
+    "id": "proposition-admissibility-created",
+    "patch": {
+      "metadata": {
+        "epistemic": {
+          "statement_type": "hypothesis",
+          "adoption": "provisional",
+          "applicability": "created order",
+          "warrants": [
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "No grounds for this claim are cited yet; adoption is unchanged."
+            },
+            {
+              "kind": "unresolved",
+              "grounds": [],
+              "rationale": "The earlier compatibility warrant cited only the manuscript sentence that states this claim; that is attribution. The compatibility grounds are not yet cited."
+            }
+          ],
+          "roles": [
+            "rs:RS working hypothesis"
+          ],
+          "attribution": [
+            "cbo-second-edition:books/coherent-biblical-ontology-second-edition.md#Admissibility (forbidding) is distinct from tendency (favouring)"
+          ]
+        },
+        "statement": null
+      }
+    },
+    "foundation_change": true
+  }
+]

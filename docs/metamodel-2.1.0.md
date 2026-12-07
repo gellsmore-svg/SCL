@@ -226,8 +226,8 @@ purpose still in discovery is recorded honestly. A silent gap is
 Only local `delivers` and `refines` count; an external contribution is not
 local coverage.
 
-`get_intent_coverage` (read-only; `intent`, `as_of`, `timezone`, paging)
-reports, per active Intent:
+`get_intent_coverage` (read-only; `intent`, `as_of`, `timezone`,
+`proposal_id`, paging) reports, per active Intent:
 - its parents and children;
 - whether it is a leaf;
 - `coverage`: `direct`, `descendant`, `both` or `none`;
@@ -240,7 +240,13 @@ A subtree is product-ready only when every leaf has a traceable Outcome,
 nothing in it declares a gap, and no cycle touches it. Coverage is evidence
 of traceability, not proof that the parent purpose is fulfilled. The report
 says so. Retired Intents are outside the active graph, and `as_of` reads the
-graph recorded at that time.
+graph recorded at that time. With `proposal_id`, the report covers an open
+proposal's candidate, computed in memory and never written, so a first
+proposal on an empty model can be reviewed before approval (#77). The result
+adds `proposal` (id, revision, state, `candidate_valid`, finding count).
+A proposal whose base is not the live model is `revision.conflict`, a
+closed one is `proposal.state`, and `as_of` with `proposal_id` is
+`history.scope`.
 
 ## Federated intents
 

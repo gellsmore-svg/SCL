@@ -1,0 +1,5 @@
+{
+  "purpose": "#77: amends the acceptance of requirement-intent-recursive-outcome-coverage inside the open proposal-5dbad8f809ee533e576b07d8 (the record is uncommitted there).",
+  "requirement": "requirement-intent-recursive-outcome-coverage",
+  "appended_acceptance": "Coverage and readiness can be inspected for an open proposal's candidate before it is committed, without writing, and a proposal whose base is no longer the live model is refused rather than reported."
+}

@@ -197,7 +197,7 @@
             "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context",
             "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
           ],
-          "acceptance": "Given shared/local changes, a single resolved date yields matching records, edges, authority, warrants and classification across all scoped operations. Current follows committed changes; explicit earlier cutoff excludes later edits, local-only additions and ownership moves. A foreign local record does not leak, missing semantic dependencies/source/history produce typed incomplete results, conformance cannot falsely pass, and unscoped reads remain useful. A transaction with multiple changes or tied timestamps has deterministic atomic visibility; CLI/MCP parity and no read writes."
+          "acceptance": "Given shared/local changes, a single resolved date yields matching records, edges, authority, warrants and classification across all scoped operations. Current follows committed changes; explicit earlier cutoff excludes later edits, local-only additions and ownership moves. A foreign local record does not leak, missing semantic dependencies/source/history produce typed incomplete results, conformance cannot falsely pass, and unscoped reads remain useful. A transaction with multiple changes or tied timestamps has deterministic atomic visibility; CLI/MCP parity and no read writes. The context identity reflects the resolved meaning only: an unrelated commit outside the context leaves it unchanged, and the actual cutoff is reported separately."
         }
       }
     },
@@ -564,6 +564,22 @@
         "to": "model-chronological-understanding",
         "rationale": "Constrains optional product use without imposing baseline administration on knowledge.",
         "id": "requirement-optional-validated-model-export-specifies-model-chronological-understanding"
+      }
+    },
+    {
+      "op": "update_question",
+      "id": "OQ-004",
+      "patch": {
+        "Resolution": "Unresolved. Candidate direction under review (owner direction, 7 December 2026): chronology of evolving understanding is the temporal primitive. References carry no compulsory pin; current is the default and a recorded date or time is an ordinary read; legacy pins migrate explicitly. See decision-oq004-independent-foundations. Implementation evidence: design-work/chronological-understanding/step-1 to step-4b evidence and REVIEW.md. The question's pin wording predates the correction; the owner decides closure.",
+        "Evidence": "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+      }
+    },
+    {
+      "op": "update_question",
+      "id": "OQ-002",
+      "patch": {
+        "Resolution": "Unresolved. Candidate direction under review (owner answer to review question 19, 7 December 2026): a consumer-owned execution adapter; SCL defines the input (criteria by date or validated export) and the evidence contract, with no general execution engine or path finding. Evidence: design-work/chronological-understanding/step-4a-product-evidence.md. The owner decides closure.",
+        "Evidence": "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Questions and approval"
       }
     }
   ],

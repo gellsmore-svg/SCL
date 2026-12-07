@@ -49,7 +49,23 @@ and reading the whole journal on every commit):
 | Current `get_record` (ms) | 8 |
 | `as_of` newest / middle / oldest (ms) | 127 / 4,603 / 6,139 |
 
-The rerun after the optimisations is recorded below when it completes.
+After the optimisations (undo in place; a commit reads only the last
+segment), same machine, same workload:
+
+| Measure | Before | After |
+|---|---|---|
+| Journal bytes per commit | 1,058 | 1,058 |
+| Journal segments | 8 | 8 |
+| Chain verified, no gaps | not checked | yes |
+| Commit, first tenth / last tenth (ms) | 122 / 346 | 130 / 328 |
+| Current `get_record` (ms) | 8 | 10 |
+| `as_of` newest / middle / oldest (ms) | 127 / 4,603 / 6,139 | 131 / 117 / 109 |
+
+A dated read now costs about the same at any depth: one copy of the
+model and its digest dominate, not the number of later transactions. The
+commit time still rises because `records.json` grows from about 34 KB to about 1 MB
+through appended provenance (finding 3 below). The journal no longer
+contributes to that rise.
 
 ## Findings while building
 

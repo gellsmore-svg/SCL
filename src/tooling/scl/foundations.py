@@ -1572,9 +1572,19 @@ def context_view(loaded: Loaded, realisation_id: str, time: dict | None = None) 
         return view
     if not pins:
         return chronological_view(loaded, realisation_id, selection, time)
-    # Legacy pins stay readable only for a current read, through the earlier
-    # pin resolver, until they are migrated explicitly (step 3).
-    if (time or {}).get("mode") == "as_of" or len(_references(loaded, realisation_id)) != len(pins):
+    mixed = len(_references(loaded, realisation_id)) != len(pins)
+    if (time or {}).get("mode") == "as_of" and not mixed and all(
+        current_foundation_revision(loaded, foundation_id) == revision for foundation_id, revision in pins
+    ):
+        # At this cutoff each pin named exactly the foundation meaning recorded
+        # then, so the dated view is what the pin meant. Nothing is rebased.
+        view = chronological_view(loaded, realisation_id, selection, time)
+        view["pins"] = {foundation_id: revision for foundation_id, revision in pins}
+        view["revisions"] = [revision for _foundation_id, revision in pins]
+        return view
+    # Otherwise legacy pins stay readable only for a current read, through the
+    # earlier pin resolver, until they are migrated explicitly.
+    if (time or {}).get("mode") == "as_of" or mixed:
         message = _LEGACY_DATED if (time or {}).get("mode") == "as_of" else _LEGACY_MIXED
         view = _incomplete_view(loaded, realisation_id, local_live, pins, "history.legacy", message, "unresolved", selection)
         view.update(time=_public_time(time), foundations={})

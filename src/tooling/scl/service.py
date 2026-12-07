@@ -54,6 +54,7 @@ OPERATIONS = {
     "validate_scopes": "Report domain, linkage, global and whole-model validity separately.",
     "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
+    "plan_pin_migration": "Dry-run the explicit migration of legacy pinned references: archive status, meaning compared with current, recorded dates if any, and the changes to propose. This does not write.",
     "get_classification": "Read consumer label groups and assignments. as_of reads the classification recorded at that date or time.",
     "validate_classification": "Validate label configuration and assignments without changing the model. as_of validates the recorded classification against the model at that date or time.",
     "put_classification": "Store a valid consumer classification file outside the semantic revision.",
@@ -61,7 +62,7 @@ OPERATIONS = {
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
                    "get_dependants", "get_model_revision", "get_history", "diff_history", "get_proposal", "preview_change", "validate_proposal",
                    "list_questions", "validate_model", "validate_scopes", "analyse_impact",
-                   "plan_metamodel_migration", "get_classification", "validate_classification"}
+                   "plan_metamodel_migration", "plan_pin_migration", "get_classification", "validate_classification"}
 
 
 def proposal_revision(proposal):
@@ -371,7 +372,9 @@ class ModelService:
             stored = records.get(record_id) if isinstance(records, dict) else None
             if not isinstance(stored, dict):
                 raise ServiceError("revision.unavailable", "Pinned revision is not available. The live record was not returned.", record_id)
-            return {"record": stored, "revision": revision}
+            return {"record": stored, "revision": revision, "archive": {
+                "format": document.get("format") or "legacy", "dated": False,
+                "note": "An archived pin snapshot. It carries no recorded time and is read only by explicit revision."}}
         if record_id not in loaded.by_id:
             raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
         node = loaded.by_id[record_id]
@@ -799,6 +802,13 @@ class ModelService:
                 "The context is incomplete at this time: " + ", ".join(view["unavailable"]) + "."})
         report["context"] = view_metadata(view)
         return report
+
+    def _plan_pin_migration(self, realisation: str | None = None):
+        from scl.chronology import Journal
+        from scl.legacy import pin_migration_plan
+
+        realisation = self._realisation_param(realisation)
+        return pin_migration_plan(self.storage.load(), Journal(self.storage).entries(), realisation)
 
     def _plan_metamodel_migration(self, target: str = "2.1.0"):
         from scl.foundations import migration_plan

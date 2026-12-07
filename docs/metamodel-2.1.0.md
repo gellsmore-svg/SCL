@@ -358,6 +358,39 @@ Validation runs against the model and scope at the time of the call.
 
 ## Migration
 
+### Legacy pins
+
+A pin named a content-addressed foundation revision and carried no time.
+Moving a pinned consumer to chronology is a decision, so nothing converts
+pins automatically. `plan_pin_migration` (read-only, optional
+`realisation`) reports, for each pinned `references` link:
+
+- `archive`: whether `revisions/<sha>.json` verifies (`resolved`,
+  `partial` for a legacy envelope, `unavailable` or `invalid`);
+- `meaning`: `unchanged` when the pinned meaning equals the current
+  foundation, `diverged` (with `differing_records`) when it does not, and
+  `unknown` when the archive cannot show it (an earlier envelope stored
+  another projection, or there is no archive);
+- `recorded`: the recorded transactions in which the foundation had exactly
+  that meaning (`from`, `until`, `still_current`), found by walking the
+  verified journal back from now. Otherwise `null`, with `undated_reason`.
+  No date is invented;
+- `changes`: the proposal changes that replace the pinned link with an
+  ordinary one. The new link's rationale states the pin, whether meaning
+  diverged, and the recorded date if any.
+
+Applying `changes` is an ordinary proposal with ordinary review. The removed
+pinned link stays in the journal, and `revisions/` is never changed.
+`get_record` with `revision` still reads an archived snapshot, labelled
+`archive.dated: false`. A dated scoped read of a realisation that still has
+a pin resolves only where each pin equals the foundation meaning recorded at
+that cutoff, because the view is then exactly what the pin meant.
+Elsewhere it is `history.legacy`. A project with no journal is
+`unrecorded`: its pins are undated, and dated reads are unavailable until
+recorded history begins with its next commit.
+
+### Metamodel version
+
 `plan_metamodel_migration` is read-only. `dry_run` is true and `writes` is
 false. Moving 2.0.0 to 2.1.0 is a version-field change of `imk.json` and
 `metamodel.json` together, done by a person in git. Record arrays are not

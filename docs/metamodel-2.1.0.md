@@ -318,6 +318,28 @@ invented, and those dates read as unavailable. The journal is written for
 every project, because it is storage, not part of the 2.0.0 or 2.1.0
 record contract.
 
+## Optional validated export
+
+`export_model` (read-only; `as_of`, `timezone`, `realisation`,
+`include_sources`) returns a portable JSON baseline for a product consumer
+that asks for one. Ordinary reads never create one. It holds the records
+and relationships of the whole model or of one realisation's context, the
+full metamodel as `interpretation`, the resolved `time` (and `context` for a
+realisation), each source's alias, path, ref, status and the SHA-256 of the
+bytes selected at that time (with the bytes on request, when they verify),
+a validation result and a `digest` over everything else. It has no creation
+time, so the same request on the same history gives the same bytes. An
+invalid model is `export.invalid`. An incomplete context, including a cited
+source whose bytes do not match, is `export.incomplete`. Neither is
+exported as a baseline.
+
+`scl.baseline.verify_export` and `ExportedModel` check and read an export
+with no project and no Git: digest, shape, recorded validity and, for a
+whole-model export, structural re-validation. Source anchors are re-checked
+only when the source bytes are included, and are otherwise listed under
+`not_checked`. A context export is a partial graph, validated as conforming
+when exported. The consumer saves and archives the JSON as it chooses.
+
 ## Resolved realisation view
 
 Every scoped read (`find_records`, `get_record`, `get_trace`,

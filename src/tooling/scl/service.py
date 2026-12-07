@@ -54,6 +54,7 @@ OPERATIONS = {
     "validate_scopes": "Report domain, linkage, global and whole-model validity separately.",
     "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
+    "export_model": "Return an optional validated portable JSON export of the model, or one realisation's context, at current or a recorded date. Refuses an invalid model or incomplete context. Ordinary reads never create one; this does not write.",
     "plan_pin_migration": "Dry-run the explicit migration of legacy pinned references: archive status, meaning compared with current, recorded dates if any, and the changes to propose. This does not write.",
     "get_classification": "Read consumer label groups and assignments. as_of reads the classification recorded at that date or time.",
     "validate_classification": "Validate label configuration and assignments without changing the model. as_of validates the recorded classification against the model at that date or time.",
@@ -62,7 +63,7 @@ OPERATIONS = {
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
                    "get_dependants", "get_model_revision", "get_history", "diff_history", "get_proposal", "preview_change", "validate_proposal",
                    "list_questions", "validate_model", "validate_scopes", "analyse_impact",
-                   "plan_metamodel_migration", "plan_pin_migration", "get_classification", "validate_classification"}
+                   "plan_metamodel_migration", "plan_pin_migration", "export_model", "get_classification", "validate_classification"}
 
 
 def proposal_revision(proposal):
@@ -802,6 +803,45 @@ class ModelService:
                 "The context is incomplete at this time: " + ", ".join(view["unavailable"]) + "."})
         report["context"] = view_metadata(view)
         return report
+
+    def _export_model(self, as_of: str | None = None, timezone: str = "UTC", realisation: str | None = None,
+                      include_sources: bool = False):
+        from scl.baseline import build_export
+        from scl.findings import Finding
+        from scl.foundations import _cited_aliases, _file_digest, _source_check
+        from scl.model import metamodel_findings, structural_findings
+
+        if not isinstance(include_sources, bool):
+            raise ServiceError("request.shape", "include_sources must be true or false.")
+        realisation = self._realisation_param(realisation)
+        loaded, time = self._temporal(as_of, timezone)
+        view = None
+        if realisation is not None:
+            view = self._resolved_view(loaded, realisation, time=time)
+            findings = [f for f in structural_findings(loaded) if f.record_id in view["ids"] or f.record_id == realisation]
+            aliases = sorted(_cited_aliases(view["bodies"]))
+        else:
+            findings = structural_findings(loaded) + (metamodel_findings(self.root) if as_of is None else [])
+            aliases = sorted(src["alias"] for src in loaded.sources if isinstance(src, dict) and "alias" in src)
+        status = {}
+        incomplete = list(view["unavailable"]) if view is not None else []
+        for alias in aliases:
+            state = _source_check(loaded, alias, time)
+            declared = next((src for src in loaded.sources if src.get("alias") == alias), {})
+            present = _file_digest(loaded.root, declared["path"]) if isinstance(declared.get("path"), str) else None
+            expected = declared.get("sha256") or ((time.get("source_digests") or {}).get(alias) if time.get("mode") == "as_of" else present)
+            status[alias] = {"status": state, "sha256": expected, "bytes_available": present is not None and present == expected}
+            if state not in {"verified", "verified-git", "current"} and f"source:{alias}" not in incomplete:
+                incomplete.append(f"source:{alias}")
+        if findings:
+            error = ServiceError("export.invalid", "The selected model is not valid, so it cannot be exported as a validated baseline.")
+            error.findings = findings
+            raise error
+        if incomplete:
+            error = ServiceError("export.incomplete", "The selected context is incomplete, so it cannot be exported as a complete baseline.")
+            error.findings = [Finding("export.incomplete", f"Unavailable: {item}", realisation or "") for item in sorted(incomplete)]
+            raise error
+        return build_export(loaded, time, view, status, include_sources)
 
     def _plan_pin_migration(self, realisation: str | None = None):
         from scl.chronology import Journal

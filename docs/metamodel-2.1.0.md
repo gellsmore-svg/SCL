@@ -274,8 +274,10 @@ Different consumers can read at different dates. The context carries
 `time` (the mode, the resolved transaction, `recorded_at` and the committed
 revision), `foundations` (an internal digest of each referenced
 foundation's meaning at that time), the local revision, and an `identity`
-that depends on what was resolved, not on how it was asked: two cutoffs
-that reach the same transaction share it.
+that is the resolved meaning only (realisation, selection, foundation
+digests and local revision). Two times with the same meaning share it, and
+a commit that changes nothing in this context leaves it unchanged. `time`
+says when.
 
 A cited source is checked against the selected time. In a current read, a
 present file is `current`. In a dated read, its bytes must match the

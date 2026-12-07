@@ -137,6 +137,15 @@ class TemporalResolverTests(unittest.TestCase):
         self.assertNotEqual(early["context"]["identity"], shared(at(10))["context"]["identity"])
         self.assertEqual(shared(at(10))["context"]["identity"], shared(at(10, 45))["context"]["identity"])
         self.assertEqual(shared(at(10))["context"]["identity"], local(at(10))["context"]["identity"])
+        # A commit unrelated to the book (research's local edit at 11:00) leaves the book's identity
+        # unchanged; the time still says which transaction was read.
+        book = lambda as_of: self.read("get_record", record_id="requirement-shared-meaning",
+                                       realisation="realisation-book", as_of=as_of)["data"]["context"]
+        self.assertEqual(book(at(10))["identity"], book(at(11))["identity"])
+        self.assertEqual((book(at(10))["time"]["transaction"], book(at(11))["time"]["transaction"]), (2, 3))
+        # Moving research's worship note to the book at 13:00 changes both contexts.
+        self.assertNotEqual(shared(at(12))["context"]["identity"], shared(at(13))["context"]["identity"])
+        self.assertNotEqual(book(at(12))["identity"], book(at(13))["identity"])
         latest = shared(at(14))["context"]
         now = self.read("get_record", record_id="requirement-shared-meaning", realisation="realisation-research")["data"]["context"]
         self.assertEqual((latest["identity"], latest["time"]["transaction"]), (now["identity"], now["time"]["transaction"]))

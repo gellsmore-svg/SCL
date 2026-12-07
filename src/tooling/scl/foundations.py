@@ -1525,11 +1525,11 @@ def chronological_view(loaded: Loaded, realisation_id: str, selection: str, time
         digests[fid] = hashlib.sha256(canonical(meaning)).hexdigest()
     local_revision = _local_revision(loaded, local)
     public = _public_time(time)
+    # The identity is the resolved meaning, not the time it was read at: an
+    # unrelated commit elsewhere leaves it unchanged, and two cutoffs with
+    # the same meaning share it. `time` says when.
     identity = hashlib.sha256(canonical({
         "realisation": realisation_id, "selection": selection, "foundations": digests, "local": local_revision,
-        # What was resolved, not how it was asked for: two cutoffs that reach
-        # the same transaction, or a current read at it, share one identity.
-        "time": {key: public.get(key) for key in ("transaction", "committed_revision")},
     })).hexdigest()
     return {
         "realisation": realisation_id, "selection": selection, "status": "resolved", "rule": None, "message": "",

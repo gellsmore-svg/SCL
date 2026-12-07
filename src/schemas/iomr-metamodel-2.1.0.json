@@ -114,7 +114,7 @@
   },
   "temporal_semantics": {
     "version": "1",
-    "status": "proposed-candidate-contract",
+    "status": "experimental-implemented",
     "identity": "Stable logical record and relationship IDs; historical states are not duplicate semantic identities.",
     "default_view": "current",
     "historical_view": {
@@ -142,6 +142,8 @@
     },
     "resolution": {
       "scope": "One consistent selected temporal view for local and shared meaning; explicit dependency closure or whole foundation selection.",
+      "closure": "depends_on edges and warrant grounds and targets; a linkage joins a context when all its endpoints are in it and never pulls other records in.",
+      "identity": "The resolved meaning (realisation, selection, foundation digests, local revision, joined records); the time is reported separately.",
       "consumers": "Current understanding follows new committed meaning; a consumer may deliberately query a historical date without mutating references.",
       "operations": [
         "get_record",
@@ -149,10 +151,12 @@
         "get_trace",
         "get_dependants",
         "validate_model",
+        "get_classification",
         "validate_classification",
         "analyse_impact",
-        "history",
-        "diff"
+        "get_history",
+        "diff_history",
+        "export_model"
       ],
       "result": [
         "requested cutoff",
@@ -169,7 +173,7 @@
       "git_required": false
     },
     "legacy": {
-      "pin": "Read or migrate explicitly as compatibility data; preserve original evidence and provenance.",
+      "pin": "Read or migrate explicitly as compatibility data (plan_pin_migration, then a reviewed proposal); preserve original evidence and provenance.",
       "unknown_dates": "Do not synthesise pre-migration chronology from undated snapshots."
     }
   }

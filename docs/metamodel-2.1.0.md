@@ -267,7 +267,13 @@ followed by an unrecorded change). Reads never write.
 scoped read resolves the realisation from that same state: foundation
 meaning is the referenced foundations' records at that time, and local
 meaning is the realisation's own records at that time. They cannot come
-from different times. A `references` link needs no pin. A committed
+from different times. With `closure` (the default), the context starts from
+the realisation's own records and follows explicit `depends_on` edges and
+the grounds and targets of each claim's warrants. A dependency the context
+cannot supply is `unavailable`, and the context is incomplete. A Linkage
+joins the context when all its endpoints are already in it, and it never
+pulls other records in. This is relevant semantic dependency, not generic
+proximity. A `references` link needs no pin. A committed
 foundation change appears in every current view without editing the
 reference, and a consumer that wants an earlier meaning asks for a date.
 Different consumers can read at different dates. The context carries

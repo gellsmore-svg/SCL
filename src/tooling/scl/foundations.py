@@ -1490,24 +1490,41 @@ def chronological_view(loaded: Loaded, realisation_id: str, selection: str, time
     edges = [rel for rel in loaded.relationships if isinstance(rel, dict) and (rel.get("from") in records or rel.get("from") in local)]
     bodies = {**records, **{record_id: by_id[record_id] for record_id in local}}
     unavailable: set[str] = set()
+    # Relevant semantic dependencies: explicit depends_on edges, and the
+    # grounds and targets of a claim's warrants. Not generic proximity.
+    needs: dict[str, list[str]] = {}
+    for relationship in edges:
+        if relationship.get("type") == "depends_on" and isinstance(relationship.get("to"), str):
+            needs.setdefault(str(relationship.get("from")), []).append(relationship["to"])
+    for record_id, body in bodies.items():
+        metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else {}
+        needs.setdefault(record_id, []).extend(target for target in _warrant_references(metadata.get("epistemic"))
+                                               if target != record_id)
     if selection == "foundation":
         ids = set(local) | set(records)
+        pending = list(ids)
     else:
         ids = set(local)
         pending = list(local)
-        while pending:
-            current = pending.pop()
-            for relationship in edges:
-                if relationship.get("type") != "depends_on" or relationship.get("from") != current:
-                    continue
-                target = relationship.get("to")
-                if not isinstance(target, str) or target in ids or target in unavailable:
-                    continue
-                if target in bodies:
-                    ids.add(target)
-                    pending.append(target)
-                else:
-                    unavailable.add(target)
+    while pending:
+        current = pending.pop()
+        for target in needs.get(current, []):
+            if target in ids or target in unavailable:
+                continue
+            if target in bodies:
+                ids.add(target)
+                pending.append(target)
+            else:
+                unavailable.add(target)
+    # A linkage states meaning among the records it joins. It belongs to this
+    # context when every endpoint is already here; it never pulls others in.
+    for record_id, node in by_id.items():
+        if record_id in ids or not isinstance(node, dict) or node.get("type") != "Linkage":
+            continue
+        endpoints = _linkage_endpoints(node) or []
+        if endpoints and all(endpoint in ids for endpoint in endpoints):
+            ids.add(record_id)
+            bodies[record_id] = node
     sources = {}
     for alias in sorted(_cited_aliases({record_id: bodies[record_id] for record_id in ids})):
         status = _source_check(loaded, alias, time)
@@ -1528,8 +1545,13 @@ def chronological_view(loaded: Loaded, realisation_id: str, selection: str, time
     # The identity is the resolved meaning, not the time it was read at: an
     # unrelated commit elsewhere leaves it unchanged, and two cutoffs with
     # the same meaning share it. `time` says when.
+    # Records the context holds that are neither foundation nor local (a
+    # linkage among its records) are meaning too.
+    joined = sorted(ids - set(records) - set(local))
+    joined_meaning = {rid: (project_record(bodies[rid], projection) if projection else bodies[rid]) for rid in joined}
     identity = hashlib.sha256(canonical({
         "realisation": realisation_id, "selection": selection, "foundations": digests, "local": local_revision,
+        **({"joined": joined_meaning} if joined else {}),
     })).hexdigest()
     return {
         "realisation": realisation_id, "selection": selection, "status": "resolved", "rule": None, "message": "",

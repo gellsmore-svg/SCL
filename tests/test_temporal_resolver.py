@@ -375,6 +375,54 @@ class TemporalResolverTests(unittest.TestCase):
         self.assertEqual(self.read("diff_history", from_as_of=at(12), to_as_of=at(10))["findings"][0]["rule"], "history.cutoff")
         self.assertEqual(self.read("diff_history", from_as_of="2026-12-07T08:00:00Z")["findings"][0]["rule"], "history.unavailable")
 
+    def test_closure_follows_warrants_and_contained_linkages(self):
+        self.journey()
+        book = lambda **extra: self.read("get_record", record_id="decision-compatibility-only",
+                                         realisation="realisation-book", **extra)["data"]["context"]
+        warrant = lambda grounds: {"op": "update_record", "id": "decision-compatibility-only", "patch": {"metadata": {"epistemic": {
+            "statement_type": "inference", "adoption": "undetermined", "warrants": [{
+                "kind": "compatibility", "grounds": grounds,
+                "rationale": "Compatibility with the cited record; this does not adopt the claim."}]}}}}
+        # A warrant ground is a semantic dependency: the shared term joins the book's context.
+        self.change("Ground the book's claim in the shared term", [warrant(["requirement-shared-term"])], datetime(2026, 12, 7, 14, 10, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 14, 20, tzinfo=UTC)
+        found = self.read("find_records", query="shared term", realisation="realisation-book")["data"]
+        self.assertEqual([item["id"] for item in found["items"]], ["requirement-shared-term"])
+        self.assertTrue(book()["complete"])
+        # A ground the book's context cannot supply (research's own note) makes it incomplete.
+        self.change("Ground it in research's note", [warrant(["requirement-research-local"])], datetime(2026, 12, 7, 14, 30, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 14, 40, tzinfo=UTC)
+        incomplete = book()
+        self.assertEqual((incomplete["complete"], incomplete["unavailable"]), (False, ["requirement-research-local"]))
+        self.assertEqual(self.read("validate_model", realisation="realisation-book")["findings"][0]["rule"], "context.incomplete")
+        # Earlier, by date, the context was complete and held the shared term.
+        self.assertTrue(book(as_of=at(14, 20))["complete"])
+        # A linkage among records the book holds joins it; one reaching outside does not.
+        self.change("Link the book note to the shared meaning", [
+            warrant(["requirement-shared-term"]),
+            {"op": "add_record", "record": {
+                "id": "linkage-book-shared", "type": "Linkage", "name": "Book note and shared meaning",
+                "description": "The book note illustrates the shared meaning.", "status": "planned",
+                "metadata": {"basis": "stated", "endpoints": ["requirement-book-local", "requirement-shared-meaning"],
+                             "relations": [{"from": "requirement-book-local", "to": "requirement-shared-meaning",
+                                            "meaning": "illustrates",
+                                            "rationale": "The book note gives a reader an example of the shared meaning."}]}}},
+        ], datetime(2026, 12, 7, 14, 50, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 15, 0, tzinfo=UTC)
+        in_book = self.read("find_records", query="book note and shared", realisation="realisation-book")["data"]
+        self.assertEqual([item["id"] for item in in_book["items"]], ["linkage-book-shared"])
+        self.assertEqual(self.read("find_records", query="book note and shared", realisation="realisation-research")["data"]["total"], 0)
+        self.assertNotIn("linkage-scripture-narrative",
+                         {i["id"] for i in self.read("find_records", query="", realisation="realisation-book", limit=100)["data"]["items"]})
+        before = book()["identity"]
+        self.change("Reword the linkage", [{"op": "update_record", "id": "linkage-book-shared", "patch": {"metadata": {"relations": [{
+            "from": "requirement-book-local", "to": "requirement-shared-meaning", "meaning": "illustrates",
+            "rationale": "The book note gives a reader a worked example of the shared meaning."}]}}}], datetime(2026, 12, 7, 15, 10, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 15, 20, tzinfo=UTC)
+        self.assertNotEqual(book()["identity"], before)
+        changed = self.read("diff_history", from_as_of=at(15, 0), realisation="realisation-book")["data"]["changes"]["items"]
+        self.assertEqual([(c["id"], c["change"]) for c in changed], [("linkage-book-shared", "changed")])
+
     def test_scoped_reads_do_not_write(self):
         self.journey()
         snapshot = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file() and not p.name == "lock"}

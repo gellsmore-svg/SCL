@@ -1,0 +1,51 @@
+{
+  "purpose": "Semantic amendment specification, not a direct service request or replacement changes list. Read latest proposal/canonical records, resolve exact service schema, merge into existing add_record/update_record operations or propose against newly committed revision; preserve all chronology, recursive and federation changes and original provenance.",
+  "source": {
+    "op": "declare_source",
+    "source": {
+      "alias": "chronology-consolidation-20261207",
+      "path": "design-work/chronology-consolidation/design-basis.md",
+      "ref": "2026-12-07-owner-direction"
+    }
+  },
+  "amendments": [
+    {
+      "target_record_id": "requirement-recoverable-semantic-chronology",
+      "merge_policy": "Extend or reconcile the existing description and acceptance, preserving previous non-conflicting constraints; add source evidence, do not create a duplicate record.",
+      "evidence": "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Current provenance and historical retention",
+      "description_addition": "Current entity representation SHALL retain current semantic content, evidence and necessary current provenance without an unbounded copy of its prior authoring events. Earlier events SHALL remain accessible through chronology or equivalent linked history; ordinary model changes SHALL NOT create complete foundation snapshots. Out-of-band changes and unrecorded intervals SHALL be explicitly identified rather than falsely attributed or backdated.",
+      "acceptance_addition": "Given repeated changes to a frequently edited local and foundation entity, current records do not grow by accumulated editing history, no automatic full foundation snapshot is generated, and complete author/review/evidence history and prior states remain accessible after restart and deliberate migration. Measure representative 2,000+ changes and report size, timings and historical fidelity. Given an out-of-band semantic or classification edit followed by normal validated write, report the uncertain interval without inventing earlier states. A future explicit reconciliation, if supplied, validates and records observed accepted changes at actual reconciliation time with provenance and uncertainty."
+    },
+    {
+      "target_record_id": "requirement-realisation-pins",
+      "merge_policy": "Extend or reconcile the existing description and acceptance, preserving previous non-conflicting constraints; add source evidence, do not create a duplicate record.",
+      "evidence": "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Chronology rather than snapshot generation",
+      "description_addition": "Chronology-first ordinary authoring SHALL NOT generate or require pins, revision/compatibility selectors or per-change snapshot artifacts. Existing experimental consumers may be deliberately upgraded; retaining obsolete authoring or implementing historical metamodel validators is not required.",
+      "acceptance_addition": "Given normal shared changes and date queries, no pin, compatibility field, automatic foundation snapshot or Git is required; new legacy pin authoring is refused or removed from the ordinary candidate surface. Historical uncertainty and interpretation limitations remain explicit; existing consumer upgrades preserve meaningful content and available history."
+    },
+    {
+      "target_record_id": "requirement-resolved-realisation-context",
+      "merge_policy": "Extend or reconcile the existing description and acceptance, preserving previous non-conflicting constraints; add source evidence, do not create a duplicate record.",
+      "evidence": "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Practical historical integrity and reconciliation",
+      "description_addition": "Current and dated scoped validation, impact and source checks SHALL use the actual selected view and available evidence, rather than certifying unrecorded or incomplete content. Report current drift from the recorded transaction separately from the actual current state.",
+      "acceptance_addition": "Given an in-scope invalid relationship or required source unavailable at the selected time, scoped validation cannot falsely succeed. Given out-of-context impact target, report out-of-scope explicitly rather than a misleading empty safe result. If current content differs from the latest recorded state, the service does not attribute it to that recorded time. Historical source-anchor checks use the selected bytes or disclose unavailability."
+    },
+    {
+      "target_record_id": "requirement-optional-validated-model-export",
+      "merge_policy": "Extend or reconcile the existing description and acceptance, preserving previous non-conflicting constraints; add source evidence, do not create a duplicate record.",
+      "evidence": "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Secure portable model data",
+      "description_addition": "Portable models and embedded sources SHALL be consumed as untrusted declarative data only, with validated structure, semantic identity, context completeness, source/interpretation integrity and controlled file handling. Data cannot trigger execution, imports, installation, arbitrary dispatch or external fetching; legitimate textual descriptions remain inert.",
+      "acceptance_addition": "Given malformed shapes, unexpected executable directives, absolute or traversing paths, unsafe encoding, resource abuse, incorrect embedded source digests (including rehashed inconsistent data) or missing required relationship content, refuse invalid or unsafe consumption without executing data or writing outside controlled destinations. Given valid portable JSON, legitimate code-description strings remain text, declared selected source bytes verify, missing optional bytes are disclosed, and a separate consumer reproduces dated verification without original checkout. Digest mismatch is not an authentication claim."
+    }
+  ],
+  "engineering_only": [
+    {
+      "issue": 68,
+      "reason": "Existing governed authoring, independent verification and optional-authentication constraints already justify CI repair. Investigate and demonstrate actual trusted check; no new universal model primitive or compulsory signatures."
+    },
+    {
+      "issue": 67,
+      "reason": "Storage optimization under strengthened existing chronology acceptance; no new semantic entity."
+    }
+  ]
+}

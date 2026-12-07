@@ -30,7 +30,8 @@ GROUP_KEYS = {"id", "namespace", "name", "entity_types", "domains", "realisation
 ASSIGNMENT_KEYS = {"group", "record", "labels"}
 DOCUMENT_KEYS = {"groups", "assignments"}
 SCOPE_KEYS = ("entity_types", "domains", "realisations")
-CONTEXT_UNRESOLVED = "Realisation pin is not a verified context. Live foundation data was not used."
+CONTEXT_UNRESOLVED = ("The realisation context is not resolved and complete at the selected time. "
+                      "No meaning from another time was used.")
 _LIVE_WITHHELD = "Pinned revision is not available. The live record was not returned."
 _LEGACY_LIMIT = (
     "Pinned revision is a legacy contract projection. Relationships and later fields were not in that snapshot. "
@@ -1837,7 +1838,7 @@ def _domains_of(idents: set[str] | list[str], owners: dict[str, list[str]], doma
     return found
 
 
-def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
+def analyse_impact(loaded: Loaded, record_id: str, change_kind: str, time: dict | None = None) -> dict:
     """Impact from the changed record and explicit dependencies.
 
     `internal` does not erase dependants. A domain that owns an affected record
@@ -1924,6 +1925,19 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
             if not isinstance(relationship, dict) or relationship.get("type") != "references":
                 continue
             if relationship.get("to") not in _foundation_ids(loaded, record_id):
+                continue
+            if "pin" not in relationship:
+                # An ordinary reference follows current meaning. Its realisation
+                # is affected when its view at this time includes the record.
+                source = relationship.get("from")
+                view = context_view(loaded, source, time) if isinstance(source, str) else None
+                if view is None:
+                    continue
+                if view["status"] == "resolved" and record_id in view["ids"]:
+                    affected_set.add(source)
+                elif view["status"] != "resolved" or not view["complete"]:
+                    unknown.add(source)
+                    uncertainty.append(f"Realisation {source} has no complete context at this time, so its exposure is unknown.")
                 continue
             pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
             if pin.get("compatibility") in PIN_COMPATIBILITY:
@@ -2158,8 +2172,9 @@ def _integer(value) -> bool:
 
 
 def _cached_view(loaded: Loaded, realisation_id: str, views: dict) -> dict | None:
+    """Memoised views at one time. The key None holds that time, if any."""
     if realisation_id not in views:
-        views[realisation_id] = context_view(loaded, realisation_id)
+        views[realisation_id] = context_view(loaded, realisation_id, views.get(None))
     return views[realisation_id]
 
 
@@ -2209,9 +2224,10 @@ def _scope_applies(
             continue
         if view["status"] == "invalid":
             continue
-        if view["status"] != "resolved":
-            # Local membership, body and ownership are the live local baseline and
-            # do not depend on the pin. Anything else in this view is unknown.
+        if view["status"] != "resolved" or not view["complete"]:
+            # Local membership, body and ownership come from the realisation's
+            # own records at this time. An unresolved or incomplete view
+            # certifies nothing else; anything else in it is unknown.
             if record_id in view["local"] and _matches_in(
                 group, view["bodies"].get(record_id), view["owners"].get(record_id, []),
             ):
@@ -2237,7 +2253,7 @@ def _group_view_ids(group: dict, loaded: Loaded, views: dict) -> set[str]:
         if not isinstance(realisation_id, str):
             continue
         view = _cached_view(loaded, realisation_id, views)
-        if view is not None and view["status"] == "resolved":
+        if view is not None and view["status"] == "resolved" and view["complete"]:
             found |= view["ids"]
     return found
 
@@ -2252,14 +2268,14 @@ def _scope_blocked(group: dict) -> bool:
     return False
 
 
-def classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
+def classification_findings(document: dict, loaded: Loaded, time: dict | None = None) -> list[Finding]:
     try:
-        return _classification_findings(document, loaded)
+        return _classification_findings(document, loaded, time)
     except (TypeError, ValueError, RecursionError):
         return [Finding("classification.shape", "Classification contains a value that cannot be validated.")]
 
 
-def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
+def _classification_findings(document: dict, loaded: Loaded, time: dict | None = None) -> list[Finding]:
     if not isinstance(document, dict) or set(document) - DOCUMENT_KEYS:
         return [Finding("classification.shape", "Classification needs groups and assignments, and no other keys.")]
     groups = document.get("groups")
@@ -2313,7 +2329,7 @@ def _classification_findings(document: dict, loaded: Loaded) -> list[Finding]:
             if unknown:
                 findings.append(Finding("classification.reference", f"Unknown {key}: {', '.join(unknown)}", group_id))
     owners = _owners(loaded)
-    views: dict[str, dict | None] = {}
+    views: dict = {None: time}
     seen_assignments = set()
     for index, assignment in enumerate(assignments):
         if not isinstance(assignment, dict) or set(assignment) != ASSIGNMENT_KEYS:

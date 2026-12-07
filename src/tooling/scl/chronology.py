@@ -30,6 +30,7 @@ from pathlib import Path
 from scl.contracts import ServiceError
 
 FORMAT = "scl-chronology-v1"
+CLASSIFICATION_FORMAT = "scl-classification-history-v1"
 SEGMENT_ENTRIES = 256
 KINDS = ("records", "relationships", "sources", "questions", "metamodel")
 _SEGMENT = re.compile(r"(\d{6})\.jsonl")
@@ -108,9 +109,9 @@ def interpretation(metamodel) -> dict:
 class Journal:
     """Segmented append-only JSON lines under `{model}/history/`."""
 
-    def __init__(self, storage):
+    def __init__(self, storage, subdirectory: str | None = None):
         self.storage = storage
-        self.directory = storage.model / "history"
+        self.directory = storage.model / "history" if subdirectory is None else storage.model / "history" / subdirectory
 
     @property
     def relative(self) -> str:
@@ -153,12 +154,12 @@ class Journal:
         return {name: ("\n".join(lines) + "\n").encode()}
 
 
-def verify(entries: list[dict]) -> list[str]:
+def verify(entries: list[dict], expected_format: str = FORMAT) -> list[str]:
     """Chain problems: sequence, order of time, links between entries."""
     problems = []
     previous = None
     for position, entry in enumerate(entries, 1):
-        if not isinstance(entry, dict) or entry.get("format") != FORMAT:
+        if not isinstance(entry, dict) or entry.get("format") != expected_format:
             problems.append(f"entry {position} has an unknown format")
             break
         if entry.get("seq") != position:
@@ -348,6 +349,48 @@ def _undo(state: dict, later: list[dict]) -> dict:
             else:
                 bucket[change["id"]] = apply_delta(bucket.get(change["id"]), change["undo"])
     return state
+
+
+def classification_entry(relative: str, document: dict, digest: str, count: int, last: dict | None, now: datetime) -> dict:
+    """One recorded consumer classification. The document is small, so it is kept whole."""
+    recorded = now.astimezone(dt_timezone.utc)
+    held = bool(last and recorded < parse_time(last["recorded_at"]))
+    if held:
+        recorded = parse_time(last["recorded_at"])
+    entry = {"format": CLASSIFICATION_FORMAT, "seq": count + 1, "recorded_at": format_time(recorded),
+             "previous": _digest(last) if last else None, "path": relative, "revision": digest, "document": document}
+    if held:
+        entry["clock_held"] = True
+    return entry
+
+
+def classification_at(entries: list[dict], current_revision: str, cutoff: dict) -> dict:
+    """The consumer classification recorded at a cutoff, or why it is unavailable.
+
+    Before the first recorded write it is unavailable. If the current file is
+    not the last recorded one, it was changed outside the service at an
+    unknown time, so cutoffs from that last write onward are unavailable.
+    """
+    bound = cutoff["bound"]
+    if not entries:
+        return {"status": "unavailable", "message": "No classification history is recorded."}
+    problems = verify(entries, CLASSIFICATION_FORMAT)
+    if problems:
+        return {"status": "unavailable", "message": "The classification journal does not verify: " + problems[0] + "."}
+    chosen = None
+    for entry in entries:
+        if parse_time(entry["recorded_at"]) <= bound:
+            chosen = entry
+        else:
+            break
+    if chosen is None:
+        return {"status": "unavailable",
+                "message": f"Classification history begins at {entries[0]['recorded_at']}. Nothing earlier was recorded."}
+    if chosen is entries[-1] and current_revision != chosen["revision"]:
+        return {"status": "unavailable",
+                "message": "The classification file was changed outside the service after its last recorded write, at an unknown time."}
+    return {"status": "resolved", "document": chosen["document"], "revision": chosen["revision"],
+            "transaction": chosen["seq"], "recorded_at": chosen["recorded_at"]}
 
 
 def summary(entry: dict) -> dict:

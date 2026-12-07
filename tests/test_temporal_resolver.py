@@ -228,6 +228,144 @@ class TemporalResolverTests(unittest.TestCase):
         source.unlink()
         self.assertEqual((read()["sources"], read()["complete"]), ({"basis": "unavailable"}, False))
 
+    def classify(self, when):
+        """Record one classification that labels the shared term inside the research view."""
+        self.clock.now = when
+        current = self.read("get_classification")["data"]
+        document = json.loads(json.dumps(current["document"]))
+        document["groups"].append({"id": "research.status", "namespace": "research", "name": "status",
+                                   "entity_types": ["Requirement"], "realisations": ["realisation-research"],
+                                   "labels": ["draft", "settled"], "min": 0, "max": 1})
+        document["assignments"].append({"group": "research.status", "record": "requirement-shared-term", "labels": ["draft"]})
+        put = self.read("put_classification", document=document, expected_classification_revision=current["revision"])
+        self.assertEqual(put["status"], "ok", put)
+        return put["data"]
+
+    def drop_dependency(self, when):
+        self.change("Research no longer relies on the term", [{
+            "op": "remove_relationship", "id": "requirement-research-local-depends_on-requirement-shared-term",
+            "reason": "The research note no longer uses the shared term."}], when)
+
+    def test_classification_is_judged_with_the_model_and_labels_of_one_time(self):
+        self.journey()
+        self.classify(datetime(2026, 12, 7, 12, 15, tzinfo=UTC))
+        self.drop_dependency(datetime(2026, 12, 7, 15, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 16, tzinfo=UTC)
+        validate = lambda **extra: self.read("validate_classification", **extra)["data"]
+        now = validate()
+        self.assertEqual(now["validation_status"], "invalid")
+        self.assertIn("requirement-shared-term", {f["record_id"] for f in now["findings"]})
+        then = validate(as_of=at(12))
+        self.assertEqual(then["validation_status"], "valid", then)
+        self.assertEqual((then["time"]["transaction"], then["classification_as_of"]["transaction"]), (4, 1))
+        # Before the first recorded classification write: unavailable, not today's labels.
+        early = self.read("validate_classification", as_of=at(11))
+        self.assertEqual(early["findings"][0]["rule"], "history.unavailable")
+        recorded = self.read("get_classification", as_of=at(13))["data"]
+        self.assertEqual(recorded["as_of"]["transaction"], 1)
+        self.assertIn("research.status", {group["id"] for group in recorded["document"]["groups"]})
+
+    def test_classification_edited_outside_the_service_is_not_dated(self):
+        self.journey()
+        self.classify(datetime(2026, 12, 7, 12, 15, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 16, tzinfo=UTC)
+        path = self.root / self.read("get_classification")["data"]["path"]
+        document = json.loads(path.read_text())
+        document["assignments"] = [a for a in document["assignments"] if a["group"] != "research.status"]
+        path.write_text(json.dumps(document, indent=2) + "\n")
+        after = self.read("get_classification", as_of=at(15))
+        self.assertEqual(after["findings"][0]["rule"], "history.unavailable")
+        self.assertIn("outside the service", after["findings"][0]["message"])
+
+    def declare_basis(self, when):
+        """Declare one source and cite it from every chain record (evidence becomes mandatory)."""
+        (self.root / "docs").mkdir(exist_ok=True)
+        source = self.root / "docs" / "basis.md"
+        source.write_text("# Basis\n\nThe research note rests on this paragraph.\n", encoding="utf-8")
+        changes = [{"op": "declare_source", "source": {"alias": "basis", "path": "docs/basis.md", "ref": "basis-v1"}}]
+        for node in json.loads((self.root / "knowledge/nodes/records.json").read_text()):
+            if node["type"] in {"Intent", "Outcome", "Model", "Requirement"}:
+                change = {"op": "update_record", "id": node["id"], "patch": {"metadata": {"evidence": ["basis:docs/basis.md#Basis"]}}}
+                if node.get("metadata", {}).get("authority", {}).get("kind") == "foundation":
+                    change["foundation_change"] = True
+                changes.append(change)
+        self.change("Declare and cite the basis", changes, when)
+        return source
+
+    def test_incomplete_contexts_cannot_certify_classification(self):
+        self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
+        source = self.declare_basis(T["shared"])
+        self.clock.now = datetime(2026, 12, 7, 10, 15, tzinfo=UTC)
+        current = self.read("get_classification")["data"]
+        document = json.loads(json.dumps(current["document"]))
+        document["groups"].append({"id": "research.status", "namespace": "research", "name": "status",
+                                   "entity_types": ["Requirement"], "realisations": ["realisation-research"],
+                                   "labels": ["draft", "settled"], "min": 0, "max": 1})
+        document["assignments"].append({"group": "research.status", "record": "requirement-shared-meaning", "labels": ["draft"]})
+        self.assertEqual(self.read("put_classification", document=document,
+                                   expected_classification_revision=current["revision"])["status"], "ok")
+        self.clock.now = T["late"]
+        self.assertEqual(self.read("validate_classification", as_of=at(10))["data"]["validation_status"], "valid")
+        source.write_text("# Basis\n\nRewritten later.\n", encoding="utf-8")
+        refused = self.read("validate_classification", as_of=at(10))["data"]
+        self.assertEqual(refused["validation_status"], "invalid")
+        self.assertIn(("classification.context", "requirement-shared-meaning"),
+                      {(f["rule"], f["record_id"]) for f in refused["findings"]})
+
+    def test_validation_of_a_context_refuses_an_incomplete_one(self):
+        self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
+        source = self.declare_basis(T["shared"])
+        self.clock.now = T["late"]
+        valid = self.read("validate_model", realisation="realisation-research", as_of=at(10))
+        self.assertEqual(valid["data"]["validation_status"], "valid", valid)
+        self.assertTrue(valid["data"]["context"]["complete"])
+        source.write_text("# Basis\n\nRewritten.\n", encoding="utf-8")
+        refused = self.read("validate_model", realisation="realisation-research", as_of=at(10))
+        self.assertEqual(refused["findings"][0]["rule"], "context.incomplete", refused)
+        self.assertIn("source:basis", refused["findings"][0]["message"])
+        whole = self.read("validate_model", as_of=at(10))["data"]
+        self.assertEqual((whole["validation_status"], whole["not_checked"]), ("valid", ["metamodel files", "question register file"]))
+
+    def test_impact_follows_current_consumers_at_the_selected_time(self):
+        self.journey()
+        impact = lambda record, **extra: self.read("analyse_impact", record_id=record, change_kind="revision", **extra)
+        term = impact("requirement-shared-term")["data"]
+        self.assertIn("realisation-research", term["affected"])
+        self.assertNotIn("realisation-book", term["affected"])
+        self.assertFalse([u for u in term["uncertainty"] if "no exact or compatible marker" in u])
+        self.assertEqual(impact("requirement-shared-term", as_of=at(11))["findings"][0]["rule"], "history.absent")
+        meaning = impact("requirement-shared-meaning", as_of=at(10))["data"]
+        self.assertTrue({"realisation-research", "realisation-book"} <= set(meaning["affected"]), meaning)
+        self.assertEqual(meaning["time"]["transaction"], 2)
+        scoped = impact("requirement-shared-meaning", realisation="realisation-book", as_of=at(10))["data"]
+        self.assertNotIn("realisation-research", scoped["affected"])
+        self.assertIn("realisation-book", scoped["affected"])
+        self.assertTrue(scoped["context"]["complete"])
+        self.assertFalse(scoped["pins_rewritten"])
+
+    def test_diff_reports_what_changed_between_two_times(self):
+        self.journey()
+        whole = self.read("diff_history", from_as_of=at(10), to_as_of=at(12))["data"]
+        self.assertEqual((whole["from"]["transaction"], whole["to"]["transaction"]), (2, 4))
+        found = {(c["kind"], c["id"], c["change"]) for c in whole["changes"]["items"]}
+        self.assertIn(("records", "requirement-research-local", "changed"), found)
+        self.assertIn(("records", "requirement-shared-term", "added"), found)
+        self.assertIn(("relationships", "requirement-research-local-depends_on-requirement-shared-term", "added"), found)
+        self.assertNotIn(("records", "requirement-shared-meaning", "changed"), found)
+        one = self.read("diff_history", from_as_of=at(9), id="requirement-shared-meaning")["data"]
+        [change] = one["changes"]["items"]
+        self.assertEqual(change["after"]["description"], "Shared canonical meaning, second wording.")
+        self.assertNotEqual(change["before"]["description"], change["after"]["description"])
+        self.assertEqual(one["to"]["mode"], "current")
+        # Within the book's context the research note's revision is not visible.
+        book = self.read("diff_history", from_as_of=at(10), to_as_of=at(13), realisation="realisation-book")["data"]
+        ids = {c["id"] for c in book["changes"]["items"]}
+        self.assertNotIn("requirement-research-local", ids)
+        self.assertIn("requirement-worship-local", ids)
+        self.assertEqual((book["from_context"]["time"]["transaction"], book["to_context"]["time"]["transaction"]), (2, 5))
+        self.assertEqual(self.read("diff_history", from_as_of=at(12), to_as_of=at(10))["findings"][0]["rule"], "history.cutoff")
+        self.assertEqual(self.read("diff_history", from_as_of="2026-12-07T08:00:00Z")["findings"][0]["rule"], "history.unavailable")
+
     def test_scoped_reads_do_not_write(self):
         self.journey()
         snapshot = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file() and not p.name == "lock"}
@@ -237,6 +375,9 @@ class TemporalResolverTests(unittest.TestCase):
             self.read("find_records", query="note", realisation="realisation-book", **extra)
             self.read("get_trace", record_id="requirement-research-local", realisation="realisation-research", **extra)
             self.read("get_dependants", record_id="requirement-shared-meaning", realisation="realisation-research", **extra)
+            self.read("validate_model", realisation="realisation-research", **extra)
+            self.read("diff_history", from_as_of=at(10), realisation="realisation-research")
+            self.read("analyse_impact", record_id="requirement-shared-meaning", change_kind="revision", **extra)
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file() and not p.name == "lock"}, snapshot)
 
 

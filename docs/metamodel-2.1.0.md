@@ -286,8 +286,33 @@ incomplete. A realisation that still has a legacy pin keeps the earlier pin
 resolver for current reads only. A dated read of it, or a realisation that
 mixes pinned and ordinary references, is `history.legacy`: neither the pin
 nor the current meaning is substituted. `as_of` with `revision` is
-`history.scope`. Validation, classification and impact are not yet
-time-aware. Projects that existed before the journal have no recorded
+`history.scope`.
+
+Validation, classification and impact use the same state and view.
+`validate_model` takes `as_of` and `realisation`. A dated whole-model
+validation checks the recorded model and lists the current files it did
+not check (`not_checked`). A realisation validation refuses an incomplete
+context with `context.incomplete`, because conformance is never certified
+on a partial context. `analyse_impact` takes `as_of` and `realisation`.
+Under `revision`, a realisation with an ordinary reference is affected when
+its view at that time contains the record, because it follows current
+meaning. Its exposure is unknown when its context is not complete.
+
+`put_classification` records each written document whole, with its time,
+in `{model}/history/classification/`. Consumer documents are small and
+written rarely. `get_classification` and `validate_classification` take
+`as_of`. A dated validation judges the classification recorded at that time
+against the model at that time (`time` and `classification_as_of` in the
+result). Before the first recorded write, or after an edit made outside the
+service (which has no known time), the classification is
+`history.unavailable`. A realisation view that is unresolved or incomplete
+certifies only the realisation's own records; anything else is
+`classification.context`.
+
+`diff_history` compares two times (`from_as_of`, and `to_as_of` or
+current), for the whole model or within one realisation's context, and
+lists added, removed and changed records, relationships, sources and
+questions, with both bodies. `id` narrows it to one identity. Projects that existed before the journal have no recorded
 chronology for their earlier commits. Receipts carry no time, so none is
 invented, and those dates read as unavailable. The journal is written for
 every project, because it is storage, not part of the 2.0.0 or 2.1.0

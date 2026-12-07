@@ -185,8 +185,28 @@ def gaps(entries: list[dict]) -> list[int]:
     return [entry["seq"] - 1 for entry in entries[1:] if entry["prior_state_digest"] != entries[entry["seq"] - 2]["state_digest"]]
 
 
+def source_digests(loaded) -> dict[str, str | None]:
+    """SHA-256 of each declared source's bytes as the model sees them now."""
+    from scl.foundations import _file_digest
+
+    found = {}
+    for source in loaded.sources:
+        if isinstance(source, dict) and isinstance(source.get("alias"), str):
+            path = source.get("path")
+            found[source["alias"]] = _file_digest(loaded.root, path, loaded.captures) if isinstance(path, str) else None
+    return dict(sorted(found.items()))
+
+
+def effective_digests(entries: list[dict], seq: int) -> dict | None:
+    """Source digests in force at a transaction: the nearest entry at or before it that recorded them."""
+    for entry in reversed(entries[:seq]):
+        if "source_digests" in entry:
+            return entry["source_digests"]
+    return None
+
+
 def build_entry(before, candidate, proposal: dict, reviewer: str, payload: dict, count: int, last: dict | None,
-                now: datetime, captures: dict[str, bytes] | None = None) -> dict:
+                now: datetime, captures: dict[str, bytes] | None = None, tail: list[dict] | None = None) -> dict:
     old, new = semantic_state(before), semantic_state(candidate)
     changes = []
     for kind in KINDS:
@@ -221,6 +241,12 @@ def build_entry(before, candidate, proposal: dict, reviewer: str, payload: dict,
     }
     if held:
         entry["clock_held"] = True
+    # Source bytes are recorded only when their digests change, and at the
+    # start of each segment, so a lookup never leaves one segment.
+    digests = source_digests(candidate)
+    starts_segment = count % SEGMENT_ENTRIES == 0
+    if starts_segment or digests != effective_digests(tail or [], len(tail or [])):
+        entry["source_digests"] = digests
     if captures:
         entry["captures"] = {path: hashlib.sha256(data).hexdigest() for path, data in sorted(captures.items())}
     return entry
@@ -285,9 +311,31 @@ def reconstruct(current: dict, entries: list[dict], cutoff: dict, now: datetime)
     if state_digest(state) != target["state_digest"]:
         return {"status": "unavailable", "cutoff": meta,
                 "message": f"Undoing later transactions did not reproduce the state recorded at transaction {target['seq']}."}
-    meta.update(transaction=target["seq"], recorded_at=target["recorded_at"], committed_revision=target["committed_revision"],
-                interpretation=target["interpretation"])
+    meta.update(mode="as_of", transaction=target["seq"], recorded_at=target["recorded_at"],
+                committed_revision=target["committed_revision"], interpretation=target["interpretation"])
+    meta["source_digests"] = effective_digests(entries, target["seq"])
     return {"status": "resolved", "cutoff": meta, "state": state}
+
+
+def current_time(entries: list[dict], revision: str | None) -> dict:
+    """Time identity of a current read: the last recorded transaction, if any."""
+    meta = {"mode": "current", "committed_revision": revision, "transaction": None, "recorded_at": None,
+            "source_digests": None}
+    if entries:
+        meta.update(transaction=entries[-1]["seq"], recorded_at=entries[-1]["recorded_at"])
+    return meta
+
+
+def loaded_at(current, state: dict):
+    """A Loaded for a reconstructed state, so every reader uses one shape."""
+    from dataclasses import replace
+
+    metamodel = state["metamodel"].get("current")
+    return replace(current, nodes=[state["records"][key] for key in sorted(state["records"])],
+                   relationships=[state["relationships"][key] for key in sorted(state["relationships"])],
+                   sources=[state["sources"][key] for key in sorted(state["sources"])],
+                   questions=[state["questions"][key] for key in sorted(state["questions"])],
+                   metamodel=metamodel, captures={}, questions_changed=False)
 
 
 def _undo(state: dict, later: list[dict]) -> dict:

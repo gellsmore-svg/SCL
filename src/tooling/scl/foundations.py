@@ -247,15 +247,19 @@ def _reference_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
         if not isinstance(relationship, dict) or relationship.get("type") != "references":
             continue
         record_id = str(relationship.get("id", ""))
-        pin = relationship.get("pin")
-        if not isinstance(pin, dict) or set(pin) != {"revision", "compatibility"}:
-            findings.append(Finding("realisation.pin", "A references link needs pin.revision and pin.compatibility only.", record_id))
-            continue
-        revision = pin.get("revision")
-        if not isinstance(revision, str) or not revision.strip():
-            findings.append(Finding("realisation.pin", "pin.revision must be a non-empty string.", record_id))
-        if pin.get("compatibility") not in PIN_COMPATIBILITY:
-            findings.append(Finding("realisation.pin", "pin.compatibility must be exact or compatible.", record_id))
+        # An ordinary reference needs no pin: time is chosen by the read.
+        # A pin that is present is legacy data and must stay well formed
+        # until it is migrated explicitly.
+        if "pin" in relationship:
+            pin = relationship.get("pin")
+            if not isinstance(pin, dict) or set(pin) != {"revision", "compatibility"}:
+                findings.append(Finding("realisation.pin", "A legacy pin needs pin.revision and pin.compatibility only.", record_id))
+                continue
+            revision = pin.get("revision")
+            if not isinstance(revision, str) or not revision.strip():
+                findings.append(Finding("realisation.pin", "pin.revision must be a non-empty string.", record_id))
+            if pin.get("compatibility") not in PIN_COMPATIBILITY:
+                findings.append(Finding("realisation.pin", "pin.compatibility must be exact or compatible.", record_id))
         source = by_id.get(relationship.get("from"))
         target = by_id.get(relationship.get("to"))
         if source is None or target is None or source.get("type") != "Realisation" or target.get("type") != "Foundation":
@@ -1422,7 +1426,122 @@ def _remember(found: dict, key: str, value: dict) -> str | None:
     return None
 
 
-def context_view(loaded: Loaded, realisation_id: str) -> dict | None:
+_LEGACY_DATED = ("This realisation still references its foundation through a legacy pin. A dated read needs an explicit "
+                 "migration first; neither the pinned nor the current meaning was substituted.")
+_LEGACY_MIXED = ("This realisation mixes legacy pinned references with ordinary references. Migrate the pins explicitly; "
+                 "no meaning was returned from either.")
+
+
+def _references(loaded: Loaded, realisation_id: str) -> list[dict]:
+    return [rel for rel in loaded.relationships if isinstance(rel, dict) and rel.get("type") == "references"
+            and rel.get("from") == realisation_id]
+
+
+def _public_time(time: dict | None) -> dict:
+    time = time or {"mode": "current"}
+    return {key: value for key, value in time.items() if key != "source_digests"}
+
+
+def _source_check(loaded: Loaded, alias: str, time: dict) -> str:
+    """Whether a cited source's bytes are the ones the selected time recorded.
+
+    Current: a declared digest is checked, otherwise the present file is the
+    current source. As of a cutoff: the declared digest, or the digest the
+    journal recorded at that transaction, must match the working file or the
+    source's explicit git ref. Nothing else counts as verified.
+    """
+    declared = next((src for src in loaded.sources if isinstance(src, dict) and src.get("alias") == alias), None)
+    if declared is None or not isinstance(declared.get("path"), str):
+        return "undeclared"
+    if time.get("mode") != "as_of":
+        if isinstance(declared.get("sha256"), str):
+            return source_status(loaded.root, declared)
+        return "current" if _file_digest(loaded.root, declared["path"]) is not None else "unavailable"
+    expected = declared.get("sha256") if isinstance(declared.get("sha256"), str) else (time.get("source_digests") or {}).get(alias)
+    if not isinstance(expected, str):
+        return "unrecorded"
+    return source_status(loaded.root, {**declared, "sha256": expected})
+
+
+def chronological_view(loaded: Loaded, realisation_id: str, selection: str, time: dict | None) -> dict:
+    """One context from one model state: current, or reconstructed at a cutoff.
+
+    Foundation meaning is the referenced foundations' records in that same
+    state, and local meaning is the realisation's own records in it, so the
+    two can never come from different times. A reference needs no pin. The
+    foundation digests are internal identity, not something a user manages.
+    """
+    time = time or {"mode": "current"}
+    references = _references(loaded, realisation_id)
+    foundations = sorted({rel.get("to") for rel in references if isinstance(rel.get("to"), str)})
+    local_live = _live_local_ids(loaded, realisation_id)
+    missing = [fid for fid in foundations if loaded.by_id.get(fid, {}).get("type") != "Foundation"]
+    if missing:
+        view = _incomplete_view(loaded, realisation_id, local_live, [], "context.foundation",
+                                f"Referenced foundation {missing[0]} is not in the model at this time. No other meaning was substituted.",
+                                "unresolved", selection)
+        view.update(time=_public_time(time), foundations={})
+        return view
+    by_id = loaded.by_id
+    records = {record_id: node for record_id, node in by_id.items()
+               if isinstance(node, dict) and _node_foundation(node, record_id, by_id) in foundations}
+    local = local_live - set(records)
+    edges = [rel for rel in loaded.relationships if isinstance(rel, dict) and (rel.get("from") in records or rel.get("from") in local)]
+    bodies = {**records, **{record_id: by_id[record_id] for record_id in local}}
+    unavailable: set[str] = set()
+    if selection == "foundation":
+        ids = set(local) | set(records)
+    else:
+        ids = set(local)
+        pending = list(local)
+        while pending:
+            current = pending.pop()
+            for relationship in edges:
+                if relationship.get("type") != "depends_on" or relationship.get("from") != current:
+                    continue
+                target = relationship.get("to")
+                if not isinstance(target, str) or target in ids or target in unavailable:
+                    continue
+                if target in bodies:
+                    ids.add(target)
+                    pending.append(target)
+                else:
+                    unavailable.add(target)
+    sources = {}
+    for alias in sorted(_cited_aliases({record_id: bodies[record_id] for record_id in ids})):
+        status = _source_check(loaded, alias, time)
+        sources[alias] = status
+        if status not in {"verified", "verified-git", "current"}:
+            unavailable.add(f"source:{alias}")
+    projection = semantic_projection(loaded)
+    digests = {}
+    for fid in foundations:
+        if projection is None:
+            meaning = {rid: node for rid, node in records.items() if _node_foundation(node, rid, by_id) == fid}
+        else:
+            contract = foundation_contract(loaded, fid, projection)
+            meaning = {key: contract[key] for key in ("records", "relationships", "endpoints", "projection")}
+        digests[fid] = hashlib.sha256(canonical(meaning)).hexdigest()
+    local_revision = _local_revision(loaded, local)
+    public = _public_time(time)
+    identity = hashlib.sha256(canonical({
+        "realisation": realisation_id, "selection": selection, "foundations": digests, "local": local_revision,
+        # What was resolved, not how it was asked for: two cutoffs that reach
+        # the same transaction, or a current read at it, share one identity.
+        "time": {key: public.get(key) for key in ("transaction", "committed_revision")},
+    })).hexdigest()
+    return {
+        "realisation": realisation_id, "selection": selection, "status": "resolved", "rule": None, "message": "",
+        "ids": ids, "local": local, "records": records,
+        "bodies": {record_id: bodies[record_id] for record_id in ids},
+        "endpoints": {}, "edges": edges, "owners": _owners_from_edges(edges),
+        "revisions": [], "pins": {}, "foundations": digests, "local_revision": local_revision, "identity": identity,
+        "unavailable": sorted(unavailable), "projections": {}, "sources": sources,
+        "complete": not unavailable, "time": public,
+    }
+
+
+def context_view(loaded: Loaded, realisation_id: str, time: dict | None = None) -> dict | None:
     """The one resolved view of a realisation context, or a typed reason it is not resolved.
 
     Foundation meaning comes only from each verified pin. Local meaning comes
@@ -1444,12 +1563,29 @@ def context_view(loaded: Loaded, realisation_id: str) -> dict | None:
     local_live = _live_local_ids(loaded, realisation_id)
     pins = _foundation_pins(loaded, realisation_id)
     if selection not in {"closure", "foundation"}:
-        return _incomplete_view(
+        view = _incomplete_view(
             loaded, realisation_id, set(), [], "realisation.context",
             "context_selection must be closure or foundation.", "invalid",
         )
+        view.update(time=_public_time(time), foundations={})
+        return view
     if not pins:
-        return _incomplete_view(loaded, realisation_id, local_live, [], "revision.unavailable", _LIVE_WITHHELD, "unresolved", selection)
+        return chronological_view(loaded, realisation_id, selection, time)
+    # Legacy pins stay readable only for a current read, through the earlier
+    # pin resolver, until they are migrated explicitly (step 3).
+    if (time or {}).get("mode") == "as_of" or len(_references(loaded, realisation_id)) != len(pins):
+        message = _LEGACY_DATED if (time or {}).get("mode") == "as_of" else _LEGACY_MIXED
+        view = _incomplete_view(loaded, realisation_id, local_live, pins, "history.legacy", message, "unresolved", selection)
+        view.update(time=_public_time(time), foundations={})
+        return view
+    view = _legacy_pin_view(loaded, realisation_id, selection, local_live, pins)
+    view.update(time=_public_time(time), foundations={})
+    return view
+
+
+def _legacy_pin_view(loaded: Loaded, realisation_id: str, selection: str, local_live: set[str],
+                     pins: list[tuple[str, str]]) -> dict:
+    """The earlier pin resolver, kept as an explicit compatibility path."""
 
     def incomplete(rule: str, message: str, status: str) -> dict:
         return _incomplete_view(loaded, realisation_id, local_live, pins, rule, message, status, selection)
@@ -1562,6 +1698,8 @@ def view_metadata(view: dict) -> dict:
         "rule": view["rule"],
         "message": view["message"],
         "selection": view["selection"],
+        "time": view.get("time", {"mode": "current"}),
+        "foundations": dict(sorted(view.get("foundations", {}).items())),
         "pins": dict(sorted(view["pins"].items())),
         "revisions": list(view["revisions"]),
         "local_revision": view["local_revision"],

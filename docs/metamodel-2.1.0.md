@@ -262,9 +262,32 @@ cutoff is `history.absent`. `get_history` lists transactions newest first,
 optionally for one id, with `verified`, `problems` and `gaps` (transactions
 followed by an unrecorded change). Reads never write.
 
-This step covers unscoped reads. `as_of` with `realisation` or `revision` is
-refused with `history.scope` until one temporal resolver serves every
-scoped operation. Projects that existed before the journal have no recorded
+`get_record`, `find_records`, `get_trace` and `get_dependants` all take
+`as_of`, scoped or not, and read one state, current or reconstructed. A
+scoped read resolves the realisation from that same state: foundation
+meaning is the referenced foundations' records at that time, and local
+meaning is the realisation's own records at that time. They cannot come
+from different times. A `references` link needs no pin. A committed
+foundation change appears in every current view without editing the
+reference, and a consumer that wants an earlier meaning asks for a date.
+Different consumers can read at different dates. The context carries
+`time` (the mode, the resolved transaction, `recorded_at` and the committed
+revision), `foundations` (an internal digest of each referenced
+foundation's meaning at that time), the local revision, and an `identity`
+that depends on what was resolved, not on how it was asked: two cutoffs
+that reach the same transaction share it.
+
+A cited source is checked against the selected time. In a current read, a
+present file is `current`. In a dated read, its bytes must match the
+SHA-256 the journal recorded for that transaction (written whenever a
+source's digest changes), or the source's explicit git ref. Otherwise the
+source is `changed`, `unavailable` or `unrecorded`, and the context is
+incomplete. A realisation that still has a legacy pin keeps the earlier pin
+resolver for current reads only. A dated read of it, or a realisation that
+mixes pinned and ordinary references, is `history.legacy`: neither the pin
+nor the current meaning is substituted. `as_of` with `revision` is
+`history.scope`. Validation, classification and impact are not yet
+time-aware. Projects that existed before the journal have no recorded
 chronology for their earlier commits. Receipts carry no time, so none is
 invented, and those dates read as unavailable. The journal is written for
 every project, because it is storage, not part of the 2.0.0 or 2.1.0

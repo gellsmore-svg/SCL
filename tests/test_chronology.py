@@ -292,7 +292,7 @@ class ChronologyTests(unittest.TestCase):
         self.assertEqual({p: p.read_bytes() for p in (self.root / "knowledge").rglob("*.json")}, before)
         self.assertEqual(Journal(JsonStorage(self.root)).entries(), [])
 
-    def test_reads_do_not_write_and_scoped_as_of_is_refused_for_now(self):
+    def test_reads_do_not_write_and_legacy_pins_are_not_rebased(self):
         self.change("One edit", [{"op": "update_record", "id": "requirement-book-local",
                                   "patch": {"description": "Book note for read checks."}}], datetime(2026, 12, 7, 10, tzinfo=UTC))
         snapshot = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file() and ".scl/lock" not in p.as_posix()}
@@ -300,8 +300,13 @@ class ChronologyTests(unittest.TestCase):
         self.service.execute("find_records", query="book", as_of="2026-12-07")
         self.service.execute("get_history")
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file() and ".scl/lock" not in p.as_posix()}, snapshot)
-        scoped = self.record("requirement-book-local", as_of="2026-12-07", realisation="realisation-book")
-        self.assertEqual(scoped["findings"][0]["rule"], "history.scope")
+        # A legacy-pinned realisation is not rebased: a dated read is partial and says why.
+        scoped = self.record("requirement-book-local", as_of="2026-12-07", realisation="realisation-book")["data"]
+        self.assertEqual(scoped["record"]["description"], "Book note for read checks.")
+        self.assertEqual((scoped["context"]["status"], scoped["context"]["rule"], scoped["context"]["complete"]),
+                         ("unresolved", "history.legacy", False))
+        trace = self.service.execute("get_trace", record_id="requirement-book-local", realisation="realisation-book", as_of="2026-12-07")
+        self.assertEqual(trace["findings"][0]["rule"], "history.legacy")
         both = self.record("requirement-book-local", as_of="2026-12-07", revision="a" * 64)
         self.assertEqual(both["findings"][0]["rule"], "history.scope")
 

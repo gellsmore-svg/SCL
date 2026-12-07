@@ -27,8 +27,8 @@ OPERATIONS = {
     "find_records": "Find reusable records, with bounded pagination. A realisation limits the result to that context. as_of searches the recorded state at that date or time.",
     "get_record": "Read a record by stable identity. as_of reads the meaning recorded at that date or time and never falls back to the current record. A revision or realisation reads the verified pin and does not fall back to the live record.",
     "get_history": "Read the recorded chronology of committed transactions, optionally for one record, relationship, source or question id.",
-    "get_trace": "Read the upstream trace to Intent. A realisation keeps only records in that context.",
-    "get_dependants": "Inspect records affected by a dependency change. A realisation keeps only records in that resolved context.",
+    "get_trace": "Read the upstream trace to Intent. A realisation keeps only records in that context. as_of reads the recorded state at that date or time.",
+    "get_dependants": "Inspect records affected by a dependency change. A realisation keeps only records in that resolved context. as_of reads the recorded state at that date or time.",
     "get_model_revision": "Read the current optimistic concurrency token.",
     "propose_change": "Store a coherent change set and validate its complete candidate.",
     "update_proposal": "Replace or rebase a proposal; invalidate earlier approval.",
@@ -164,14 +164,16 @@ class ModelService:
         return {"items": items[offset:offset+limit], "total": len(items),
                 "next_offset": offset+limit if offset+limit < len(items) else None}
 
-    def _scoped_view(self, loaded, realisation: str | None, record_id: str = ""):
+    def _scoped_view(self, loaded, realisation: str | None, record_id: str = "", time: dict | None = None):
         from scl.foundations import context_view
 
         if realisation is None:
             return None
         if realisation not in loaded.by_id or loaded.by_id[realisation].get("type") != "Realisation":
+            if (time or {}).get("mode") == "as_of":
+                raise ServiceError("history.absent", "That realisation was not part of the recorded model at this cutoff. The current model was not returned.", record_id)
             raise ServiceError("revision.unavailable", "That realisation is not in the model. The live record was not returned.", record_id)
-        view = context_view(loaded, realisation)
+        view = context_view(loaded, realisation, time)
         if view is None:
             raise ServiceError("revision.unavailable", "That realisation is not in the model. The live record was not returned.", record_id)
         return view
@@ -184,9 +186,9 @@ class ModelService:
             return None
         return realisation
 
-    def _resolved_view(self, loaded, realisation: str, record_id: str = ""):
+    def _resolved_view(self, loaded, realisation: str, record_id: str = "", time: dict | None = None):
         """A resolved view or a typed error. An unresolved context is never read as success."""
-        view = self._scoped_view(loaded, realisation, record_id)
+        view = self._scoped_view(loaded, realisation, record_id, time)
         if view["status"] != "resolved":
             raise ServiceError(view["rule"], view["message"], record_id)
         return view
@@ -202,6 +204,27 @@ class ModelService:
         if record_id not in view["ids"]:
             raise ServiceError("revision.context", "The record is outside this realisation context. The live record was not returned.", record_id)
         return view["bodies"][record_id]
+
+    def _temporal(self, as_of=None, timezone="UTC"):
+        """The one model state and time every read uses: current, or recorded at a cutoff."""
+        from scl.chronology import Journal, loaded_at
+
+        loaded = self.storage.load()
+        if as_of is None:
+            count, tail = Journal(self.storage).tail()
+            last = json.loads(tail[-1]) if tail else None
+            return loaded, {"mode": "current", "committed_revision": self.revision, "transaction": count or None,
+                            "recorded_at": last["recorded_at"] if last else None, "source_digests": None}
+        recorded = self._as_of(loaded, as_of, timezone)
+        return loaded_at(loaded, recorded["state"]), recorded["cutoff"]
+
+    @staticmethod
+    def _absent(loaded, record_id, time):
+        if record_id in loaded.by_id:
+            return
+        if time.get("mode") == "as_of":
+            raise ServiceError("history.absent", "The record was not part of the recorded model at this cutoff. The current record was not returned.", record_id)
+        raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
 
     def _as_of(self, loaded, as_of, timezone):
         from scl.chronology import Journal, parse_cutoff, reconstruct, semantic_state
@@ -229,19 +252,15 @@ class ModelService:
                       as_of: str | None = None, timezone: str = "UTC"):
         from scl.foundations import view_metadata
 
+        from scl.foundations import _public_time
+
         realisation = self._realisation_param(realisation)
-        loaded = self.storage.load()
+        loaded, time = self._temporal(as_of, timezone)
         context = None
-        if as_of is not None:
-            if realisation is not None:
-                raise ServiceError("history.scope", "as_of with a realisation is not supported yet. Nothing was read.")
-            recorded = self._as_of(loaded, as_of, timezone)
-            nodes = [recorded["state"]["records"][key] for key in sorted(recorded["state"]["records"])]
-            context = recorded["cutoff"]
-        elif realisation is None:
+        if realisation is None:
             nodes = [node for node in loaded.nodes if isinstance(node, dict)]
         else:
-            view = self._resolved_view(loaded, realisation)
+            view = self._resolved_view(loaded, realisation, time=time)
             nodes = [view["bodies"][record_id] for record_id in sorted(view["ids"])]
             context = view_metadata(view)
         needle = query.casefold()
@@ -251,33 +270,27 @@ class ModelService:
             and needle in " ".join(str(node.get(key, "")) for key in ("id", "name", "description")).casefold()
         ]
         page = self._page([{key: node.get(key) for key in ("id", "type", "name", "status", "description")} for node in matches], offset, limit)
-        if as_of is not None:
-            page["as_of"] = context
-        elif context is not None:
+        if context is not None:
             page["context"] = context
+        elif as_of is not None:
+            page["as_of"] = _public_time(time)
         return page
 
     def _get_record(self, record_id: str, revision: str | None = None, realisation: str | None = None,
                     as_of: str | None = None, timezone: str = "UTC"):
-        from scl.foundations import pinned_record_revision, resolve_revision, view_metadata
+        from scl.foundations import _public_time, pinned_record_revision, resolve_revision, view_metadata
 
-        if as_of is not None:
-            if realisation is not None or revision is not None:
-                raise ServiceError("history.scope", "as_of does not combine with a realisation or revision yet. Nothing was read.", record_id)
-            recorded = self._as_of(self.storage.load(), as_of, timezone)
-            body = recorded["state"]["records"].get(record_id)
-            if body is None:
-                raise ServiceError("history.absent", "The record was not part of the recorded model at this cutoff. The current record was not returned.", record_id)
-            return {"record": body, "as_of": recorded["cutoff"]}
+        if as_of is not None and revision is not None:
+            raise ServiceError("history.scope", "as_of selects a time and revision selects a legacy pin; use one. Nothing was read.", record_id)
 
         if revision is not None and not isinstance(revision, str):
             raise ServiceError("request.shape", "revision must be a string.", record_id)
         realisation = self._realisation_param(realisation, record_id)
         if isinstance(revision, str) and not revision.strip():
             revision = None
-        loaded = self.storage.load()
+        loaded, time = self._temporal(as_of, timezone)
         if realisation is not None:
-            view = self._scoped_view(loaded, realisation, record_id)
+            view = self._scoped_view(loaded, realisation, record_id, time)
             if view["status"] == "invalid":
                 raise ServiceError(view["rule"], view["message"], record_id)
             if view["status"] != "resolved":
@@ -292,7 +305,7 @@ class ModelService:
                     )
                 raise ServiceError(view["rule"], view["message"], record_id)
             body = self._in_view(view, record_id)
-            if record_id in view["records"]:
+            if record_id in view["records"] and view["pins"]:
                 pinned = pinned_record_revision(loaded, realisation, record_id, body)
                 if pinned is None:
                     raise ServiceError("revision.unavailable", "The realisation has no pin for this foundation. The live record was not returned.", record_id)
@@ -306,6 +319,9 @@ class ModelService:
                     record_id,
                 )
             return {"record": body, "context": view_metadata(view)}
+        if as_of is not None:
+            self._absent(loaded, record_id, time)
+            return {"record": loaded.by_id[record_id], "as_of": _public_time(time)}
         if revision is not None:
             document, rule, message = resolve_revision(loaded.root, revision)
             if rule:
@@ -325,17 +341,17 @@ class ModelService:
                 return {"record": node, "foundation_revision": current}
         return {"record": node}
 
-    def _get_trace(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None):
-        from scl.foundations import view_metadata
+    def _get_trace(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None,
+                   as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import _public_time, view_metadata
 
         realisation = self._realisation_param(realisation, record_id)
-        loaded = self.storage.load()
+        loaded, time = self._temporal(as_of, timezone)
         if realisation is None:
-            if record_id not in loaded.by_id:
-                raise ServiceError("record.missing", "No record with that id.", record_id)
+            self._absent(loaded, record_id, time)
             relationships, bodies, unavailable, context = loaded.relationships, loaded.by_id, set(), None
         else:
-            view = self._resolved_view(loaded, realisation, record_id)
+            view = self._resolved_view(loaded, realisation, record_id, time)
             self._in_view(view, record_id)
             relationships, bodies = view["edges"], view["bodies"]
             unavailable, context = set(view["unavailable"]), view_metadata(view)
@@ -360,18 +376,25 @@ class ModelService:
         data = {"records": self._page(rows, offset, limit), "relationships": self._page(edges, offset, limit)}
         if context is not None:
             context["unavailable"] = sorted(set(context["unavailable"]) | missing)
+            context["complete"] = context["complete"] and not missing
             data["context"] = context
+        elif as_of is not None:
+            data["as_of"] = _public_time(time)
         return data
 
-    def _get_dependants(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None):
-        from scl.foundations import view_metadata
+    def _get_dependants(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None,
+                        as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import _public_time, view_metadata
 
         realisation = self._realisation_param(realisation, record_id)
+        loaded, time = self._temporal(as_of, timezone)
         if realisation is None:
-            self._get_record(record_id)
-            return self._page(dependants(self.storage.load(), [record_id]), offset, limit)
-        loaded = self.storage.load()
-        view = self._resolved_view(loaded, realisation, record_id)
+            self._absent(loaded, record_id, time)
+            page = self._page(dependants(loaded, [record_id]), offset, limit)
+            if as_of is not None:
+                page["as_of"] = _public_time(time)
+            return page
+        view = self._resolved_view(loaded, realisation, record_id, time)
         self._in_view(view, record_id)
         seen, pending = {record_id}, [record_id]
         while pending:
@@ -563,9 +586,11 @@ class ModelService:
         _extra, info = foundation_revision_writes(before, candidate)
         journal = Journal(self.storage)
         count, tail = journal.tail()
-        last = json.loads(tail[-1]) if tail else None
+        tail_entries = [json.loads(line) for line in tail]
+        last = tail_entries[-1] if tail_entries else None
         captures = {path: content.encode() for path, content in candidate.captures.items()}
-        entry = build_entry(before, candidate, proposal, approval["identity"], payload, count, last, self.clock(), captures)
+        entry = build_entry(before, candidate, proposal, approval["identity"], payload, count, last, self.clock(), captures,
+                            tail_entries)
         proposal.update(state="committed", committed_revision=payload["candidate_revision"])
         self.storage.commit(writes, proposal, {"payload": payload, "approval": approval}, journal.append_writes(entry, tail))
         self.revision = payload["candidate_revision"]

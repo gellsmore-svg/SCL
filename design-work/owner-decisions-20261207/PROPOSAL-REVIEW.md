@@ -64,7 +64,7 @@ labelled product-ready.
 |---|---|
 | Accepted design (your #89 decisions) | Recorded in `decisions.md` and carried into the proposal |
 | Implemented code | Chronology, temporal resolver, federation, recursive intents, #67–#79 fixes; all merged to `main` |
-| Verified behaviour | Test suite on `main` (276 tests with this increment); validation gates VALID |
+| Verified behaviour | Test suite on `main` (275 tests with this increment); validation gates VALID |
 | Remaining gaps | #68 hosted boundary (owner Actions policy); #46, #48 and #50 open by decision; the bootstrap requirement stays `partial` until after commit (then moved to `implemented` with gate enforcement through its own reviewed transition) |
 
 ## Sequencing with the 2.1.0 self-migration

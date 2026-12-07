@@ -22,6 +22,7 @@ from scl.storage import JsonStorage, Storage
 
 OPERATIONS = {
     "get_context": "Discover scoped project context, governance and operations.",
+    "bootstrap_project": "Create the minimal empty SCL project in a directory with no imk.json: configuration, the shipped metamodel, empty model arrays and the question register. Writes no canonical record; refuses an existing project.",
     "get_api_schema": "Discover exact parameters for an API operation without MCP.",
     "get_metamodel": "Read record and relationship constraints.",
     "find_records": "Find reusable records, with bounded pagination. A realisation limits the result to that context. as_of searches the recorded state at that date or time.",
@@ -119,6 +120,10 @@ class ModelService:
     def _check_revision(self, expected_revision):
         if expected_revision != self.revision:
             raise ServiceError("revision.conflict", "Model changed. Read current context, then update_proposal against this revision and review again.", retryable=True)
+
+    def _bootstrap_project(self, model: str = "knowledge", metamodel_version: str = "2.1.0", model_id: str | None = None):
+        # Reached only when a project already exists; see execute() below.
+        raise ServiceError("bootstrap.exists", "This directory already has an SCL project (imk.json); nothing was written.")
 
     def _get_model_revision(self):
         return {"revision": self.revision}
@@ -1058,6 +1063,21 @@ class ModelService:
 
 def execute(root: Path, operation_name: str, **params) -> dict:
     """Construction errors share the same interface contract as operation errors."""
+    if operation_name in {"bootstrap_project", "scl_bootstrap_project"} and not (Path(root) / "imk.json").exists():
+        # The one operation that runs before a project exists (#75).
+        from scl.bootstrap import bootstrap_project
+        try:
+            created = bootstrap_project(Path(root), **params)
+            service = ModelService(root)
+            revision = service.execute("get_model_revision")
+            validation = service.execute("validate_model")
+            created["validation"] = {"status": validation["status"], "findings": validation["findings"]}
+            return result(created, revision=revision["model_revision"])
+        except ServiceError as exc:
+            return result(findings=exc.findings, retryable=exc.retryable)
+        except TypeError as exc:
+            from scl.findings import Finding
+            return result(findings=[Finding("request.shape", f"Invalid bootstrap request: {exc}")])
     try:
         return ModelService(root).execute(operation_name, **params)
     except ServiceError as exc:

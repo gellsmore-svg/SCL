@@ -67,6 +67,15 @@ for stdin, or `--json @request.json` for a coherent request stored outside canon
 
 ## Project configuration and compatibility
 
+To start a new project, run `imk api bootstrap_project --json '{"model_id":"my-product"}'` in an
+empty directory (or pass `--root`); MCP exposes the same `scl_bootstrap_project`. Optional
+`model` (default `knowledge`) and `metamodel_version` (`2.0.0` or `2.1.0`, default `2.1.0`). It
+writes `imk.json`, the shipped metamodel, empty `nodes`/`relationships` arrays and
+`meta/open-questions.md`, then returns the initial `model_revision` and a validation result. It
+writes no canonical record, and refuses an existing project, a non-empty model directory, an
+existing register or an unsafe path, with nothing written. The first `propose_change` uses the
+returned revision.
+
 Generated documents default to `TRACEABILITY.md` and `docs/REQUIREMENTS-*.md`. A product
 repository can place them elsewhere with `"generated": {"traceability": "model-docs/TRACEABILITY.md",
 "requirements": "model-docs/roles"}`. Commit, preview, regenerate, drift checks, protection and

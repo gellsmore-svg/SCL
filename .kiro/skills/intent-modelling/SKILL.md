@@ -12,7 +12,9 @@ Direct modification of those files is unsupported.
 
 ## Start with existing meaning
 
-1. Call `scl_get_context` with a short query. Without MCP, use
+1. In a directory with no `imk.json`, create the project with `scl_bootstrap_project`
+   (CLI: `imk api bootstrap_project`); never hand-write the scaffold.
+   Call `scl_get_context` with a short query. Without MCP, use
    `imk api get_context --json '{"query":"reason"}'` (or the installed `scl` command).
    Use the returned model revision, sources, constraints and operation names.
 2. Use `scl_find_records`, `scl_get_record` and `scl_get_trace` to find reusable identities.

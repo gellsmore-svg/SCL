@@ -20,6 +20,9 @@ scl-mcp = "scl.mcp_server:main"
 [tool.setuptools.packages.find]
 where = ["src/tooling"]
 
+[tool.setuptools.package-data]
+scl = ["metamodels/*.json"]
+
 [project.optional-dependencies]
 mcp = ["mcp>=2.3,<3"]
 pq = ["cryptography>=48"]

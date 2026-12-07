@@ -1,5 +1,7 @@
 # Fourth coherence iteration: questions for review
 
+> **Superseded.** These questions assumed pins; the chronology steer (#62/#63) answered or replaced them. The current list is [`../OWNER-QUESTIONS.md`](../OWNER-QUESTIONS.md).
+
 These are all open questions from Slices A–D (PRs #58, #59, #60 and the Slice D
 PR), in one place. Each names where its evidence is. None is answered by green
 CI. Answer in the PR or by commenting on the linked issue.

@@ -185,6 +185,10 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
             affected.add(rid)
         elif op == "add_relationship":
             rel = deepcopy(change["relationship"])
+            if "pin" in rel:
+                # Pins are legacy data. Existing ones stay readable and migrate
+                # explicitly; new ones are not authored (#69).
+                raise ServiceError("realisation.pin", "Pins are no longer authored. Reference the foundation without a pin and read by date with as_of.", rel.get("id", ""))
             if rel["id"] in links or any((r["from"], r["type"], r["to"]) == (rel["from"], rel["type"], rel["to"]) for r in links.values()):
                 raise ServiceError("rel.identity", "Relationship already exists; reuse it.", rel["id"])
             links[rel["id"]] = rel

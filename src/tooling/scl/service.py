@@ -528,11 +528,8 @@ class ModelService:
             findings += framework_findings(self.root) + behavior_findings(self.root, candidate)
         if findings:
             return candidate, impact, findings, {}, None
-        from scl.foundations import foundation_revision_writes
-
+        # No foundation snapshots are written: history is the journal (#69).
         writes = self.storage.candidate_files(candidate)
-        extra, _info = foundation_revision_writes(self.storage.load(), candidate)
-        writes.update(extra)
         before = self.storage.snapshot()
         after = self.storage.after_snapshot(writes)
         payload = {"protocol": "scl-iomr-v1", "proposal_id": proposal["id"],
@@ -629,12 +626,9 @@ class ModelService:
         # permissions/required CI are still necessary against hostile writers.
         if digest(self.storage.snapshot()) != self.revision or self.storage.after_snapshot(writes) != payload["after"]:
             raise ServiceError("revision.conflict", "Model changed during preparation; retry.", retryable=True)
-        from scl.foundations import foundation_revision_writes
-
         from scl.chronology import Journal, build_entry
 
         before = self.storage.load()
-        _extra, info = foundation_revision_writes(before, candidate)
         journal = Journal(self.storage)
         count, tail = journal.tail()
         tail_entries = [json.loads(line) for line in tail]
@@ -648,8 +642,6 @@ class ModelService:
         impact["dependants"] = self._page(impact["dependants"])
         committed = {"proposal_id": proposal_id, "state": "committed", "committed_revision": self.revision,
                      "transaction": {"seq": entry["seq"], "recorded_at": entry["recorded_at"]}, **impact}
-        if info:
-            committed["foundation_revisions"] = info
         return committed
 
     def _add(self, kind, record, expected_revision, parent_id=None, participants=None, related_changes=None,

@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_coherence_iteration as iteration
+from legacy_pins import archive
 from test_service import ROOT
 
 sys.path.insert(0, str(ROOT / "src" / "tooling"))
@@ -58,7 +59,7 @@ class ProjectionTests(unittest.TestCase):
     def changed(self, title, changes):
         """Commit and return the foundations whose meaning changed (empty when none)."""
         data = self.commit(self.propose(title, changes)["data"]["proposal_id"])["data"]
-        return set(data.get("foundation_revisions", {}).get("foundations", {}))
+        return set(data.get("legacy_archives", {}).get("foundations", {}))
 
     def attempt(self, title, changes):
         return self.service.execute(
@@ -82,9 +83,10 @@ class ProjectionTests(unittest.TestCase):
 
     def test_unrelated_and_consumer_edits_do_not_churn_a_foundation(self):
         self.add_other()
-        shared = self.current()
+        # Legacy input (#69): the archive exists from the earlier candidate; pinning writes nothing.
+        shared = archive(self.root)
+        self.assertEqual(shared, self.current())
         self.repin("realisation-book", shared)
-        self.assertTrue((self.root / "revisions" / f"{shared}.json").is_file(), "pinning mints the current revision")
         steps = [
             ("Unrelated foundation edit", [{
                 "op": "update_record", "id": "requirement-other-meaning", "foundation_change": True,
@@ -226,7 +228,7 @@ class ProjectionTests(unittest.TestCase):
 
     def test_envelope_names_and_contains_only_its_foundation(self):
         self.add_other()
-        shared, other = self.current(), self.current("foundation-other")
+        shared, other = archive(self.root), self.current("foundation-other")
         self.repin("realisation-book", shared)
         document = json.loads((self.root / "revisions" / f"{shared}.json").read_text(encoding="utf-8"))
         cases = {}

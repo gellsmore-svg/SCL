@@ -127,12 +127,12 @@ clear explicit dependants.
   with an uncertainty, never unchanged. A digest, shape, identity or symlink failure is
   `invalid`, not unaffected. When the compared view matches, the realisation
   is neither affected nor unknown. Pins are not rewritten.
-- Each logical foundation is revisioned independently. When a commit changes
-  a foundation's meaning, `revisions/<sha256>.json` is written for its
-  previous and its resulting revision; the commit reports
-  `foundation_revisions.foundations` (and `before`/`after` when exactly one
-  changed) and `current` for every foundation. The id is the SHA-256 of the
-  canonical file bytes. The envelope is `scl-foundation-v2`: `foundation`,
+- Each logical foundation's meaning has a digest (the `foundations` digest in
+  a context). Commits no longer write foundation snapshots and pins are no
+  longer authored (#69): history is the journal. Existing legacy archives
+  in `revisions/<sha256>.json` remain readable and verified as described
+  here. The id is the SHA-256 of the canonical file bytes. The envelope is
+  `scl-foundation-v2`: `foundation`,
   `projection` (version and digest), that foundation's records under the
   projection, the relationships leaving them, each outside endpoint's id, type
   and retirement, and each cited source's alias, path, ref and `sha256` (bytes
@@ -141,7 +141,7 @@ clear explicit dependants.
   do not change a foundation's revision. Meaning, warrant, ownership, foundation
   edges, retirement of a record or an endpoint, and cited source bytes do.
   Unscoped `get_record` on a Foundation returns `foundation_revision`, its
-  current digest; a commit that pins that digest writes the file if needed.
+  current digest. Nothing writes a file for it.
   `get_record` verifies the digest, the envelope, the named foundation and
   that every record and edge belongs to it before it returns a pin. A missing pin
   is `revision.unavailable`. Corrupt bytes, a bad envelope, a mismatched
@@ -505,7 +505,9 @@ pins automatically. `plan_pin_migration` (read-only, optional
   diverged, and the recorded date if any.
 
 Applying `changes` is an ordinary proposal with ordinary review. The removed
-pinned link stays in the journal, and `revisions/` is never changed.
+pinned link stays in the journal, and `revisions/` is never changed. A
+new pin cannot be authored: `add_relationship` with `pin` is
+`realisation.pin`.
 `get_record` with `revision` still reads an archived snapshot, labelled
 `archive.dated: false`. A dated scoped read of a realisation that still has
 a pin resolves only where each pin equals the foundation meaning recorded at

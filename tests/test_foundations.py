@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from coherent_fixture import EXAMPLE, PROPOSITION, project_documents, write_project
 from test_service import ROOT, requirement, seed
+from legacy_pins import archive, install_pin, legacy_archives
 
 sys.path.insert(0, str(ROOT / "src" / "tooling"))
 from scl.foundations import classification_findings, pair_linkage_report
@@ -222,6 +223,7 @@ class ServiceBoundaryTests(unittest.TestCase):
         }
         self.assertEqual(pins["realisation-verification"], "rev-contract-0")
         self.assertEqual(pins["realisation-delivery"], "rev-contract-1")
+        # Pins are legacy data (#69): a new pin is refused at authoring, and existing pins are untouched.
         moved = self.service.execute(
             "propose_change", title="Move delivery pin only",
             changes=[
@@ -235,14 +237,14 @@ class ServiceBoundaryTests(unittest.TestCase):
             expected_revision=self.service.execute("get_model_revision")["model_revision"],
             origin="human-authored", author="test",
         )
-        self.revision = self.service.execute("get_model_revision")["model_revision"]
-        self.commit(moved["data"]["proposal_id"])
+        self.assertEqual(moved["data"]["validation_status"], "invalid", moved)
+        self.assertEqual(moved["data"]["validation_findings"][0]["rule"], "realisation.pin", moved)
         pins = {
             item["from"]: item["pin"]["revision"]
             for item in json.loads((self.root / "knowledge/relationships/links.json").read_text())
             if item["type"] == "references"
         }
-        self.assertEqual(pins["realisation-delivery"], "rev-contract-2")
+        self.assertEqual(pins["realisation-delivery"], "rev-contract-1")
         self.assertEqual(pins["realisation-verification"], "rev-contract-0")
         self.assertEqual(self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]["description"], before)
 
@@ -861,6 +863,7 @@ class CoherenceTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def commit(self, proposal_id):
+        before = JsonStorage(self.root).load()
         self.revision = self.service.execute("get_model_revision")["model_revision"]
         preview = self.service.execute("preview_change", proposal_id=proposal_id, reviewer="test-reviewer")
         self.assertEqual(preview["data"]["validation_status"], "valid", preview)
@@ -870,6 +873,9 @@ class CoherenceTests(unittest.TestCase):
         self.assertEqual(approved["status"], "ok", approved)
         committed = self.service.execute("commit_change", proposal_id=proposal_id, expected_revision=self.revision)
         self.assertEqual(committed["status"], "ok", committed)
+        archives = legacy_archives(self.root, before)
+        if archives:
+            committed["data"]["legacy_archives"] = archives
         self.revision = committed["model_revision"]
         return committed
 
@@ -883,16 +889,8 @@ class CoherenceTests(unittest.TestCase):
         return result
 
     def repin(self, realisation, revision, compatibility):
-        proposed = self.propose(f"Pin {realisation} {compatibility}", [
-            {"op": "remove_relationship", "id": f"{realisation}-references-foundation-shared",
-             "reason": "Replace the pin with a stored or explicit revision."},
-            {"op": "add_relationship", "relationship": {
-                "type": "references", "from": realisation, "to": "foundation-shared",
-                "rationale": "The realisation now pins a chosen foundation contract.",
-                "pin": {"revision": revision, "compatibility": compatibility},
-            }},
-        ])
-        return self.commit(proposed["data"]["proposal_id"])
+        """Install a legacy pin as pre-existing data; pins are no longer authored (#69)."""
+        install_pin(self.root, realisation, revision, compatibility)
 
     def test_revision_pins_keep_historical_content_and_evidence(self):
         before = self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]["description"]
@@ -900,7 +898,7 @@ class CoherenceTests(unittest.TestCase):
             "op": "update_record", "id": "requirement-research-local",
             "patch": {"description": "Research note revised locally."},
         }])
-        self.assertNotIn("foundation_revisions", self.commit(local["data"]["proposal_id"])["data"])
+        self.assertNotIn("legacy_archives", self.commit(local["data"]["proposal_id"])["data"])
         self.assertFalse((self.root / "revisions").exists())
         base = Path(self.tmp.name) / "base"
         shutil.copytree(self.root, base)
@@ -909,13 +907,22 @@ class CoherenceTests(unittest.TestCase):
             "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
             "patch": {"description": changed},
         }])
-        committed = self.commit(flagged["data"]["proposal_id"])
-        info = committed["data"]["foundation_revisions"]
+        # The service writes no foundation snapshot (#69), and the reviewed transition replays exactly.
+        before_loaded = JsonStorage(self.root).load()
+        revision = self.service.execute("get_model_revision")["model_revision"]
+        self.service.execute("approve_change", proposal_id=flagged["data"]["proposal_id"], identity="test-reviewer",
+                             expected_revision=revision)
+        done = self.service.execute("commit_change", proposal_id=flagged["data"]["proposal_id"], expected_revision=revision)
+        self.assertEqual(done["status"], "ok", done)
+        self.assertNotIn("foundation_revisions", done["data"])
+        self.assertFalse((self.root / "revisions").exists())
+        self.assertEqual(verify_transition(base, self.root, self.service.approval), [])
+        # Legacy input for the reads below: archives as the earlier candidate wrote them.
+        info = legacy_archives(self.root, before_loaded)
         self.assertNotEqual(info["before"], info["after"])
         for key in ("before", "after"):
             payload = (self.root / "revisions" / f"{info[key]}.json").read_bytes()
             self.assertEqual(hashlib.sha256(payload).hexdigest(), info[key])
-        self.assertEqual(verify_transition(base, self.root, self.service.approval), [])
         old = self.service.execute("get_record", record_id="requirement-shared-meaning", revision=info["before"])
         new = self.service.execute("get_record", record_id="requirement-shared-meaning", revision=info["after"])
         self.assertEqual(old["data"]["record"]["description"], before)
@@ -999,7 +1006,7 @@ class CoherenceTests(unittest.TestCase):
                 "metadata": {"gaps": "Acceptance is unchanged, so this is not a new contract revision."},
             },
         }])
-        self.assertNotIn("foundation_revisions", self.commit(quiet["data"]["proposal_id"])["data"])
+        self.assertNotIn("legacy_archives", self.commit(quiet["data"]["proposal_id"])["data"])
         self.assertEqual(sorted(path.name for path in (self.root / "revisions").glob("*.json")), files)
 
     def test_entity_linkage_derives_the_domain_surface(self):
@@ -1225,9 +1232,10 @@ class CoherenceTests(unittest.TestCase):
         self.assertTrue(any(item["rule"] == "classification.context" for item in unresolved["findings"]), unresolved)
         # Foundations are revisioned independently: adding foundation-other does
         # not change foundation-shared, whose current revision is still minted.
-        info = committed["data"]["foundation_revisions"]
+        info = committed["data"]["legacy_archives"]
         self.assertEqual(set(info["foundations"]), {"foundation-other"})
-        shared = info["current"]["foundation-shared"]
+        shared = archive(self.root)  # legacy input: the unchanged foundation's archive already exists
+        self.assertEqual(shared, info["current"]["foundation-shared"])
         self.repin("realisation-book", shared, "compatible")
         self.repin("realisation-research", shared, "exact")
         current = self.service.execute("get_classification")["data"]

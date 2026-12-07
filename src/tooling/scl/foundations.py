@@ -1015,80 +1015,12 @@ def foundation_contract(loaded: Loaded, foundation_id: str, projection: dict) ->
     }
 
 
-def _all_pins(loaded: Loaded) -> list[tuple[str, str]]:
-    found = []
-    for relationship in loaded.relationships:
-        if not isinstance(relationship, dict) or relationship.get("type") != "references":
-            continue
-        pin = relationship.get("pin") if isinstance(relationship.get("pin"), dict) else {}
-        if isinstance(relationship.get("to"), str) and isinstance(pin.get("revision"), str):
-            found.append((relationship["to"], pin["revision"]))
-    return found
-
-
 def current_foundation_revision(loaded: Loaded, foundation_id: str) -> str | None:
     """Digest of a foundation's current meaning. Read-only; pinning it mints the file."""
     projection = semantic_projection(loaded)
     if projection is None or active_version(loaded) != "2.1.0":
         return None
     return hashlib.sha256(canonical(foundation_contract(loaded, foundation_id, projection))).hexdigest()
-
-
-def _foundation_ids_in(loaded: Loaded) -> set[str]:
-    return {
-        node["id"] for node in loaded.nodes
-        if isinstance(node, dict) and node.get("type") == "Foundation" and isinstance(node.get("id"), str)
-    }
-
-
-def foundation_revision_writes(base: Loaded, candidate: Loaded) -> tuple[dict[str, bytes], dict]:
-    """Write one content-addressed revision per logical foundation whose meaning changed.
-
-    An unrelated foundation, a consumer-local edit, a pin move or a selection
-    change leaves a foundation's revision unchanged. Both the previous and the
-    new revision are written, so an existing pin to the earlier meaning resolves.
-    `info["foundations"]` maps each changed foundation to before/after; when
-    exactly one changed, `before` and `after` are repeated at the top level.
-    """
-    if active_version(candidate) != "2.1.0":
-        return {}, {}
-    projection = semantic_projection(candidate)
-    if projection is None:
-        return {}, {}
-    base_projection = semantic_projection(base) or projection
-    writes: dict[str, bytes] = {}
-    changed: dict[str, dict] = {}
-    base_ids, candidate_ids = _foundation_ids_in(base), _foundation_ids_in(candidate)
-    for foundation_id in sorted(base_ids | candidate_ids):
-        before = canonical(foundation_contract(base, foundation_id, base_projection)) if foundation_id in base_ids else None
-        after = canonical(foundation_contract(candidate, foundation_id, projection)) if foundation_id in candidate_ids else None
-        if before == after:
-            continue
-        entry: dict[str, str | None] = {"before": None, "after": None}
-        for key, payload in (("before", before), ("after", after)):
-            if payload is not None:
-                digest = hashlib.sha256(payload).hexdigest()
-                entry[key] = digest
-                writes[f"revisions/{digest}.json"] = payload
-        changed[foundation_id] = entry
-    # A pin to a foundation's current meaning must resolve even if that
-    # foundation never changed: mint its revision when a commit pins that exact
-    # digest. Content addressing makes this idempotent. Nothing else is written.
-    current: dict[str, str] = {}
-    payloads: dict[str, bytes] = {}
-    for foundation_id in sorted(candidate_ids):
-        payload = canonical(foundation_contract(candidate, foundation_id, projection))
-        current[foundation_id] = hashlib.sha256(payload).hexdigest()
-        payloads[foundation_id] = payload
-    for foundation_id, revision in _all_pins(candidate):
-        if current.get(foundation_id) == revision and not (candidate.root / "revisions" / f"{revision}.json").is_file():
-            writes.setdefault(f"revisions/{revision}.json", payloads[foundation_id])
-    if not changed:
-        return writes, {}
-    info: dict = {"foundations": changed, "current": current}
-    if len(changed) == 1:
-        info.update(next(iter(changed.values())))
-    return writes, info
 
 
 def _revision_aliased(root: Path, revision: str) -> bool:

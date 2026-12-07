@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from coherent_fixture import write_project
 from test_service import ROOT
+from legacy_pins import install_pin, legacy_archives
 
 sys.path.insert(0, str(ROOT / "src" / "tooling"))
 from scl.domain import canonical
@@ -43,6 +44,9 @@ class IterationTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def commit(self, proposal_id):
+        # Legacy simulation (#69): the service no longer mints foundation archives;
+        # tests of legacy pins write them as the earlier candidate did.
+        before = JsonStorage(self.root).load()
         self.revision = self.service.execute("get_model_revision")["model_revision"]
         preview = self.service.execute("preview_change", proposal_id=proposal_id, reviewer="test-reviewer")
         self.assertEqual(preview["data"]["validation_status"], "valid", preview)
@@ -52,7 +56,10 @@ class IterationTests(unittest.TestCase):
         self.assertEqual(approved["status"], "ok", approved)
         committed = self.service.execute("commit_change", proposal_id=proposal_id, expected_revision=self.revision)
         self.assertEqual(committed["status"], "ok", committed)
-        self.revision = committed["model_revision"]
+        archives = legacy_archives(self.root, before)
+        if archives:
+            committed["data"]["legacy_archives"] = archives
+        self.revision = self.service.execute("get_model_revision")["model_revision"]
         return committed
 
     def propose(self, title, changes):
@@ -65,16 +72,8 @@ class IterationTests(unittest.TestCase):
         return result
 
     def repin(self, realisation, revision, compatibility="compatible"):
-        proposed = self.propose(f"Pin {realisation} {compatibility}", [
-            {"op": "remove_relationship", "id": f"{realisation}-references-foundation-shared",
-             "reason": "Replace the pin with a stored or explicit revision."},
-            {"op": "add_relationship", "relationship": {
-                "type": "references", "from": realisation, "to": "foundation-shared",
-                "rationale": "The realisation now pins a chosen foundation contract.",
-                "pin": {"revision": revision, "compatibility": compatibility},
-            }},
-        ])
-        return self.commit(proposed["data"]["proposal_id"])
+        """Install a legacy pin as pre-existing data; pins are no longer authored (#69)."""
+        install_pin(self.root, realisation, revision, compatibility)
 
     def tree(self):
         found = {}
@@ -96,7 +95,7 @@ class IterationTests(unittest.TestCase):
             "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
             "patch": {"description": "Reviewed foundation wording."},
         }])
-        info = self.commit(changed["data"]["proposal_id"])["data"]["foundation_revisions"]
+        info = self.commit(changed["data"]["proposal_id"])["data"]["legacy_archives"]
         original = self.service.execute("get_record", record_id="requirement-shared-meaning", revision=info["after"])
         self.assertEqual(original["status"], "ok", original)
         self.assertEqual(original["data"]["record"]["description"], "Reviewed foundation wording.")
@@ -199,7 +198,7 @@ class IterationTests(unittest.TestCase):
             }},
         ])
         committed = self.commit(added["data"]["proposal_id"])
-        pinned = committed["data"]["foundation_revisions"]["after"]
+        pinned = committed["data"]["legacy_archives"]["after"]
         stored_aside = json.loads((self.root / "revisions" / f"{pinned}.json").read_text())["records"]["requirement-aside"]
         self.assertIn("acceptance", stored_aside["metadata"])
         self.assertNotIn("basis", stored_aside["metadata"])
@@ -339,7 +338,7 @@ class IterationTests(unittest.TestCase):
             "patch": {"metadata": {"authority": {"context": "realisation-research", "kind": "realisation"}}},
         }])
         # Iteration 4: moving a consumer-local record is not foundation meaning.
-        self.assertNotIn("foundation_revisions", self.commit(moved["data"]["proposal_id"])["data"])
+        self.assertNotIn("legacy_archives", self.commit(moved["data"]["proposal_id"])["data"])
         # Iteration 4: membership follows the live local baseline. Moving a local
         # record is a local edit: it leaves the book and changes the local revision.
         kept = resolved_context(JsonStorage(self.root).load(), "realisation-book")
@@ -455,13 +454,13 @@ class IterationTests(unittest.TestCase):
                 "adoption": "provisional",
             }}},
         }])
-        self.assertIn("foundation_revisions", self.commit(warrant["data"]["proposal_id"])["data"])
+        self.assertIn("legacy_archives", self.commit(warrant["data"]["proposal_id"])["data"])
         files = sorted(path.name for path in (self.root / "revisions").glob("*.json"))
         quiet = self.propose("Status does not mint a revision", [{
             "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
             "patch": {"status": "partial", "metadata": {"gaps": "The acceptance text is unchanged."}},
         }])
-        self.assertNotIn("foundation_revisions", self.commit(quiet["data"]["proposal_id"])["data"])
+        self.assertNotIn("legacy_archives", self.commit(quiet["data"]["proposal_id"])["data"])
         self.assertEqual(sorted(path.name for path in (self.root / "revisions").glob("*.json")), files)
 
     def test_retired_endpoint_is_visible_and_pair_check_stays_opt_in(self):
@@ -488,7 +487,7 @@ class IterationTests(unittest.TestCase):
                 },
             }},
         }])
-        info = self.commit(proposed["data"]["proposal_id"])["data"]["foundation_revisions"]
+        info = self.commit(proposed["data"]["proposal_id"])["data"]["legacy_archives"]
         snapshot = json.loads((self.root / "revisions" / f"{info['after']}.json").read_text())
         self.assertEqual(snapshot["records"]["requirement-shared-meaning"]["metadata"]["verification"]["marker"], marker)
         before = self.tree()
@@ -516,7 +515,7 @@ class IterationTests(unittest.TestCase):
                 "verification": {"harness": "tests/historical_harness.py", "checker": "tests/acceptance_marker.py", "marker": "marker beta"},
             }},
         }])
-        newer = self.commit(moved["data"]["proposal_id"])["data"]["foundation_revisions"]["after"]
+        newer = self.commit(moved["data"]["proposal_id"])["data"]["legacy_archives"]["after"]
         still, still_body = run(info["after"], marker)
         self.assertEqual(still, 0, still_body)
         self.assertEqual(still_body["actual"], acceptance)
@@ -552,7 +551,7 @@ class IterationTests(unittest.TestCase):
             "op": "update_record", "id": "requirement-shared-meaning", "foundation_change": True,
             "patch": {"description": "Reviewed foundation wording."},
         }])
-        info = self.commit(changed["data"]["proposal_id"])["data"]["foundation_revisions"]
+        info = self.commit(changed["data"]["proposal_id"])["data"]["legacy_archives"]
         self.repin("realisation-book", info["before"], "compatible")
         selected = self.propose("Book reads the whole pinned foundation", [{
             "op": "update_record", "id": "realisation-book",
@@ -661,15 +660,9 @@ class IterationTests(unittest.TestCase):
                 "rationale": "The other requirement reaches the shared intent.",
             }},
         ])
-        other_rev = self.commit(other["data"]["proposal_id"])["data"]["foundation_revisions"]["after"]
-        pinned_other = self.propose("Pin the other foundation", [{
-            "op": "add_relationship", "relationship": {
-                "type": "references", "from": "realisation-book", "to": "foundation-other",
-                "rationale": "The book realisation pins the other foundation at its own revision.",
-                "pin": {"revision": other_rev, "compatibility": "exact"},
-            },
-        }])
-        self.commit(pinned_other["data"]["proposal_id"])
+        other_rev = self.commit(other["data"]["proposal_id"])["data"]["legacy_archives"]["after"]
+        # Legacy input (#69): a second pin, to the other foundation, already on disk.
+        install_pin(self.root, "realisation-book", other_rev, "exact", foundation="foundation-other")
         self.assertEqual(self.service.execute("validate_model")["status"], "ok")
         self.assertFalse(any(
             item.rule == "realisation.pin"
@@ -696,16 +689,8 @@ class IterationTests(unittest.TestCase):
             self.service.execute("get_record", record_id="requirement-shared-meaning")["data"]["record"]["metadata"]["authority"]["context"],
             "realisation-book",
         )
-        missing_pin = self.propose("Mark the other pin unavailable", [
-            {"op": "remove_relationship", "id": "realisation-book-references-foundation-other",
-             "reason": "Replace the other foundation pin with one that does not resolve."},
-            {"op": "add_relationship", "relationship": {
-                "type": "references", "from": "realisation-book", "to": "foundation-other",
-                "rationale": "The other foundation pin is now a name, not a stored revision.",
-                "pin": {"revision": "rev-missing", "compatibility": "compatible"},
-            }},
-        ])
-        self.commit(missing_pin["data"]["proposal_id"])
+        # Legacy input (#69): the other pin names a revision with no archive.
+        install_pin(self.root, "realisation-book", "rev-missing", "compatible", foundation="foundation-other")
         for operation, params in (
             ("get_record", {"record_id": "requirement-other-meaning", "realisation": "realisation-book"}),
             ("find_records", {"query": "Other historical wording.", "realisation": "realisation-book", "limit": 20}),

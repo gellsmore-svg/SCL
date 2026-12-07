@@ -216,7 +216,7 @@ class EpistemicLinkageTests(unittest.TestCase):
                                 {"op": "add_relationship", "relationship": {
                              "type": "depends_on", "from": "requirement-book-local", "to": "proposition-shared-role",
                              "rationale": "The book consumes the shared claim."}}])
-        pinned = added["data"]["foundation_revisions"]["after"]
+        pinned = added["data"]["legacy_archives"]["after"]
         self.repin("realisation-book", pinned)
         # A consumer label in classification.json does not touch canonical meaning.
         current = self.service.execute("get_classification")["data"]
@@ -231,7 +231,7 @@ class EpistemicLinkageTests(unittest.TestCase):
         changed = self.commit(self.propose("Role changes meaning", [{
             "op": "update_record", "id": "proposition-shared-role", "foundation_change": True,
             "patch": {"metadata": {"epistemic": {**claim["metadata"]["epistemic"], "roles": ["rs:working-hypothesis"]}}}}])["data"]["proposal_id"])
-        self.assertEqual(set(changed["data"]["foundation_revisions"]["foundations"]), {"foundation-shared"})
+        self.assertEqual(set(changed["data"]["legacy_archives"]["foundations"]), {"foundation-shared"})
         old = self.service.execute("get_record", record_id="proposition-shared-role", realisation="realisation-book")
         self.assertEqual(old["data"]["record"]["metadata"]["epistemic"]["roles"], ["rs:axiom"])
 
@@ -285,7 +285,7 @@ class EpistemicLinkageTests(unittest.TestCase):
                             _pair("requirement-book-local", "requirement-shared-meaning", "illustrates")],
                            authority=FOUNDATION)
         added = self.add("Foundation linkage", linkage)
-        pinned = added["data"]["foundation_revisions"]["after"]
+        pinned = added["data"]["legacy_archives"]["after"]
         stored = json.loads((self.root / "revisions" / f"{pinned}.json").read_text(encoding="utf-8"))
         self.assertEqual(stored["records"]["linkage-shared-pair"]["metadata"]["relations"], linkage["metadata"]["relations"])
         self.assertEqual(stored["endpoints"]["requirement-book-local"], {"id": "requirement-book-local", "type": "Requirement"})
@@ -293,7 +293,7 @@ class EpistemicLinkageTests(unittest.TestCase):
         changed = self.commit(self.propose("Change a directed meaning", [{
             "op": "update_record", "id": "linkage-shared-pair", "foundation_change": True,
             "patch": {"metadata": {"relations": [_pair("requirement-shared-meaning", "requirement-book-local", "requires")]}}}])["data"]["proposal_id"])
-        self.assertIn("foundation-shared", changed["data"]["foundation_revisions"]["foundations"])
+        self.assertIn("foundation-shared", changed["data"]["legacy_archives"]["foundations"])
         view = context_view(JsonStorage(self.root).load(), "realisation-book")
         self.assertEqual(view["records"]["linkage-shared-pair"]["metadata"]["relations"], linkage["metadata"]["relations"])
         impact = self.service.execute("analyse_impact", record_id="linkage-shared-pair", change_kind="revision")["data"]

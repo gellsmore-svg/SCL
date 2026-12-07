@@ -10,6 +10,8 @@ of a pinned consumer resolves only where its pin equals the recorded meaning.
 
 from __future__ import annotations
 
+import json
+
 import sys
 import tempfile
 import unittest
@@ -19,8 +21,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from coherent_fixture import write_project
 from test_service import ROOT  # noqa: F401
+from legacy_pins import archive, install_pin, legacy_archives
 
 from scl.service import ModelService
+from scl.storage import JsonStorage
 
 UTC = timezone.utc
 FOUNDATION = {"context": "foundation-shared", "kind": "foundation"}
@@ -53,6 +57,7 @@ class PinMigrationTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def change(self, title, changes, when):
+        before = JsonStorage(self.root).load()
         self.clock.now = when
         revision = self.service.execute("get_model_revision")["model_revision"]
         proposed = self.service.execute("propose_change", title=title, changes=changes, expected_revision=revision,
@@ -62,40 +67,42 @@ class PinMigrationTests(unittest.TestCase):
         self.service.execute("approve_change", proposal_id=pid, identity="test-reviewer", expected_revision=revision)
         committed = self.service.execute("commit_change", proposal_id=pid, expected_revision=revision)
         self.assertEqual(committed["status"], "ok", committed)
+        archives = legacy_archives(self.root, before)
+        if archives:
+            committed["data"]["legacy_archives"] = archives
         return committed["data"]
 
-    def repin(self, realisation, revision, when):
-        return self.change(f"Pin {realisation}", [
-            {"op": "remove_relationship", "id": f"{realisation}-references-foundation-shared", "reason": "Pin a chosen contract."},
-            {"op": "add_relationship", "relationship": {
-                "type": "references", "from": realisation, "to": "foundation-shared",
-                "rationale": "The realisation pins a chosen foundation contract.",
-                "pin": {"revision": revision, "compatibility": "exact"}}},
-        ], when)
+    def legacy_contract_a(self):
+        """Legacy input (#69): contract A, its archive and two pins exist before any recorded history."""
+        root = self.root
+        records = root / "knowledge/nodes/records.json"
+        links = root / "knowledge/relationships/links.json"
+        nodes = json.loads(records.read_text())
+        nodes.append({"id": "requirement-input-bound", "type": "Requirement", "name": "Integer input bound",
+                      "description": "The service shall accept an integer input only up to its declared maximum.",
+                      "status": "planned", "metadata": {"basis": "stated", "authority": FOUNDATION,
+                                                        "acceptance": "Values up to and including 100 are accepted."}})
+        records.write_text(json.dumps(sorted(nodes, key=lambda n: n["id"]), indent=2) + "\n")
+        edges = json.loads(links.read_text())
+        for kind, source, target, why in (
+            ("specifies", "requirement-input-bound", "model-shared", "The input bound constrains the shared interaction."),
+            ("depends_on", "requirement-verification-local", "requirement-input-bound", "Verification checks the shared input bound."),
+        ):
+            edges.append({"id": f"{source}-{kind}-{target}", "type": kind, "from": source, "to": target, "rationale": why})
+        links.write_text(json.dumps(sorted(edges, key=lambda e: e["id"]), indent=2) + "\n")
+        self.a = archive(root)
+        install_pin(root, "realisation-delivery", self.a, "exact")
+        install_pin(root, "realisation-verification", self.a, "exact")
 
-    def history(self):
-        """Contract A pinned by delivery and verification; then contract B, and delivery moves to it."""
-        added = self.change("Contract A", [
-            {"op": "add_record", "foundation_change": True, "record": {
-                "id": "requirement-input-bound", "type": "Requirement", "name": "Integer input bound",
-                "description": "The service shall accept an integer input only up to its declared maximum.",
-                "status": "planned", "metadata": {"basis": "stated", "authority": FOUNDATION,
-                                                  "acceptance": "Values up to and including 100 are accepted."}}},
-            {"op": "add_relationship", "foundation_change": True, "relationship": {
-                "type": "specifies", "from": "requirement-input-bound", "to": "model-shared",
-                "rationale": "The input bound constrains the shared interaction."}},
-            {"op": "add_relationship", "relationship": {
-                "type": "depends_on", "from": "requirement-verification-local", "to": "requirement-input-bound",
-                "rationale": "Verification checks the shared input bound."}},
-        ], at(10))
-        self.a = added["foundation_revisions"]["after"]
-        self.repin("realisation-delivery", self.a, at(10, 10))
-        self.repin("realisation-verification", self.a, at(10, 20))
-        moved = self.change("Contract B", [{"op": "update_record", "id": "requirement-input-bound", "foundation_change": True,
-                                            "patch": {"metadata": {"acceptance": "Values up to and including 120 are accepted."}}}],
-                            at(11))
-        self.b = moved["foundation_revisions"]["after"]
-        self.repin("realisation-delivery", self.b, at(11, 10))
+    def history(self, move_to_b=True):
+        """Legacy pins to A; recorded history begins at 10:00; contract B at 11:00 unless told otherwise."""
+        self.legacy_contract_a()
+        self.change("First recorded change", [{"op": "update_record", "id": "requirement-research-local",
+                                               "patch": {"description": "A research note, edited after the upgrade."}}], at(10))
+        if move_to_b:
+            self.change("Contract B", [{"op": "update_record", "id": "requirement-input-bound", "foundation_change": True,
+                                        "patch": {"metadata": {"acceptance": "Values up to and including 120 are accepted."}}}],
+                        at(11))
         self.clock.now = at(12)
 
     def plan(self, **params):
@@ -108,8 +115,8 @@ class PinMigrationTests(unittest.TestCase):
         items, data = self.plan()
         self.assertEqual((data["dry_run"], data["writes"], data["history"]), (True, False, "recorded"))
         delivery, verification, research = items["realisation-delivery"], items["realisation-verification"], items["realisation-research"]
-        self.assertEqual((delivery["meaning"], delivery["archive"]["status"]), ("unchanged", "resolved"))
-        self.assertTrue(delivery["recorded"]["still_current"])
+        self.assertEqual((delivery["meaning"], delivery["archive"]["status"]), ("diverged", "resolved"))
+        self.assertEqual((delivery["recorded"]["from"], delivery["recorded"]["first_transaction"]), ("2026-12-07T10:00:00.000000Z", 1))
         self.assertEqual(verification["meaning"], "diverged")
         self.assertEqual(verification["differing_records"], ["requirement-input-bound"])
         self.assertEqual(verification["recorded"]["until"], "2026-12-07T11:00:00.000000Z")
@@ -164,15 +171,17 @@ class PinMigrationTests(unittest.TestCase):
         self.assertIn(f"Migrated from legacy pin {self.a}", change["after"]["rationale"])
 
     def test_unchanged_pin_migrates_without_any_change_of_meaning(self):
-        self.history()
+        self.history(move_to_b=False)
         items, _ = self.plan()
+        self.assertEqual(items["realisation-delivery"]["meaning"], "unchanged")
+        self.assertTrue(items["realisation-delivery"]["recorded"]["still_current"])
         before = self.service.execute("get_trace", record_id="requirement-delivery-local", realisation="realisation-delivery")["data"]
         self.change("Migrate delivery", items["realisation-delivery"]["changes"], at(12))
         after = self.service.execute("get_trace", record_id="requirement-delivery-local", realisation="realisation-delivery")["data"]
         self.assertEqual(before["records"], after["records"])
 
     def test_local_changes_do_not_alter_foundation_meaning(self):
-        self.history()
+        self.history(move_to_b=False)
         items, _ = self.plan()
         self.change("Migrate delivery", items["realisation-delivery"]["changes"], at(12))
         context = lambda: self.service.execute("get_record", record_id="requirement-delivery-local",
@@ -186,7 +195,9 @@ class PinMigrationTests(unittest.TestCase):
         self.assertNotEqual(first["identity"], second["identity"])
 
     def test_a_project_without_chronology_is_undated(self):
+        self.legacy_contract_a()
         items, data = self.plan()
+        self.assertEqual(items["realisation-delivery"]["meaning"], "unchanged")
         self.assertEqual(data["history"], "unrecorded")
         self.assertTrue(all(item["recorded"] is None for item in items.values()))
         self.assertTrue(all(item["undated_reason"] == "This project has no recorded chronology." for item in items.values()))

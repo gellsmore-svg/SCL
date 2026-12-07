@@ -95,10 +95,6 @@ def replay_chain(old: JsonStorage, new: JsonStorage, chain) -> list[Finding]:
                 if findings:
                     return findings
                 writes = store.candidate_files(candidate)
-                from scl.foundations import foundation_revision_writes
-
-                extra, _info = foundation_revision_writes(store.load(), candidate)
-                writes.update(extra)
                 if store.after_snapshot(writes) != payload["after"]:
                     return [Finding("governance.replay", "Reviewed operations do not reproduce the model and documents. Use the trusted service version and obtain fresh review.")]
                 store.transaction(writes)

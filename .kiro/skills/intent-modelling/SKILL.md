@@ -51,7 +51,8 @@ Step endpoints must be participants. `refines` remains same-type with the existi
   `update_question`. No record deletion is exposed.
 - `capture_source` copies a whole UTF-8 project file, up to 32 MB, into `{model}/sources/`
   and cites that copy. Line endings stay as they are in the file. It does not delete the original. `add_question` compiles one question into
-  `meta/open-questions.md`. `validate_model` checks a product model and that register
+  `meta/open-questions.md`, the only register inside the SCL project (`meta/` and the model
+  directory; unrelated files elsewhere in the repository are not registers). `validate_model` checks a product model and that register
   without the framework release layout.
 - Read `validation_status` and `validation_findings` inside `data`, even when the
   operation status is `ok`: storing a draft does not mean its candidate is valid.

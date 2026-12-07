@@ -2020,7 +2020,7 @@ def scope_report(loaded: Loaded, time: dict | None = None) -> dict:
     structural, unchecked = historical_structural_findings(loaded, time or {"mode": "current"})
     model = list(structural)
     if (time or {}).get("mode") != "as_of":
-        model += question_findings(loaded.root)
+        model += question_findings(loaded.root, "project", loaded.model_location)
     by_id = loaded.by_id
     owners = _owners(loaded)
     domains = {node["id"]: [] for node in loaded.nodes if isinstance(node, dict) and node.get("type") == "Domain"}

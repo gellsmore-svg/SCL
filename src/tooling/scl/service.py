@@ -765,7 +765,8 @@ class ModelService:
             if unchecked:
                 data["not_checked_sources"] = unchecked
             if as_of is None:
-                findings = metamodel_findings(self.root) + findings + question_findings(self.root)
+                findings = (metamodel_findings(self.root) + findings
+                            + question_findings(self.root, "project", self.storage.model_location))
             else:
                 data["not_checked"] = ["metamodel files", "question register file"]
         else:

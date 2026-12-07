@@ -1,0 +1,17 @@
+{
+  "purpose": "Additive change for #76, appended to the open proposal-5dbad8f809ee533e576b07d8 after its earlier changes; not a replacement.",
+  "changes": [
+    {
+      "op": "update_record",
+      "id": "requirement-open-questions-central",
+      "patch": {
+        "description": "Within an SCL project, meta/open-questions.md is the only independent list; anything else refers to a question by id. In the SCL framework repository it is the only open-questions list anywhere in the repository.",
+        "metadata": {
+          "basis": "derived",
+          "inference": "Scope clarified for #76: the framework repository keeps the repository-wide rule, while a product repository that adopts SCL is checked within its own SCL project (meta/ and the model directory). Found when bootstrapping the Tirzah product model, whose unrelated docs/open-questions.md failed validation.",
+          "acceptance": "Given the SCL framework repository, when files named open-questions*.md are listed, then the only one is meta/open-questions.md. Given a product project, a second register under meta/ or the model directory is reported, and an unrelated open-questions file elsewhere in the repository does not fail the project's validation."
+        }
+      }
+    }
+  ]
+}

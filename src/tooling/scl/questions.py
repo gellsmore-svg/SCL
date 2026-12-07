@@ -94,9 +94,22 @@ def parse_questions(text: str) -> list[dict[str, str]]:
     return questions
 
 
-def question_findings(root: Path) -> list[Finding]:
+def question_findings(root: Path, scope: str = "repository", model_location: str | None = None) -> list[Finding]:
+    """The single register, and the fields of its questions.
+
+    `repository` scope (the SCL framework's own gate) allows no other
+    open-questions*.md anywhere in the repository. `project` scope (a product
+    model's validation) looks only inside the SCL project: `meta/` and the
+    model directory. A product repository may keep unrelated documents with
+    that name elsewhere; a second register inside the project is still
+    reported (#76).
+    """
     findings: list[Finding] = []
-    lists = sorted(root.rglob("open-questions*.md"))
+    if scope == "project":
+        roots = [root / "meta"] + ([root / model_location] if model_location else [])
+        lists = sorted({path for base in roots if base.is_dir() for path in base.rglob("open-questions*.md")})
+    else:
+        lists = sorted(root.rglob("open-questions*.md"))
     canonical = questions_path(root)
     extras = [path for path in lists if path.resolve() != canonical.resolve()]
     if extras:

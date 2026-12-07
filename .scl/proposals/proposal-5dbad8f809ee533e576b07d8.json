@@ -4,6 +4,14 @@
     {
       "op": "declare_source",
       "source": {
+        "alias": "chronological-understanding-20261207",
+        "path": "design-work/chronological-understanding/design-basis.md",
+        "ref": "2026-12-07-chronology-owner-direction"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
         "alias": "coherence-iteration3-20261206",
         "path": "design-work/coherence-iteration-3/design-basis.md",
         "ref": "2026-12-06-coherence-iteration-3-v1"
@@ -85,33 +93,36 @@
       "op": "update_record",
       "id": "requirement-realisation-pins",
       "patch": {
-        "description": "SCL SHALL resolve foundational references against an immutable, integrity-verified semantic revision of the same logical foundation, preserving all meaning-affecting content, relationships, authority, epistemic metadata, versioned source references and interpretation rules. Distinguish full meaning from compatibility projection and mutable operational metadata; no live fallback; pins move independently. The metamodel SHALL govern a versioned semantic projection covering meaning-bearing record, relationship, source and interpretation fields; new fields shall not silently disappear. Distinguish semantic retirement from operational progress, and per-foundation revision from composed realisation context. Independent foundations may have different revision IDs. Incoming consumer pin movement shall not rewrite foundational meaning.",
+        "description": "SCL SHALL resolve stable foundational references through current understanding by default or by an explicitly requested recorded date/time. No foundation reference shall require a pin, revision ID, compatibility flag or named baseline. Local and shared meaning are resolved at one coherent cutoff; product consumers may intentionally select different dates. The metamodel shall govern semantic fields, interpretation and change impact; historical integrity is not dependent on Git or on maintaining separate model snapshots.",
         "metadata": {
-          "acceptance": "Given two realisations pinned to different revisions, historical reads recover respective meaning, edges, membership, warrants and exact source references even after later edits or ownership changes. Changing only an epistemic warrant or semantic edge changes the appropriate semantic revision; unrelated local changes do not. Missing/corrupt/mismatched or legacy-partial snapshots produce explicit findings; no silent fallback; independent repin leaves the other context unchanged. Given an added meaning-bearing schema field, changed linkage, warrant-only source, retirement or schema interpretation, historical revision preserves it or explicitly rejects unsupported input; operational-only edits and unrelated foundation or local changes do not change independent foundation revisions. Two different valid foundation pins compose; unavailable pinned source bytes are explicitly reported; legacy projection cannot masquerade as complete. Writer, reader, validation and diff use same versioned contract.",
+          "acceptance": "Given two ordinary realisations sharing a foundation, a committed change is visible to both current views without any reference change; a date before that change reconstructs the earlier foundation and local meaning. Different product consumers may use different dates; changing local meaning does not redefine the foundation. A missing historical interval is explicit, never replaced by current content. Existing experimental pin data is retained and migrated or read through explicit compatibility semantics without inventing dates. New semantic fields, source changes, ownership, retirement and warrants are reflected in the chronological view or explicitly diagnosed.",
           "evidence": [
             "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations",
             "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact",
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Temporal coherence",
-            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Metamodel-governed semantic revision"
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Metamodel-governed semantic revision",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
           ],
-          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
-        }
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service."
+        },
+        "name": "Temporal resolution of coherent understanding"
       }
     },
     {
       "op": "update_record",
       "id": "requirement-semantic-impact",
       "patch": {
-        "description": "SCL SHALL derive impact from actual semantic change and explicit dependency/consumption relationships in the relevant pinned context; distinguish affected, invalid and unknown, and assess compatible pins using declared compatibility evidence rather than label or incomplete text projection. Impact SHALL distinguish semantic revision difference from compatibility judgement and evaluate affected consumers using their actual consumed context and verified baselines; legacy partial match is unknown unless independently supported.",
+        "description": "SCL SHALL derive impact from actual changes to meaning and explicit dependency/consumption relationships in the relevant current or historical context. Distinguish affected, invalid and unknown; distinguish changed meaning from compatibility judgement. An independently selected product date or export remains reproducible without implying that any newer understanding is incompatible.",
         "metadata": {
-          "acceptance": "Given changes to a consumed contract, epistemic ground or relationship, all reachable relevant dependants are identified; unrelated or unconsumed changes do not invalidate independent baselines; missing evidence or unavailable historical input is unknown rather than safe; affected does not itself mean failed. Given a matching legacy projection with missing semantic fields, impact cannot report safe; a changed unconsumed record does not invalidate unrelated consumer baseline, and incompatible overlapping versions are diagnosed.",
+          "acceptance": "Given a consumed requirement, warrant or relationship changes, reachable relevant dependants are identified; unrelated changes do not invalidate independent contexts. A historical comparison evaluates actual states and historical dependencies; missing evidence or unavailable history is unknown rather than safe. Scoped impact reports its resolved date and distinguishes affected from failed. Given two consumer dates, changing current meaning does not rewrite their prior execution evidence.",
           "evidence": [
             "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Change and independent validation",
             "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact",
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Temporal coherence",
-            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
           ],
-          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service."
         }
       }
     },
@@ -119,16 +130,17 @@
       "op": "update_record",
       "id": "requirement-label-group-config",
       "patch": {
-        "description": "SCL SHALL support independently namespaced mandatory or optional label groups scoped by entity types, domains and actual resolved realisation consumption at the pinned revision, not merely current foundation membership. Default consumption follows explicit semantic dependency closure; whole-foundation inclusion is an explicit choice. Evaluate entity types and domains within the resolved view, not live membership.",
+        "description": "SCL SHALL support independently namespaced mandatory or optional label groups scoped by entity types, domains and actual resolved realisation consumption in the requested temporal view. Default consumption follows explicit semantic dependency closure; whole-foundation inclusion is explicit. Classification does not change canonical meaning or require baseline management.",
         "metadata": {
-          "acceptance": "Given two realisations consuming different subsets and revisions, each can label shared identities independently; unconsumed and live-only entities are out of scope, historical membership is used, explicit empty matches nothing, omitted unrestricted, null invalid, dimensions AND and values OR; all eligible entities meet cardinality. Given a historical ownership change and a later live-only entity, the historical mandatory group is evaluated against historical type/domain/consumption and not live data.",
+          "acceptance": "Given two realisations consuming different subsets, each labels shared identities independently; unconsumed entities are out of scope; omission unrestricted, empty none, null invalid, dimensions AND and values OR. Historical classification uses the declarations, assignments, type, ownership and consumption available at the requested time or reports historical classification unavailable; later changes do not leak.",
           "evidence": [
             "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
             "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context",
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Contextual coherence",
-            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Preserve and redirect candidate capabilities"
           ],
-          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service."
         }
       }
     },
@@ -136,16 +148,17 @@
       "op": "update_record",
       "id": "requirement-label-validation",
       "patch": {
-        "description": "SCL SHALL validate classification independently against the actual resolved semantic context and classification revision, checking all eligible records and revalidating on relevant changes; no mutation of governed content or authorisation from labels. Classification SHALL not certify an unresolved semantic context; return the actual resolved context identity and classification revision.",
+        "description": "SCL SHALL validate consumer classification independently using one resolved temporal context and the applicable classification state, checking every eligible record and exposing completeness and the actual cutoff. Labels neither mutate governed meaning nor grant access.",
         "metadata": {
-          "acceptance": "Given a mandatory missing assignment, invalid reference, out-of-scope live-only entity or protected path alias, validation fails deterministically; optional omission passes; results identify exact resolved context and classification revision, and stale context results cannot be treated as current. Given a corrupt or missing pin, validation reports unresolved or invalid rather than success; two contexts at different historical revisions remain separately inspectable.",
+          "acceptance": "Given a missing mandatory assignment, invalid reference, out-of-scope entity or protected-path alias, validation fails; optional omission passes. Historical validation returns the exact context and classification state or explicit unavailable/partial result; no false valid when history or required scope is missing. Current classification changes are visible without creating a model baseline.",
           "evidence": [
             "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Consumer classification",
             "coherence-review-20261206:design-work/coherence-review/review-basis.md#Classification context",
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Contextual coherence",
-            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Preserve and redirect candidate capabilities"
           ],
-          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service."
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service."
         }
       }
     },
@@ -172,18 +185,19 @@
         "id": "requirement-resolved-realisation-context",
         "type": "Requirement",
         "name": "Resolved realisation context",
-        "description": "SCL SHALL expose a consistent inspectable realisation context containing local meaning and deliberately selected shared meaning at its pinned revision, with declared dependency closure and explicit unavailable context diagnostics. Scoped retrieval, trace, validation, impact and classification SHALL use that context; unscoped reads remain supported. Every scoped operation SHALL use the same verified resolved view (records, edges, authority, local revision, each foundation pin, source and interpretation identity, completeness and deterministic context identity), or report explicit diagnostics. No silent live fallback or arbitrary resolution of competing shared versions; an explicit live preview is separately identified. Local revision evolves independently and may itself be pinned for historical reproduction.",
+        "description": "SCL SHALL expose one consistent temporal view containing local and deliberately selected shared meaning, historical relationships, ownership, relevant dependency closure, source/interpretation identity, requested and actual recorded cutoff, deterministic transaction boundary, completeness and diagnostics. Scoped get/find/trace/dependants/validation/classification/impact SHALL use that view or report why it is unavailable. Current is the default, historical date/time is an ordinary query, not a persistent baseline; no arbitrary mixing or silent fallback.",
         "status": "planned",
         "metadata": {
           "project": "project-scl",
           "basis": "inferred",
-          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service.",
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service.",
           "category": "governance",
           "evidence": [
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Contextual coherence",
-            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context"
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
           ],
-          "acceptance": "Given two realisations selecting different roots at different revisions, scoped queries and classifications return precisely their selected meaning and dependencies; a later addition or ownership move does not leak into an old context, missing dependency yields diagnostic, and unrelated foundation content is excluded unless explicitly selected. Given old foundation text and edges, scoped get, find, trace, dependants, validation, classification and impact operate on the same baseline; live edits, authority move and foreign local records cannot leak in. Local edit changes context identity without rewriting foundation. Missing, corrupt, legacy-partial or conflicting pins give typed findings, not misleading empty/valid/current results. Two valid independent foundation pins need not match. CLI/MCP parity and no read writes."
+          "acceptance": "Given shared/local changes, a single resolved date yields matching records, edges, authority, warrants and classification across all scoped operations. Current follows committed changes; explicit earlier cutoff excludes later edits, local-only additions and ownership moves. A foreign local record does not leak, missing semantic dependencies/source/history produce typed incomplete results, conformance cannot falsely pass, and unscoped reads remain useful. A transaction with multiple changes or tied timestamps has deterministic atomic visibility; CLI/MCP parity and no read writes."
         }
       }
     },
@@ -203,18 +217,19 @@
         "id": "requirement-historical-verification-evidence",
         "type": "Requirement",
         "name": "Executable historical verification evidence",
-        "description": "SCL SHALL enable an independent verification consumer to resolve pinned acceptance criteria and identify the test artifact and execution mapping used to produce actual verification evidence; distinguish structural validity from executed conformance, preserving independent re-pin decisions. Executable conformance evidence SHALL identify the separate implementation under test and independently maintained checker, mapping pinned acceptance parameters to observable behaviour. A text-marker comparison alone is retrieval evidence, not product conformance.",
+        "description": "SCL SHALL enable an independent product verification consumer to resolve acceptance criteria at a selected recorded date/time or from an explicitly requested validated portable model export. Evidence identifies actual cutoff, acceptance mapping, separate implementation and independently maintained checker, invocation, inputs and observed results; structural validity and text retrieval are not product conformance. Consumers own execution; no general path finding or Git dependency.",
         "status": "planned",
         "metadata": {
           "project": "project-scl",
           "basis": "inferred",
-          "inference": "Combined iteration-2 and iteration-3 review refinement; preserve existing provenance and obtain genuine review through service.",
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service.",
           "category": "governance",
           "evidence": [
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Proving the outcome",
-            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Real behavioural verification"
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Real behavioural verification",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Proving grounds"
           ],
-          "acceptance": "Given an executable independent test against revision A, a later foundation revision B leaves the A test baseline reproducible; an intentionally nonconforming implementation fails the appropriate test; a re-pin identifies changed acceptance criteria and requires triage, with recorded exact revisions, commands, expected and actual results. No generic execution path-finding required. Given compliant and deliberately nonconforming implementation revisions, the same independent checker yields distinct actual behavioural results; revision B changes the criterion while A remains reproducible; record test and implementation artifact identities, context identity, mapping, invocation, inputs and observed results. No general path finding."
+          "acceptance": "Given product criteria A and later B, independent delivery and verification can use different dates without editing foundation references. Reproduce A after B and unrelated changes; a compliant implementation passes and deliberately nonconforming implementation fails actual behavioural checks; evidence records model cutoff/export identity, checker and implementation identifiers, commands, expected/actual and result. Incomplete historical context refuses conformance. No requirement to run software tests against non-product knowledge."
         }
       }
     },
@@ -260,14 +275,15 @@
       "record": {
         "id": "decision-oq004-independent-foundations",
         "type": "Decision",
-        "name": "Candidate foundation revisions",
-        "description": "Candidate direction for OQ-004: logical foundations resolve independently. A composed context can pin different verified revisions. There is no universal snapshot id. This does not close OQ-004.",
+        "name": "Chronology-first independent evolution",
+        "description": "Candidate direction for OQ-004: chronology of continuously evolving understanding is the temporal primitive. Stable logical foundations and realisations evolve independently; current is normal, as-of date/time reconstructs the same graph without compulsory pins, snapshots or named baselines. Optional validated exports or consumer-selected dates support products. Storage, integrity mechanism and migration must conform; not a claim of completed implementation.",
         "status": "planned",
         "metadata": {
           "basis": "inferred",
-          "inference": "Candidate direction from the iteration-3 design basis. The open question stays open until reviewed evidence resolves it.",
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service.",
           "evidence": [
-            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Candidate decisions for OQ-003 through OQ-007"
+            "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Candidate decisions for OQ-003 through OQ-007",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
           ]
         }
       }
@@ -361,6 +377,193 @@
         "to": "model-shared-foundation",
         "rationale": "The candidate decision constrains shared-foundation modelling and does not close the open question.",
         "id": "decision-oq007-vocabulary-mapping-constrains-model-shared-foundation"
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "intent-preserve-coherent-context-across-uses",
+      "patch": {
+        "metadata": {
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Problem and intent",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Intent and observable outcomes"
+          ],
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service."
+        },
+        "description": "Maintain one authoritative, coherent and evolving body of understanding across independently evolving uses without duplication, loss of meaning, unintended foundation change or compulsory baseline administration; preserve the recoverable journey of understanding."
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "outcome-shared-foundation",
+      "patch": {
+        "metadata": {
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Intent and observable outcomes"
+          ],
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service.",
+          "measure": "Two ordinary realisations reference the same foundation identity; a reviewed change becomes visible to both current views without reference edits, a local change remains independent, and an as-of query reconstructs the earlier view.",
+          "businessConsequence": "Continuously evolving understanding remains coherent without developer-specific version-management ceremony."
+        },
+        "description": "Realisations reuse stable canonical meaning, independently evolve local understanding, and see current shared understanding without manual baseline administration; dated historical views remain available."
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "model-shared-foundation",
+      "patch": {
+        "metadata": {
+          "evidence": [
+            "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Intent and observable outcomes"
+          ],
+          "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service."
+        },
+        "description": "The author or consumer defines shared understanding and purpose-specific realisations referencing canonical identities; the system resolves the current or requested historical view without requiring snapshot references."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-recoverable-understanding-journey",
+        "type": "Outcome",
+        "name": "Recoverable journey of understanding",
+        "description": "An author evolves meaning naturally; a consumer reconstructs the understanding available at a recorded date without having created a baseline in advance.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner direction on 7 December 2026.",
+          "evidence": [
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Intent and observable outcomes"
+          ],
+          "measure": "On a representative evolving knowledge graph, current and as-of queries recover the expected records, relationships and warrants across changes, retirement and restart without user-created snapshots or Git.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "Historical context remains accessible as understanding evolves without administrative overhead."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "delivers",
+        "from": "outcome-recoverable-understanding-journey",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "Chronological recoverability fulfils the intent without requiring version-management ceremony.",
+        "id": "outcome-recoverable-understanding-journey-delivers-intent-preserve-coherent-context-across-uses"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-chronological-understanding",
+        "type": "Model",
+        "name": "Evolve and inspect understanding over time",
+        "description": "The author changes canonical meaning through normal governed transactions; the system automatically retains its journey and lets the author or consumer inspect current, as-of and changed understanding.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner direction on 7 December 2026.",
+          "evidence": [
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+          ]
+        },
+        "interaction": [
+          "human-system"
+        ]
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "serves",
+        "from": "model-chronological-understanding",
+        "to": "outcome-recoverable-understanding-journey",
+        "rationale": "This interaction produces a recoverable chronology.",
+        "id": "model-chronological-understanding-serves-outcome-recoverable-understanding-journey"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-chronological-understanding",
+        "to": "actor-author",
+        "rationale": "Author changes or inspects understanding.",
+        "id": "model-chronological-understanding-involves-actor-author"
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "involves",
+        "from": "model-chronological-understanding",
+        "to": "system-iomr-model",
+        "rationale": "System retains and reconstructs coherent states.",
+        "id": "model-chronological-understanding-involves-system-iomr-model"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-recoverable-semantic-chronology",
+        "type": "Requirement",
+        "name": "Intrinsic recoverable chronology",
+        "description": "SCL SHALL preserve previous committed states of canonical entities, relationships, authority, epistemic meaning, sources, interpretation and relevant classification, with recorded timestamps and deterministic atomic transaction order. Ordinary changes shall not destructively erase historical meaning or require user-managed baselines. The current view remains efficient; chronology is independent of storage layout and Git. Distinguish recorded knowledge from asserted effective time; do not fabricate absent history.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner direction on 7 December 2026.",
+          "evidence": [
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+          ],
+          "category": "governance",
+          "acceptance": "Given a no-Git project with edits, relationship removals, retirement, warrant and ownership changes, restart and reconstruct current and every supported earlier cutoff from retained history. Concurrent or tied-time transactions have unambiguous atomic ordering; date-only timezone and cutoff are explicit; a later correction does not backdate earlier knowledge. Unavailable pre-migration history is diagnosed; no ordinary read or edit requires snapshots, no full model copy per change is required. Audit provenance survives excluded semantic fields. Representative many-change test records performance and storage growth."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-recoverable-semantic-chronology",
+        "to": "model-chronological-understanding",
+        "rationale": "Constrains retention and historical reconstruction.",
+        "id": "requirement-recoverable-semantic-chronology-specifies-model-chronological-understanding"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-optional-validated-model-export",
+        "type": "Requirement",
+        "name": "Optional portable product baseline",
+        "description": "SCL SHALL support optional validated export of a coherent model at a resolved current or historical date as portable JSON, optionally archived, when a product consumer explicitly needs a baseline. Export identifies cutoff, applicable interpretation and validation/completeness; it is not necessary for ordinary authoring, current retrieval or historical reconstruction.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner direction on 7 December 2026.",
+          "evidence": [
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+          ],
+          "category": "governance",
+          "acceptance": "Given a complete date-selected model, an explicit export produces validated JSON and enough context/source/interpretation information for reproducible consumption independently of Git; an incomplete view cannot be represented as a complete valid baseline. Ordinary chronological reads create no export. Re-import or consume in a separate fixture and execute verification with no dependency on the original checkout."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-optional-validated-model-export",
+        "to": "model-chronological-understanding",
+        "rationale": "Constrains optional product use without imposing baseline administration on knowledge.",
+        "id": "requirement-optional-validated-model-export-specifies-model-chronological-understanding"
       }
     }
   ],

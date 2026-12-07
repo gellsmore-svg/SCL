@@ -472,7 +472,10 @@
           "evidence": [
             "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
           ]
-        }
+        },
+        "interaction": [
+          "human-system"
+        ]
       }
     },
     {

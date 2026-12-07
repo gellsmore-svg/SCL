@@ -539,12 +539,27 @@ recorded history begins with its next commit.
 ### Metamodel version
 
 `plan_metamodel_migration` is read-only. `dry_run` is true and `writes` is
-false. Moving 2.0.0 to 2.1.0 is a version-field change of `imk.json` and
-`metamodel.json` together, done by a person in git. Record arrays are not
-rewritten. Returning to 2.0.0 is blocked while any Proposition, Foundation,
-Realisation, Domain or Linkage record exists. Ordinary Requirements are not
-blocking records. A 2.1.0-only relationship does not become valid by changing
-the version field back to 2.0.0.
+false. It returns `migration_change`, a `migrate_metamodel` change to propose
+on its own. That proposal is reviewed, approved and committed like any other:
+it installs the shipped metamodel byte for byte and sets `metamodelVersion`
+(and `model_id`) in `imk.json` together, with a receipt and a journal entry
+that trusted replay reproduces with trusted code. Record arrays are not
+rewritten. Editing the two files by hand is an unreviewed transition and the
+trusted boundary rejects it.
+
+Moving to 2.1.0 requires a `model_id`. Once set it is a stable identity and a
+migration cannot change it. A `metamodel.json` that differs from the shipped
+file for its version is customised and is not replaced; it needs a designed
+migration. A migration changes the model revision, so open proposals must be
+rebased with `update_proposal` and reviewed again.
+
+Returning to 2.0.0 is the same operation and is refused while any
+Proposition, Foundation, Realisation, Domain or Linkage record exists.
+Ordinary Requirements are not blocking records. A 2.1.0-only relationship does
+not become valid by changing the version back to 2.0.0. After 2.1.0 writes, a
+record's current provenance keeps only its latest event and earlier events live
+in the chronology journal; `get_history` still returns them at 2.0.0, but
+tooling that reads only inline provenance will not.
 
 New validator code is trusted code. Review it before it verifies a new model
 transition. This candidate does not bump `iomr-manifest.json`, does not

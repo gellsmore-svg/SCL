@@ -171,7 +171,7 @@ class ModelService:
                 "Intent refinement": "refines child -> parent; acyclic, multiple parents, no fixed depth; an Intent is covered by a direct Outcome, a refining Intent, or a declared gap (metadata.gaps); get_intent_coverage reports intent coverage readiness",
             })
             meta["experimental"] = "2.1.0 is an additive candidate. 2.0.0 projects remain valid. It is not a release approval."
-        meta["change_operations"] = ["add_record", "update_record", "add_relationship", "remove_relationship", "retire_record", "declare_source", "capture_source", "add_question", "update_question"]
+        meta["change_operations"] = ["add_record", "update_record", "add_relationship", "remove_relationship", "retire_record", "declare_source", "capture_source", "add_question", "update_question", "migrate_metamodel"]
         return meta
 
     @staticmethod

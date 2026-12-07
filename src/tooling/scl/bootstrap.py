@@ -25,6 +25,25 @@ def shipped_metamodel(version: str) -> bytes:
     return (Path(__file__).resolve().parent / "metamodels" / name).read_bytes()
 
 
+def line_ending_attributes(model: str, config: dict) -> str:
+    """.gitattributes lines that stop git converting SCL-managed files.
+
+    The model revision, receipts and trusted replay hash raw bytes, so a
+    checkout that converts line endings (core.autocrlf=true, some archive or
+    CI tooling) would see a different revision and every open proposal as
+    stale. `-text` turns conversion off for exactly these paths, leaving the
+    rest of the repository alone. It also keeps a captured source's original
+    line endings, which review covers.
+    """
+    from scl.export import generated_layout, generated_paths
+
+    paths = ["imk.json", f"{model}/**", "meta/open-questions.md", ".scl/**",
+             *sorted(generated_paths(generated_layout(config)))]
+    lines = ["# SCL hashes these files byte for byte. Never convert their line endings."]
+    lines += [f"/{path} -text" for path in paths]
+    return "\n".join(lines) + "\n"
+
+
 def bootstrap_project(root: Path, model: str = "knowledge", metamodel_version: str = "2.1.0",
                       model_id: str | None = None) -> dict:
     from scl.questions import render_questions
@@ -59,6 +78,12 @@ def bootstrap_project(root: Path, model: str = "knowledge", metamodel_version: s
         f"{path.as_posix()}/relationships/links.json": b"[]\n",
         "meta/open-questions.md": render_questions([]).encode(),
     }
+    attributes = line_ending_attributes(path.as_posix(), config)
+    # An adopting repository's own .gitattributes is never edited; the lines
+    # to add are returned instead.
+    existing_attributes = (root / ".gitattributes").exists()
+    if not existing_attributes:
+        files[".gitattributes"] = attributes.encode()
     created_files, created_dirs = [], []
     try:
         for relative, payload in files.items():
@@ -79,5 +104,9 @@ def bootstrap_project(root: Path, model: str = "knowledge", metamodel_version: s
             except OSError:
                 pass
         raise
+    line_endings = {"gitattributes": "written" if not existing_attributes else "unchanged"}
+    if existing_attributes:
+        line_endings["add"] = attributes
     return {"created": sorted(files), "model": path.as_posix(), "model_id": model_id,
-            "metamodel": {"name": "iomr-evolved", "version": metamodel_version}}
+            "metamodel": {"name": "iomr-evolved", "version": metamodel_version},
+            "line_endings": line_endings}

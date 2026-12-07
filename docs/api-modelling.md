@@ -73,7 +73,15 @@ empty directory (or pass `--root`); MCP exposes the same `scl_bootstrap_project`
 writes `imk.json`, the shipped metamodel, empty `nodes`/`relationships` arrays and
 `meta/open-questions.md`, then returns the initial `model_revision` and a validation result. It
 writes no canonical record, and refuses an existing project, a non-empty model directory, an
-existing register or an unsafe path, with nothing written. The first `propose_change` uses the
+existing register or an unsafe path, with nothing written.
+
+It also writes a `.gitattributes` that marks SCL-managed files `-text`. The model revision,
+receipts and trusted replay hash raw bytes, so a checkout that converts line endings
+(`core.autocrlf=true`, some archive or CI tooling) would otherwise see a different revision and
+every open proposal as stale. An existing `.gitattributes` is never edited: the result's
+`line_endings.add` holds the lines to add yourself. An existing project adds the same lines in an
+ordinary commit; `.gitattributes` is not part of the model revision, so no SCL review is needed.
+If `imk.json` later moves the generated documents, update the matching lines. The first `propose_change` uses the
 returned revision.
 
 Generated documents default to `TRACEABILITY.md` and `docs/REQUIREMENTS-*.md`. A product

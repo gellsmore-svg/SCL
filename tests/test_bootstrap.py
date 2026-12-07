@@ -44,7 +44,7 @@ class BootstrapTests(unittest.TestCase):
         made = execute(self.root, "bootstrap_project", model="knowledge", metamodel_version="2.1.0", model_id="example-product")
         self.assertEqual(made["status"], "ok", made)
         data = made["data"]
-        self.assertEqual(data["created"], ["imk.json", "knowledge/metamodel.json", "knowledge/nodes/records.json",
+        self.assertEqual(data["created"], [".gitattributes", "imk.json", "knowledge/metamodel.json", "knowledge/nodes/records.json",
                                            "knowledge/relationships/links.json", "meta/open-questions.md"])
         self.assertEqual(data["validation"], {"status": "ok", "findings": []})
         self.assertEqual((self.root / "knowledge/metamodel.json").read_bytes(), (ROOT / "src/schemas/iomr-metamodel-2.1.0.json").read_bytes())

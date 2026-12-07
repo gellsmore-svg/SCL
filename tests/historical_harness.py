@@ -50,7 +50,10 @@ def main() -> int:
         report["message"] = "The pinned snapshot has no such record."
         print(json.dumps(report))
         return 4
-    acceptance = stored.get("acceptance") if isinstance(stored.get("acceptance"), str) else ""
+    # A per-foundation revision keeps the live record shape (semantic metadata
+    # under "metadata"); an earlier global or legacy snapshot stored it flat.
+    meaning = stored.get("metadata") if isinstance(stored.get("metadata"), dict) else stored
+    acceptance = meaning.get("acceptance") if isinstance(meaning.get("acceptance"), str) else ""
     report["actual"] = acceptance
     checker = subprocess.run(
         [sys.executable, args.checker, args.marker],

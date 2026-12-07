@@ -35,5 +35,72 @@
     "accepts": ["2.0.0", "2.1.0"],
     "recordRewrite": false,
     "note": "Additive. A 2.0.0 project stays valid. New types and relationships are available only when both imk.json and metamodel.json say 2.1.0."
+  },
+  "semantic_projection": {
+    "version": "1",
+    "note": "Fields that carry meaning and so take part in a foundation revision and a local context revision. Everything else is operational and listed with its reason. A field in neither list is rejected by validation, never silently dropped.",
+    "record": {
+      "semantic": [
+        "id",
+        "type",
+        "name",
+        "description",
+        "interaction",
+        "steps",
+        "participants"
+      ],
+      "operational": {
+        "status": "Delivery progress. Only the retirement value below changes available meaning.",
+        "metadata": "Classified key by key below."
+      },
+      "retirement": {
+        "field": "status",
+        "value": "retired"
+      }
+    },
+    "metadata": {
+      "semantic": [
+        "acceptance",
+        "measure",
+        "measurement",
+        "evaluation",
+        "businessConsequence",
+        "category",
+        "authority",
+        "epistemic",
+        "evidence",
+        "verification",
+        "endpoints",
+        "relations",
+        "distinct_meaning",
+        "distinct_reason",
+        "context_selection"
+      ],
+      "operational": {
+        "basis": "How the record was authored (stated, derived, inferred); not what it means.",
+        "provenance": "Where the record came from; evidence and warrant carry the grounds.",
+        "inference": "Authoring trail for an inferred record.",
+        "gaps": "Open review notes about the record.",
+        "project": "Organisational grouping; belongs_to carries the semantic link.",
+        "order": "Presentation order in generated documents.",
+        "sliceTitle": "Presentation heading in generated documents.",
+        "captured_from": "Where a captured source was copied from."
+      },
+      "aliases": {
+        "statement": "description"
+      }
+    },
+    "relationship": {
+      "semantic": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "rationale"
+      ],
+      "operational": {
+        "pin": "A consumer's choice of revision; part of the consumer context identity, never of foundation meaning."
+      }
+    }
   }
 }

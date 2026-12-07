@@ -190,7 +190,6 @@ class IterationTests(unittest.TestCase):
                 "metadata": {
                     "basis": "stated",
                     "acceptance": "Given closure, a book consumer does not receive this requirement.",
-                    "statement": "Created order includes this aside only when the scope says so.",
                     "authority": {"context": "foundation-shared", "kind": "foundation"},
                 },
             }},
@@ -201,7 +200,9 @@ class IterationTests(unittest.TestCase):
         ])
         committed = self.commit(added["data"]["proposal_id"])
         pinned = committed["data"]["foundation_revisions"]["after"]
-        self.assertIn("statement", json.loads((self.root / "revisions" / f"{pinned}.json").read_text())["records"]["requirement-aside"])
+        stored_aside = json.loads((self.root / "revisions" / f"{pinned}.json").read_text())["records"]["requirement-aside"]
+        self.assertIn("acceptance", stored_aside["metadata"])
+        self.assertNotIn("basis", stored_aside["metadata"])
 
         def assign(record_id):
             current = self.service.execute("get_classification")["data"]
@@ -319,7 +320,10 @@ class IterationTests(unittest.TestCase):
         impact = self.service.execute(
             "analyse_impact", record_id="requirement-shared-meaning", change_kind="revision",
         )["data"]
-        self.assertIn("realisation-book", impact["affected"])
+        # Iteration 4 projection: a record's meaning is its body and the edges
+        # leaving it. requirement-aside gaining a depends_on into it does not
+        # change requirement-shared-meaning, so the compatible pin is not affected.
+        self.assertNotIn("realisation-book", impact["affected"])
         found = self.service.execute("find_records", query="requirement-", realisation="realisation-book", limit=100)
         identities = {item["id"] for item in found["data"]["items"]}
         self.assertIn("requirement-shared-meaning", identities)
@@ -334,7 +338,8 @@ class IterationTests(unittest.TestCase):
             "op": "update_record", "id": "requirement-book-local",
             "patch": {"metadata": {"authority": {"context": "realisation-research", "kind": "realisation"}}},
         }])
-        self.assertIn("foundation_revisions", self.commit(moved["data"]["proposal_id"])["data"])
+        # Iteration 4: moving a consumer-local record is not foundation meaning.
+        self.assertNotIn("foundation_revisions", self.commit(moved["data"]["proposal_id"])["data"])
         # Iteration 4: membership follows the live local baseline. Moving a local
         # record is a local edit: it leaves the book and changes the local revision.
         kept = resolved_context(JsonStorage(self.root).load(), "realisation-book")
@@ -384,11 +389,10 @@ class IterationTests(unittest.TestCase):
         claims = self.propose("Split claim and working definition", [
             {"op": "add_record", "record": {
                 "id": "proposition-created-order", "type": "Proposition", "name": "Created order hypothesis",
-                "description": "Source row: working hypothesis.",
+                "description": "Created physical order is relational at its foundation.",
                 "status": "planned",
                 "metadata": {
                     "basis": "stated",
-                    "statement": "Created physical order is relational at its foundation.",
                     "epistemic": {
                         "statement_type": "hypothesis",
                         "role": "working hypothesis",
@@ -400,11 +404,10 @@ class IterationTests(unittest.TestCase):
             }},
             {"op": "add_record", "record": {
                 "id": "proposition-coherence-truth", "type": "Proposition", "name": "Coherence is not truth",
-                "description": "Source row: rejected.",
+                "description": "A coherent account is thereby true.",
                 "status": "planned",
                 "metadata": {
                     "basis": "stated",
-                    "statement": "A coherent account is thereby true.",
                     "epistemic": {
                         "statement_type": "hypothesis",
                         "role": "rejected claim",
@@ -416,11 +419,10 @@ class IterationTests(unittest.TestCase):
             }},
             {"op": "add_record", "record": {
                 "id": "proposition-runtime-definition", "type": "Proposition", "name": "Runtime order definition",
-                "description": "Source row: working definition.",
+                "description": "the operating, non-conscious created relational order that expresses itself materially; not all that exists",
                 "status": "planned",
                 "metadata": {
                     "basis": "stated",
-                    "statement": "the operating, non-conscious created relational order that expresses itself materially; not all that exists",
                     "epistemic": {
                         "statement_type": "definition",
                         "role": "working definition",
@@ -438,9 +440,10 @@ class IterationTests(unittest.TestCase):
         self.commit(claims["data"]["proposal_id"])
         self.assertEqual(self.service.execute("validate_model")["status"], "ok")
         rejected = self.service.execute("get_record", record_id="proposition-coherence-truth")["data"]["record"]
-        self.assertEqual(rejected["metadata"]["statement"], "A coherent account is thereby true.")
+        # The claim itself is the description; rejection is adoption, not the negated claim.
+        self.assertEqual(rejected["description"], "A coherent account is thereby true.")
+        self.assertNotIn("statement", rejected["metadata"])
         self.assertEqual(rejected["metadata"]["epistemic"]["adoption"], "rejected")
-        self.assertNotEqual(rejected["description"], rejected["metadata"]["statement"])
         defined = self.service.execute("get_record", record_id="proposition-runtime-definition")["data"]["record"]
         self.assertEqual(defined["metadata"]["epistemic"]["statement_type"], "definition")
         self.assertEqual(defined["metadata"]["epistemic"]["adoption"], "undetermined")
@@ -487,7 +490,7 @@ class IterationTests(unittest.TestCase):
         }])
         info = self.commit(proposed["data"]["proposal_id"])["data"]["foundation_revisions"]
         snapshot = json.loads((self.root / "revisions" / f"{info['after']}.json").read_text())
-        self.assertEqual(snapshot["records"]["requirement-shared-meaning"]["verification"]["marker"], marker)
+        self.assertEqual(snapshot["records"]["requirement-shared-meaning"]["metadata"]["verification"]["marker"], marker)
         before = self.tree()
 
         def run(revision, expected):
@@ -532,9 +535,9 @@ class IterationTests(unittest.TestCase):
         current = self.service.execute(
             "get_record", record_id="requirement-shared-meaning", realisation="realisation-research",
         )
-        self.assertEqual(current["data"]["record"]["acceptance"], "Given the new contract, marker beta is the later criterion.")
+        self.assertEqual(current["data"]["record"]["metadata"]["acceptance"], "Given the new contract, marker beta is the later criterion.")
         old = self.service.execute("get_record", record_id="requirement-shared-meaning", revision=info["after"])
-        self.assertEqual(old["data"]["record"]["acceptance"], acceptance)
+        self.assertEqual(old["data"]["record"]["metadata"]["acceptance"], acceptance)
         path = self.root / "revisions" / f"{newer}.json"
         path.write_bytes(path.read_bytes() + b" ")
         broken, broken_body = run(newer, "marker beta")
@@ -563,7 +566,9 @@ class IterationTests(unittest.TestCase):
         self.assertEqual(historical["status"], "ok", historical)
         self.assertEqual(historical["data"]["record"]["description"], old)
         self.assertEqual(historical["data"]["revision"], info["before"])
-        self.assertNotIn("metadata", historical["data"]["record"])
+        # The pinned body keeps the live shape but only semantic metadata.
+        self.assertNotIn("basis", historical["data"]["record"]["metadata"])
+        self.assertNotIn("provenance", historical["data"]["record"]["metadata"])
         live = self.service.execute("get_record", record_id="requirement-shared-meaning")
         self.assertEqual(live["data"]["record"]["description"], "Reviewed foundation wording.")
         found = self.service.execute("find_records", query=old, realisation="realisation-book", limit=100)

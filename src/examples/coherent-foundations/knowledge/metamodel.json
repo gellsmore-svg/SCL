@@ -27,6 +27,73 @@
     "specifies": "Requirement -> Model",
     "supersedes": "same type -> same type"
   },
+  "semantic_projection": {
+    "metadata": {
+      "aliases": {
+        "statement": "description"
+      },
+      "operational": {
+        "basis": "How the record was authored (stated, derived, inferred); not what it means.",
+        "captured_from": "Where a captured source was copied from.",
+        "gaps": "Open review notes about the record.",
+        "inference": "Authoring trail for an inferred record.",
+        "order": "Presentation order in generated documents.",
+        "project": "Organisational grouping; belongs_to carries the semantic link.",
+        "provenance": "Where the record came from; evidence and warrant carry the grounds.",
+        "sliceTitle": "Presentation heading in generated documents."
+      },
+      "semantic": [
+        "acceptance",
+        "measure",
+        "measurement",
+        "evaluation",
+        "businessConsequence",
+        "category",
+        "authority",
+        "epistemic",
+        "evidence",
+        "verification",
+        "endpoints",
+        "relations",
+        "distinct_meaning",
+        "distinct_reason",
+        "context_selection"
+      ]
+    },
+    "note": "Fields that carry meaning and so take part in a foundation revision and a local context revision. Everything else is operational and listed with its reason. A field in neither list is rejected by validation, never silently dropped.",
+    "record": {
+      "operational": {
+        "metadata": "Classified key by key below.",
+        "status": "Delivery progress. Only the retirement value below changes available meaning."
+      },
+      "retirement": {
+        "field": "status",
+        "value": "retired"
+      },
+      "semantic": [
+        "id",
+        "type",
+        "name",
+        "description",
+        "interaction",
+        "steps",
+        "participants"
+      ]
+    },
+    "relationship": {
+      "operational": {
+        "pin": "A consumer's choice of revision; part of the consumer context identity, never of foundation meaning."
+      },
+      "semantic": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "rationale"
+      ]
+    },
+    "version": "1"
+  },
   "types": [
     "Intent",
     "Outcome",

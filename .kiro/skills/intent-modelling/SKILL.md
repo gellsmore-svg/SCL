@@ -103,5 +103,9 @@ A project may opt into `iomr-evolved` 2.1.0 by setting both `imk.json` and
 Read `docs/metamodel-2.1.0.md`. The meaning of a record is the claim it states.
 A source reference, a provenance note, and a status label are not that claim
 and are not proof. A validator does not establish that the wording is true.
+Put the claim itself in `description`; never a note about the source row.
+Do not write `metadata.statement`; if a record still has one that differs
+from the description, ask the author which wording states the meaning.
+A new metadata field must first be classified in `semantic_projection`.
 OQ-003 through OQ-007 are open in `meta/open-questions.md`. Do not treat the
 candidate as a release.

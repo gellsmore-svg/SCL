@@ -1010,6 +1010,37 @@
           "inference": "Acceptance extended for #79: the location of generated documents is project configuration, found when bootstrapping the Tirzah product model; the source-of-truth rule itself is unchanged."
         }
       }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-bootstrap-empty-project",
+        "type": "Requirement",
+        "name": "Bootstrap an empty project",
+        "description": "SCL SHALL create the minimal empty project through the same service contract as every other operation: configuration, the shipped metamodel, empty model arrays and the question register, writing no canonical record and never overwriting an existing project.",
+        "status": "partial",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "category": "functional",
+          "inference": "Raised by #75 when the Tirzah product model had to be bootstrapped by hand-written configuration; a supported, validated bootstrap removes that step.",
+          "evidence": [
+            "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
+          ],
+          "gaps": "Implemented in code (#75); listed among the gate-enforced requirements once this record is committed.",
+          "acceptance": "Given an empty directory, bootstrap_project creates imk.json, the model directory with the shipped 2.0.0 or 2.1.0 metamodel and empty arrays, and the register, and returns the initial revision with a passing validation. An existing project, a non-empty model directory, an existing register or an unsafe path is refused with nothing written, and a failed write leaves nothing behind. CLI and MCP parity."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-bootstrap-empty-project",
+        "to": "model-contextual-reasoning",
+        "rationale": "Creating the project is how a repository first gets a place to record why its work exists.",
+        "id": "requirement-bootstrap-empty-project-specifies-model-contextual-reasoning"
+      }
     }
   ],
   "base_revision": "ea35d4086e97303e862e32cfa5b1794f2d4f06d00a397bfaa10bf7828de2449c",

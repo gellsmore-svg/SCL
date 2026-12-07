@@ -164,7 +164,12 @@ def main(argv: list[str] | None = None) -> int:
     propose_parser.add_argument("--slug", required=True)
 
     args = parser.parse_args(argv)
-    root = args.root.resolve() if args.root else find_root()
+    if args.root:
+        root = args.root.resolve()
+    elif args.cmd == "api" and args.operation == "bootstrap_project":
+        root = Path.cwd().resolve()  # a new project has no imk.json to find
+    else:
+        root = find_root()
 
     if args.cmd == "api":
         from scl.contracts import result

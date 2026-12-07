@@ -1,0 +1,35 @@
+{
+  "purpose": "#75: appended to the open proposal-5dbad8f809ee533e576b07d8 after its earlier changes; not a replacement.",
+  "changes": [
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-bootstrap-empty-project",
+        "type": "Requirement",
+        "name": "Bootstrap an empty project",
+        "description": "SCL SHALL create the minimal empty project through the same service contract as every other operation: configuration, the shipped metamodel, empty model arrays and the question register, writing no canonical record and never overwriting an existing project.",
+        "status": "partial",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "category": "functional",
+          "inference": "Raised by #75 when the Tirzah product model had to be bootstrapped by hand-written configuration; a supported, validated bootstrap removes that step.",
+          "evidence": [
+            "spec:docs/IOMR-developer-narrative.md#Slice 5 — The model captures *why*, and keeps it inspectable"
+          ],
+          "gaps": "Implemented in code (#75); listed among the gate-enforced requirements once this record is committed.",
+          "acceptance": "Given an empty directory, bootstrap_project creates imk.json, the model directory with the shipped 2.0.0 or 2.1.0 metamodel and empty arrays, and the register, and returns the initial revision with a passing validation. An existing project, a non-empty model directory, an existing register or an unsafe path is refused with nothing written, and a failed write leaves nothing behind. CLI and MCP parity."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "type": "specifies",
+        "from": "requirement-bootstrap-empty-project",
+        "to": "model-contextual-reasoning",
+        "rationale": "Creating the project is how a repository first gets a place to record why its work exists."
+      }
+    }
+  ]
+}

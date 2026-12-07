@@ -1,8 +1,8 @@
 """Measure chronology growth and read cost over many real service commits.
 
-Not a unit test. Run: python tests/chronology_benchmark.py [count] [local|foundation]
+Not a unit test. Run: python tests/chronology_benchmark.py [count] [local|foundation|classification]
 Each commit goes through propose, approve and commit on the coherent example.
-Edits rotate over five records, so some records accumulate long provenance.
+Local edits rotate over five records. The other modes edit one shared record or one classification.
 Prints one JSON object with timings in milliseconds and sizes in bytes.
 """
 
@@ -31,6 +31,8 @@ FOUNDATION_TARGETS = ["requirement-shared-meaning"]
 
 
 def main(count: int, target: str = "local") -> dict:
+    if target not in {"local", "foundation", "classification"}:
+        raise ValueError("Select local, foundation or classification")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "project"
         write_project(root)
@@ -38,6 +40,35 @@ def main(count: int, target: str = "local") -> dict:
         clock = {"now": start}
         service = ModelService(root, clock=lambda: clock["now"])
         model_bytes = sum(p.stat().st_size for p in (root / "knowledge").rglob("*.json") if "history" not in p.parts)
+        if target == "classification":
+            journal = Journal(JsonStorage(root), "classification")
+            classification = service.execute("get_classification")["data"]
+            document = classification["document"]
+            revision = classification["revision"]
+            labels = document["groups"][0]["labels"].copy()
+            commit_ms = []
+            for index in range(count):
+                clock["now"] = start + timedelta(minutes=index)
+                document["groups"][0]["labels"] = labels + [f"presentation-{index}"]
+                began = time.perf_counter()
+                result = service.execute("put_classification", document=document, expected_classification_revision=revision)
+                assert result["status"] == "ok", result
+                revision = result["data"]["revision"]
+                commit_ms.append((time.perf_counter() - began) * 1000)
+            clock["now"] = start + timedelta(days=30)
+            service = ModelService(root, clock=lambda: clock["now"])
+            history = journal.entries()
+            assert len(history) == count
+            oldest = service.execute("get_classification", as_of=start.isoformat())
+            assert oldest["data"]["document"]["groups"][0]["labels"] == labels + ["presentation-0"], oldest
+            size = sum(path.stat().st_size for path in journal.segments())
+            tenth = max(1, count // 10)
+            return {"commits": count, "target": target,
+                    "classification_json_bytes_at_end": (root / "classification.json").stat().st_size,
+                    "journal_bytes": size, "journal_bytes_per_commit": round(size / count),
+                    "commit_ms_first_tenth_mean": round(sum(commit_ms[:tenth]) / tenth, 1),
+                    "commit_ms_last_tenth_mean": round(sum(commit_ms[-tenth:]) / tenth, 1),
+                    "historical_document_recovered": True}
         commit_ms = []
         for index in range(count):
             clock["now"] = start + timedelta(minutes=index)

@@ -93,15 +93,16 @@
       "op": "update_record",
       "id": "requirement-realisation-pins",
       "patch": {
-        "description": "SCL SHALL resolve stable foundational references through current understanding by default or by an explicitly requested recorded date/time. No foundation reference shall require a pin, revision ID, compatibility flag or named baseline. Local and shared meaning are resolved at one coherent cutoff; product consumers may intentionally select different dates. The metamodel shall govern semantic fields, interpretation and change impact; historical integrity is not dependent on Git or on maintaining separate model snapshots.",
+        "description": "SCL SHALL resolve stable foundational references through current understanding by default or by an explicitly requested recorded date/time. No foundation reference shall require a pin, revision ID, compatibility flag or named baseline. Local and shared meaning are resolved at one coherent cutoff; product consumers may intentionally select different dates. The metamodel shall govern semantic fields, interpretation and change impact; historical integrity is not dependent on Git or on maintaining separate model snapshots. Chronology-first ordinary authoring SHALL NOT generate or require pins, revision/compatibility selectors or per-change snapshot artifacts. Existing experimental consumers may be deliberately upgraded; retaining obsolete authoring or implementing historical metamodel validators is not required.",
         "metadata": {
-          "acceptance": "Given two ordinary realisations sharing a foundation, a committed change is visible to both current views without any reference change; a date before that change reconstructs the earlier foundation and local meaning. Different product consumers may use different dates; changing local meaning does not redefine the foundation. A missing historical interval is explicit, never replaced by current content. Existing experimental pin data is retained and migrated or read through explicit compatibility semantics without inventing dates. New semantic fields, source changes, ownership, retirement and warrants are reflected in the chronological view or explicitly diagnosed.",
+          "acceptance": "Given two ordinary realisations sharing a foundation, a committed change is visible to both current views without any reference change; a date before that change reconstructs the earlier foundation and local meaning. Different product consumers may use different dates; changing local meaning does not redefine the foundation. A missing historical interval is explicit, never replaced by current content. Existing experimental pin data is retained and migrated or read through explicit compatibility semantics without inventing dates. New semantic fields, source changes, ownership, retirement and warrants are reflected in the chronological view or explicitly diagnosed. Given normal shared changes and date queries, no pin, compatibility field, automatic foundation snapshot or Git is required; new legacy pin authoring is refused or removed from the ordinary candidate surface. Historical uncertainty and interpretation limitations remain explicit; existing consumer upgrades preserve meaningful content and available history.",
           "evidence": [
             "coherent-foundations-20261206:design-work/coherent-foundations/design-basis.md#Foundation and realisations",
             "coherence-review-20261206:design-work/coherence-review/review-basis.md#Foundation revisions and impact",
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Temporal coherence",
             "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#Metamodel-governed semantic revision",
-            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics",
+            "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Chronology rather than snapshot generation"
           ],
           "inference": "Derived from Graham's 7 December 2026 approved chronology-first design direction; preserve original provenance; validate and review through service."
         },
@@ -185,7 +186,7 @@
         "id": "requirement-resolved-realisation-context",
         "type": "Requirement",
         "name": "Resolved realisation context",
-        "description": "SCL SHALL expose one consistent temporal view containing local and deliberately selected shared meaning, historical relationships, ownership, relevant dependency closure, source/interpretation identity, requested and actual recorded cutoff, deterministic transaction boundary, completeness and diagnostics. Scoped get/find/trace/dependants/validation/classification/impact SHALL use that view or report why it is unavailable. Current is the default, historical date/time is an ordinary query, not a persistent baseline; no arbitrary mixing or silent fallback.",
+        "description": "SCL SHALL expose one consistent temporal view containing local and deliberately selected shared meaning, historical relationships, ownership, relevant dependency closure, source/interpretation identity, requested and actual recorded cutoff, deterministic transaction boundary, completeness and diagnostics. Scoped get/find/trace/dependants/validation/classification/impact SHALL use that view or report why it is unavailable. Current is the default, historical date/time is an ordinary query, not a persistent baseline; no arbitrary mixing or silent fallback. Current and dated scoped validation, impact and source checks SHALL use the actual selected view and available evidence, rather than certifying unrecorded or incomplete content. Report current drift from the recorded transaction separately from the actual current state.",
         "status": "planned",
         "metadata": {
           "project": "project-scl",
@@ -195,9 +196,10 @@
           "evidence": [
             "coherence-iteration2-20261206:design-work/coherence-iteration-2/design-basis.md#Contextual coherence",
             "coherence-iteration3-20261206:design-work/coherence-iteration-3/design-basis.md#One resolved context",
-            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics",
+            "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Practical historical integrity and reconciliation"
           ],
-          "acceptance": "Given shared/local changes, a single resolved date yields matching records, edges, authority, warrants and classification across all scoped operations. Current follows committed changes; explicit earlier cutoff excludes later edits, local-only additions and ownership moves. A foreign local record does not leak, missing semantic dependencies/source/history produce typed incomplete results, conformance cannot falsely pass, and unscoped reads remain useful. A transaction with multiple changes or tied timestamps has deterministic atomic visibility; CLI/MCP parity and no read writes. The context identity reflects the resolved meaning only: an unrelated commit outside the context leaves it unchanged, and the actual cutoff is reported separately."
+          "acceptance": "Given shared/local changes, a single resolved date yields matching records, edges, authority, warrants and classification across all scoped operations. Current follows committed changes; explicit earlier cutoff excludes later edits, local-only additions and ownership moves. A foreign local record does not leak, missing semantic dependencies/source/history produce typed incomplete results, conformance cannot falsely pass, and unscoped reads remain useful. A transaction with multiple changes or tied timestamps has deterministic atomic visibility; CLI/MCP parity and no read writes. The context identity reflects the resolved meaning only: an unrelated commit outside the context leaves it unchanged, and the actual cutoff is reported separately. Given an in-scope invalid relationship or required source unavailable at the selected time, scoped validation cannot falsely succeed. Given out-of-context impact target, report out-of-scope explicitly rather than a misleading empty safe result. If current content differs from the latest recorded state, the service does not attribute it to that recorded time. Historical source-anchor checks use the selected bytes or disclose unavailability."
         }
       }
     },
@@ -512,17 +514,18 @@
         "id": "requirement-recoverable-semantic-chronology",
         "type": "Requirement",
         "name": "Intrinsic recoverable chronology",
-        "description": "SCL SHALL preserve previous committed states of canonical entities, relationships, authority, epistemic meaning, sources, interpretation and relevant classification, with recorded timestamps and deterministic atomic transaction order. Ordinary changes shall not destructively erase historical meaning or require user-managed baselines. The current view remains efficient; chronology is independent of storage layout and Git. Distinguish recorded knowledge from asserted effective time; do not fabricate absent history.",
+        "description": "SCL SHALL preserve previous committed states of canonical entities, relationships, authority, epistemic meaning, sources, interpretation and relevant classification, with recorded timestamps and deterministic atomic transaction order. Ordinary changes shall not destructively erase historical meaning or require user-managed baselines. The current view remains efficient; chronology is independent of storage layout and Git. Distinguish recorded knowledge from asserted effective time; do not fabricate absent history. Current entity representation SHALL retain current semantic content, evidence and necessary current provenance without an unbounded copy of its prior authoring events. Earlier events SHALL remain accessible through chronology or equivalent linked history; ordinary model changes SHALL NOT create complete foundation snapshots. Out-of-band changes and unrecorded intervals SHALL be explicitly identified rather than falsely attributed or backdated.",
         "status": "planned",
         "metadata": {
           "project": "project-scl",
           "basis": "inferred",
           "inference": "Formal IOMR representation derived from owner direction on 7 December 2026.",
           "evidence": [
-            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics",
+            "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Current provenance and historical retention"
           ],
           "category": "governance",
-          "acceptance": "Given a no-Git project with edits, relationship removals, retirement, warrant and ownership changes, restart and reconstruct current and every supported earlier cutoff from retained history. Concurrent or tied-time transactions have unambiguous atomic ordering; date-only timezone and cutoff are explicit; a later correction does not backdate earlier knowledge. Unavailable pre-migration history is diagnosed; no ordinary read or edit requires snapshots, no full model copy per change is required. Audit provenance survives excluded semantic fields. Representative many-change test records performance and storage growth."
+          "acceptance": "Given a no-Git project with edits, relationship removals, retirement, warrant and ownership changes, restart and reconstruct current and every supported earlier cutoff from retained history. Concurrent or tied-time transactions have unambiguous atomic ordering; date-only timezone and cutoff are explicit; a later correction does not backdate earlier knowledge. Unavailable pre-migration history is diagnosed; no ordinary read or edit requires snapshots, no full model copy per change is required. Audit provenance survives excluded semantic fields. Representative many-change test records performance and storage growth. Given repeated changes to a frequently edited local and foundation entity, current records do not grow by accumulated editing history, no automatic full foundation snapshot is generated, and complete author/review/evidence history and prior states remain accessible after restart and deliberate migration. Measure representative 2,000+ changes and report size, timings and historical fidelity. Given an out-of-band semantic or classification edit followed by normal validated write, report the uncertain interval without inventing earlier states. A future explicit reconciliation, if supplied, validates and records observed accepted changes at actual reconciliation time with provenance and uncertainty."
         }
       }
     },
@@ -542,17 +545,18 @@
         "id": "requirement-optional-validated-model-export",
         "type": "Requirement",
         "name": "Optional portable product baseline",
-        "description": "SCL SHALL support optional validated export of a coherent model at a resolved current or historical date as portable JSON, optionally archived, when a product consumer explicitly needs a baseline. Export identifies cutoff, applicable interpretation and validation/completeness; it is not necessary for ordinary authoring, current retrieval or historical reconstruction.",
+        "description": "SCL SHALL support optional validated export of a coherent model at a resolved current or historical date as portable JSON, optionally archived, when a product consumer explicitly needs a baseline. Export identifies cutoff, applicable interpretation and validation/completeness; it is not necessary for ordinary authoring, current retrieval or historical reconstruction. Portable models and embedded sources SHALL be consumed as untrusted declarative data only, with validated structure, semantic identity, context completeness, source/interpretation integrity and controlled file handling. Data cannot trigger execution, imports, installation, arbitrary dispatch or external fetching; legitimate textual descriptions remain inert.",
         "status": "planned",
         "metadata": {
           "project": "project-scl",
           "basis": "inferred",
           "inference": "Formal IOMR representation derived from owner direction on 7 December 2026.",
           "evidence": [
-            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics",
+            "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Secure portable model data"
           ],
           "category": "governance",
-          "acceptance": "Given a complete date-selected model, an explicit export produces validated JSON and enough context/source/interpretation information for reproducible consumption independently of Git; an incomplete view cannot be represented as a complete valid baseline. Ordinary chronological reads create no export. Re-import or consume in a separate fixture and execute verification with no dependency on the original checkout."
+          "acceptance": "Given a complete date-selected model, an explicit export produces validated JSON and enough context/source/interpretation information for reproducible consumption independently of Git; an incomplete view cannot be represented as a complete valid baseline. Ordinary chronological reads create no export. Re-import or consume in a separate fixture and execute verification with no dependency on the original checkout. Given malformed shapes, unexpected executable directives, absolute or traversing paths, unsafe encoding, resource abuse, incorrect embedded source digests (including rehashed inconsistent data) or missing required relationship content, refuse invalid or unsafe consumption without executing data or writing outside controlled destinations. Given valid portable JSON, legitimate code-description strings remain text, declared selected source bytes verify, missing optional bytes are disclosed, and a separate consumer reproduces dated verification without original checkout. Digest mismatch is not an authentication claim."
         }
       }
     },
@@ -975,6 +979,14 @@
           ],
           "acceptance": "Given the solution-test role, when verification runs, then the model it reads is read-only, selected by recorded date or validated export, and the chain is in scope. Not enforced in 0.1.0."
         }
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "chronology-consolidation-20261207",
+        "path": "design-work/chronology-consolidation/design-basis.md",
+        "ref": "2026-12-07-owner-direction"
       }
     }
   ],

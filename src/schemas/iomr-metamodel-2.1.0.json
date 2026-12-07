@@ -35,7 +35,7 @@
     "belongs_to": "context",
     "references": "Realisation -> Foundation by stable logical identity; no required pin, date or snapshot. Time is selected by the resolved context.",
     "owned_by": "member record -> Domain",
-    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model only; not refinement, delivery or fulfilment"
+    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model; collective reads compose with eligible refinement and explicit dependencies"
   },
   "compatibility": {
     "accepts": [
@@ -88,7 +88,7 @@
       ],
       "operational": {
         "basis": "How the record was authored (stated, derived, inferred); not what it means.",
-        "provenance": "Where the record came from; evidence and warrant carry the grounds.",
+        "provenance": "Latest authoring event in current records; chronological history retains the earlier events. Evidence and warrants carry the grounds.",
         "inference": "Authoring trail for an inferred record.",
         "gaps": "Open review notes about the record.",
         "project": "Organisational grouping; belongs_to carries the semantic link.",

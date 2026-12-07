@@ -172,7 +172,7 @@ class TemporalResolverTests(unittest.TestCase):
         self.journey()
         book = lambda as_of: self.read("find_records", query="worship", realisation="realisation-book", as_of=as_of)["data"]
         self.assertEqual(book(at(12))["total"], 0)
-        self.assertEqual([item["id"] for item in book(at(13))["items"]], ["requirement-worship-local"])
+        self.assertEqual([item["id"] for item in book(at(13))["items"]], ["domain-worship", "requirement-worship-local"])
 
     def test_consumers_read_at_different_dates_without_changing_references(self):
         self.journey()
@@ -350,7 +350,7 @@ class TemporalResolverTests(unittest.TestCase):
         self.assertEqual(refused["findings"][0]["rule"], "context.incomplete", refused)
         self.assertIn("source:basis", refused["findings"][0]["message"])
         whole = self.read("validate_model", as_of=at(10))["data"]
-        self.assertEqual((whole["validation_status"], whole["not_checked"]), ("valid", ["metamodel files", "question register file"]))
+        self.assertEqual((whole["validation_status"], whole["not_checked"]), ("partial", ["metamodel files", "question register file"]))
 
     def test_impact_follows_current_consumers_at_the_selected_time(self):
         self.journey()
@@ -440,6 +440,30 @@ class TemporalResolverTests(unittest.TestCase):
         changed = self.read("diff_history", from_as_of=at(15, 0), realisation="realisation-book")["data"]["changes"]["items"]
         self.assertEqual([(c["id"], c["change"]) for c in changed], [("linkage-book-shared", "changed")])
 
+        self.change("A dependency of the joined linkage", [{"op": "add_relationship", "relationship": {
+            "type": "depends_on", "from": "linkage-book-shared", "to": "intent-shared",
+            "rationale": "Interpreting the example uses the shared purpose."}}],
+                    datetime(2026, 12, 7, 15, 30, tzinfo=UTC))
+        self.clock.now = datetime(2026, 12, 7, 15, 40, tzinfo=UTC)
+        resolved = self.read("get_record", record_id="intent-shared", realisation="realisation-book")
+        self.assertEqual(resolved["status"], "ok", resolved)
+
+    def test_context_identity_tracks_consumed_foundation_records_and_source_bytes(self):
+        self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
+        source = self.declare_basis(T["shared"])
+        def context():
+            return self.read("get_record", record_id="requirement-research-local",
+                             realisation="realisation-research")["data"]["context"]
+
+        before = context()
+        self.change("Edit another foundation record", [{"op": "update_record", "id": "intent-shared",
+                                                        "foundation_change": True,
+                                                        "patch": {"description": "Only another consumer needs this meaning."}}],
+                    datetime(2026, 12, 7, 11, tzinfo=UTC))
+        self.assertEqual(context()["identity"], before["identity"])
+        source.write_text("# Basis\n\nA different basis for the same claim.\n", encoding="utf-8")
+        self.assertNotEqual(context()["identity"], before["identity"])
+
     def test_dated_validation_checks_evidence_against_the_bytes_of_that_time(self):
         self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
         source = self.declare_basis(T["shared"])
@@ -451,6 +475,9 @@ class TemporalResolverTests(unittest.TestCase):
         dated = self.read("validate_model", as_of=at(10))
         self.assertEqual(dated["status"], "ok", dated)
         self.assertEqual(set(dated["data"]["not_checked_sources"]), {"basis"})
+        self.assertFalse(dated["data"]["complete"])
+        scoped = self.read("validate_model", scope="domain:domain-scripture", as_of=at(10))
+        self.assertEqual(scoped["data"]["validation_status"], "partial", scoped)
 
     def test_dated_validation_uses_bytes_from_an_explicit_git_ref(self):
         import shutil
@@ -478,6 +505,13 @@ class TemporalResolverTests(unittest.TestCase):
         dated = self.read("validate_model", as_of=at(10))
         self.assertEqual(dated["status"], "ok", dated)
         self.assertNotIn("not_checked_sources", dated["data"])
+        from base64 import b64decode
+        from scl.baseline import verify_export
+
+        exported = self.read("export_model", as_of=at(10), include_sources=True)["data"]
+        self.assertEqual(b64decode(exported["sources"][0]["content_base64"]),
+                         b"# Basis\n\nThe research note rests on this paragraph.\n")
+        self.assertTrue(verify_export(exported)["verified"], verify_export(exported))
 
     def test_scoped_validation_keeps_relationship_findings_inside_the_context(self):
         self.journey()

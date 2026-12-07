@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -210,14 +211,14 @@ class FederationTests(unittest.TestCase):
         # Beta's recorded history begins before alpha links to it, so its meaning at link time is known.
         self.commit("b", [{"op": "update_record", "id": "intent-spare", "patch": {"description": "Beta's second purpose."}}],
                     at(9, 30), "Beta history begins")
-        self.link_all()
+        self.commit("a", [contribution("beta::intent-core"), contribution("delta::intent-core")], at(10), "Alpha links")
         self.commit("b", [{"op": "update_record", "id": "intent-spare", "patch": {"description": "Beta's second purpose, reworded."}}],
                     at(11), "Unrelated beta edit")
         self.clock.now = at(11, 30)
         rows = {r["from"]: r for r in self.service["a"].execute("review_contributions")["data"]["contributions"]}
         self.assertEqual(rows["beta::intent-core"]["result"], "unaffected")
         self.assertEqual(rows["beta::intent-core"]["changed_fields"], [])
-        self.assertEqual(rows["beta::intent-core"]["supplier_transactions_since"], 2)
+        self.assertEqual(rows["beta::intent-core"]["supplier_transactions_since"], 1)
         self.commit("b", [{"op": "update_record", "id": "intent-core", "patch": {"description": "Why beta exists, now narrower."}}],
                     at(12), "Material beta edit")
         self.clock.now = at(12, 30)
@@ -230,6 +231,71 @@ class FederationTests(unittest.TestCase):
         # An explicit earlier comparison point works too.
         since = {r["from"]: r for r in self.service["a"].execute("review_contributions", since=iso(at(11, 30)))["data"]["contributions"]}
         self.assertEqual(since["beta::intent-core"]["result"], "affected")
+
+    def test_export_preserves_external_identity_with_local_scope(self):
+        from scl.baseline import verify_export
+
+        self.commit("a", [contribution("beta::intent-core")], at(10))
+        result = self.service["a"].execute("export_model")
+        self.assertEqual(result["status"], "ok", result)
+        document = result["data"]
+        self.assertEqual(document["scope"]["coverage"], "local")
+        self.assertEqual(document["scope"]["external_references"], ["beta::intent-core"])
+        report = verify_export(document)
+        self.assertTrue(report["verified"], report)
+        self.assertIn("external references (local export)", report["not_checked"])
+
+    def test_nested_intents_reach_nested_suppliers_at_the_selected_time(self):
+        def refinement(child, parent):
+            return {"op": "add_relationship", "relationship": {"type": "refines", "from": child, "to": parent,
+                                                                "rationale": "The child purpose narrows the scope of the parent."}}
+
+        self.commit("d", [{"op": "update_record", "id": "intent-core",
+                           "patch": {"description": "Delta purpose before alpha links."}}], at(9))
+        self.commit("b", [refinement("intent-spare", "intent-core")], at(9, 15))
+        self.commit("a", [refinement("intent-spare", "intent-core"), contribution("beta::intent-core", "intent-spare")],
+                    at(10))
+        self.commit("b", [contribution("delta::intent-core", "intent-spare")], at(10, 30))
+        self.clock.now = at(11)
+        report, nodes = self.collective(intent="intent-core")
+        expected = ["alpha::intent-core", "alpha::intent-spare", "beta::intent-core", "beta::intent-spare", "delta::intent-core"]
+        self.assertEqual(nodes["delta::intent-core"]["paths"], [expected])
+        self.assertEqual({edge["type"] for edge in report["edges"]}, {"contributes_to", "refines"})
+        _, historical = self.collective(intent="intent-core", as_of=iso(at(10, 15)))
+        self.assertNotIn("delta::intent-core", historical)
+        bounds, limited = self.collective(intent="intent-core", max_nodes=2)
+        self.assertEqual(len(limited), 2)
+        self.assertFalse(bounds["complete"])
+        rows = self.service["a"].execute("review_contributions")["data"]["contributions"]
+        self.assertEqual((rows[0]["result"], rows[0]["changed_fields"]), ("affected", []), rows)
+        self.assertEqual(rows[0]["supplier_then"]["time"]["observed_at"], rows[0]["supplier_now"]["time"]["observed_at"])
+
+    def test_provider_change_during_read_and_symlink_are_unavailable(self):
+        from scl.storage import JsonStorage
+
+        self.commit("a", [contribution("beta::intent-core")], at(10))
+        root = self.roots["b"]
+        records = root / "knowledge/nodes/records.json"
+        original = JsonStorage.load
+
+        def replace_during_read(storage):
+            loaded = original(storage)
+            if storage.root == root:
+                records.write_bytes(records.read_bytes() + b" ")
+            return loaded
+
+        with patch.object(JsonStorage, "load", replace_during_read):
+            _, nodes = self.collective(intent="intent-core")
+        self.assertEqual(nodes["beta::intent-core"]["status"], "unavailable")
+        outside = self.base / "outside.json"
+        records.rename(outside)
+        records.symlink_to(outside)
+        _, nodes = self.collective(intent="intent-core")
+        self.assertEqual(nodes["beta::intent-core"]["status"], "unavailable")
+        (self.roots["a"] / "federation.json").write_text('{"models":5}', encoding="utf-8")
+        report, _ = self.collective(intent="intent-core")
+        self.assertFalse(report["complete"])
+        self.assertIn("federation.catalogue", {item["rule"] for item in report["findings"]})
 
     def test_dated_collective_view_uses_each_source_history_and_never_falls_back(self):
         self.link_all()

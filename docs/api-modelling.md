@@ -253,6 +253,17 @@ approvals, require the branch to be current, and prevent bypass/direct pushes.
 This checker cannot validate itself using code absent from its base. A maintainer
 reviews that bootstrap and activates the required check. No branch-protection
 settings are silently changed by installation.
+
+GitHub's default event policy for public repositories began blocking
+`pull_request_target` on 2 December 2026. In SCL, runs 47797584536 and
+47806172611 ended in `startup_failure` with zero jobs. Under **Settings → Actions
+→ Policies**, the repository administrator can create an active event policy
+that allows `pull_request_target` for `.github/workflows/iomr-governance.yml`
+only. Inspect policy insights, trigger a new run and verify that the trusted
+job starts before making it required. Keep the remaining workflow permissions
+at their existing read-only scope.
+[GitHub workflow execution policies](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution)
+
 Without these hosting controls, the checker is available but not a mandatory acceptance
 boundary. It detects bypass; it does not make local direct writes impossible.
 
@@ -265,6 +276,9 @@ hosting policy is not configured by this implementation.
 Trusted CI verifies a continuous reviewed chain from the protected base to the candidate
 snapshot, checks proposal digests, replays the reviewed operations using trusted domain code
 in a fresh data-only workspace, and validates the full final graph and generated docs.
+It preserves the base journal prefix and checks each appended entry against
+trusted replay. Classification extensions must reproduce their stored
+documents and the candidate's final classification file.
 Use the same trusted service version for authoring and verification; change trusted rendering
 code through a separately reviewed code update before relying on changed outputs.
 Forged receipt JSON, changed canonical files, changed evidence and changed generated docs

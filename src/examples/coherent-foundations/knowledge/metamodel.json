@@ -28,7 +28,7 @@
   "relationships": {
     "belongs_to": "context",
     "constrains": "Policy, Decision, or Requirement -> any record",
-    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model only; not refinement, delivery or fulfilment",
+    "contributes_to": "external Intent (model_id::record_id) -> local Intent; owned by the consuming model; collective reads compose with eligible refinement and explicit dependencies",
     "delivers": "Outcome -> Intent",
     "depends_on": "context",
     "involves": "Model -> Actor or System",
@@ -51,7 +51,7 @@
         "inference": "Authoring trail for an inferred record.",
         "order": "Presentation order in generated documents.",
         "project": "Organisational grouping; belongs_to carries the semantic link.",
-        "provenance": "Where the record came from; evidence and warrant carry the grounds.",
+        "provenance": "Latest authoring event in current records; chronological history retains the earlier events. Evidence and warrants carry the grounds.",
         "sliceTitle": "Presentation heading in generated documents."
       },
       "semantic": [

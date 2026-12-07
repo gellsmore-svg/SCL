@@ -219,7 +219,9 @@ class BehaviouralVerificationTests(unittest.TestCase):
         self.contracts()
         self.contract_b()
         whole = self.service.execute("export_model", as_of=VERIFICATION_DATE)["data"]
-        report = verify_export(whole)
+        from unittest.mock import patch
+        with patch("subprocess.run", side_effect=AssertionError("portable verification must not run a command")):
+            report = verify_export(whole)
         self.assertEqual((report["verified"], report["problems"]), (True, []))
         record = next(r for r in whole["records"] if r["id"] == "requirement-input-bound")
         self.assertEqual(record["metadata"]["acceptance"], ACCEPT_A)
@@ -230,6 +232,31 @@ class BehaviouralVerificationTests(unittest.TestCase):
         broken["records"].append(dict(broken["records"][0]))
         broken["digest"] = export_digest(broken)
         self.assertIn("record ids repeat", verify_export(broken)["problems"])
+
+    def test_export_rejects_inconsistent_selected_data_after_rehashing(self):
+        from copy import deepcopy
+
+        self.contracts()
+        document = self.service.execute("export_model", realisation="realisation-verification")["data"]
+
+        def refused(change, expected):
+            candidate = deepcopy(document)
+            change(candidate)
+            candidate["digest"] = export_digest(candidate)
+            report = verify_export(candidate)
+            self.assertFalse(report["verified"], report)
+            self.assertIn(expected, " ".join(report["problems"]))
+
+        source = {"alias": "basis", "path": "basis.md", "ref": "fixture", "status": "current",
+                  "sha256": hashlib.sha256(b"expected").hexdigest(), "content_base64": "b3RoZXI="}
+        refused(lambda doc: doc["sources"].append(source), "does not match")
+        refused(lambda doc: doc["sources"].append(source | {"path": "../basis.md"}), "unsafe source path")
+        refused(lambda doc: doc["sources"].append(source | {"path": "/basis.md"}), "unsafe source path")
+        refused(lambda doc: doc["sources"].append(source | {"content_base64": "!bad"}), "source basis")
+        refused(lambda doc: doc["interpretation"].update(digest="0" * 64), "interpretation")
+        refused(lambda doc: doc["relationships"][0].update(to="requirement-elsewhere"), "endpoint")
+        refused(lambda doc: doc["relationships"].pop(), "context identity")
+        refused(lambda doc: doc.update(scope=[]), "scope")
 
     def test_unresolved_incomplete_and_unmapped_contexts_do_not_run(self):
         self.contracts()

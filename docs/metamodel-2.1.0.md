@@ -268,36 +268,31 @@ A supplier is never written, referenced back or copied. A contribution is
 not refinement, delivery, coverage or fulfilment. Local coverage still needs
 local Outcomes, refinement or a declared gap.
 
-`resolve_collective` (read-only; `intent`, `as_of`, `timezone`,
-`max_depth` up to 64, `max_nodes` up to 5000) follows the consumer's
-contributions into catalogued providers, then the providers' own
-contributions to those Intents, recursively. The catalogue of the root
-consumer bounds what is read. Each qualified record appears once with every
-path that reaches it. Edges keep their single owner, and reverse links are
-derived. Contribution cycles terminate and are reported; they are not
-evidence of anything. Limits truncate explicitly. A provider is read without
-taking its lock or running its recovery, so nothing, not even a lock file,
-is created in it, and a provider with an interrupted write is
-`unavailable`. Statuses: `resolved`, `retired` (with successor),
-`type-mismatch`, `absent`, `missing`, `denied`, `not-authorised`,
-`identity-mismatch` and `unavailable`. Anything but `resolved` makes the
-view incomplete.
+`resolve_collective` starts at the requested Intent or the local contribution
+targets. It follows active refining Intents, explicit dependencies and
+consumer-owned contributions. The requesting model's catalogue authorises
+every external provider, including providers reached through another model.
+A return to the requesting model uses its original view. Each qualified
+record appears once, with up to two representative paths. Edges identify
+their type and owner. Cycle detection runs on the resulting graph.
+`max_depth` (up to 64), `max_nodes` (up to 5000) and an edge limit of four
+times `max_nodes` bound the traversal. The result reports truncation and
+incomplete sources explicitly.
 
-With `as_of`, the consumer and every supplier are read at that time through
-their own recorded history. The result gives each source's actual resolved
-transaction and time (`sources`, `consumer_time`). There is no global
-distributed snapshot, and a supplier whose history does not reach that time
-is `unavailable`, never current.
+A local-folder provider checks its model files and transaction state before
+and after reading. A changed provider is `unavailable` and can be retried.
+The provider checks identity and path containment and uses read-only access.
+With `as_of`, each model gives its own recorded transaction and cutoff.
+`observed_at` identifies when the query read it. Federation provides no
+global snapshot.
 
-`review_contributions` (read-only; optional `since`) compares, for each
-contribution, the supplier's Intent at the time the consumer recorded the
-link (from the consumer's journal) or at `since`, with now. The result is:
-- `unaffected` (same meaning, with a count of other supplier transactions);
-- `affected` (changed semantic fields, with the consumer's local dependants, for review);
-- `retired` (with successor, for review);
-- `unknown` (supplier unreadable, or its history does not reach that time).
-
-Nothing is rebound or rewritten.
+`review_contributions` compares the supplier Intent and its scoped
+dependencies with the state reconstructed at the consumer's recorded link
+time or the explicit `since` cutoff. `affected` includes material
+relationship or dependency changes even if the Intent text stayed the
+same. `unknown` identifies unavailable comparison evidence.
+`retired` reports a successor when one is recorded. Review can inform a
+new consumer proposal.
 
 In 2.1.0 a retired Intent needs no coverage; it is outside the active graph.
 
@@ -315,19 +310,21 @@ the proposal, title, origin, author and reviewer, the base and committed
 revisions, the interpretation (metamodel name, version and digest), and the
 digests of the semantic state before and after. For each record,
 relationship, source, question or metamodel it changed, it keeps a reverse
-delta to the previous state and the digest of the new one. Operational
-fields such as `order` and `provenance` are kept, so audit history
-survives even where the semantic projection excludes a field. There is no
-whole-model copy per change. An appended list is undone by truncation, so
-repeated edits to one record do not copy its growing provenance. Segments
-hold 256 entries and a commit rewrites only the last one. Captured source
-bytes are recorded by SHA-256.
+delta to the previous state and the digest of the new one. Candidate records
+keep their latest authoring event. The journal retains each transaction's
+authoring events, including multiple changes to one record. The first edit
+to an older record retains the previous provenance list in the reverse
+delta, so existing history and receipt digests still work. Use
+`get_history` with `id` for recorded events and any provenance preceding
+the journal. Segments hold 256 entries and a commit rewrites only the last
+one. Captured source bytes are recorded by SHA-256.
 
 Journal files are outside the reviewed snapshot and the model revision,
 because a commit time cannot be known when the payload is approved. Each
-entry carries the digest of the one before it, so an edited or reordered
-journal fails verification. Evidence sources cannot point into `history/`.
-Nothing reads Git.
+entry carries the digest of the previous entry. The independent verifier
+compares the candidate with the trusted base and replays each addition
+against its reviewed receipt. Evidence sources are kept outside
+`history/`.
 
 `get_record` and `find_records` take `as_of` and `timezone`. `as_of` is a
 date (`YYYY-MM-DD`) or an ISO 8601 date and time. A date means the inclusive
@@ -403,8 +400,8 @@ not check (`not_checked`). Historical metamodel validation is not provided;
 upgraded current models are validated and the limit is disclosed. Evidence
 is checked against the source bytes of the selected time: the working file
 when its digest is the recorded one, the bytes of an explicit git ref when
-they match, and otherwise not at all, listed under `not_checked_sources`. A
-realisation validation keeps findings on its records, on the relationships
+they match. Unavailable bytes appear under `not_checked_sources` with
+`validation_status: partial` and `complete: false`. A realisation validation keeps findings on its records, on the relationships
 inside it and model-wide findings. A realisation validation refuses an incomplete
 context with `context.incomplete`, because conformance is never certified
 on a partial context. `analyse_impact` takes `as_of` and `realisation`. A scoped analysis
@@ -451,42 +448,27 @@ invalid model is `export.invalid`. An incomplete context, including a cited
 source whose bytes do not match, is `export.incomplete`. Neither is
 exported as a baseline.
 
-`scl.baseline.verify_export` and `ExportedModel` check and read an export
-with no project and no Git: digest, shape, recorded validity and, for a
-whole-model export, structural re-validation. Source anchors are re-checked
-only when the source bytes are included, and are otherwise listed under
-`not_checked`. A context export is a partial graph, validated as conforming
-when exported. The consumer saves and archives the JSON as it chooses.
+`scl.baseline.verify_export` and `ExportedModel` check portable JSON as
+bounded data. They verify record and relationship shape, selected edge
+endpoints, the metamodel identity and digest, and each included UTF-8 source
+against its declared SHA-256. Embedded content stays in memory. Exports
+identify local scope and list any qualified external references explicitly.
+`not_checked` lists omitted source bytes, external content and
+whole-model checks outside a realisation export. Export digests provide
+integrity checks. Authentication requires separate trust.
 
 ## Resolved realisation view
 
-Every scoped read (`find_records`, `get_record`, `get_trace`,
-`get_dependants` with `realisation`) and realisation-scoped classification
-use one resolver. Foundation meaning comes only from each verified pin: the
-pinned foundation's records and the edges leaving them. Local meaning is the
-realisation's current local baseline: its local records and the edges
-leaving them. When a pin holds an identity as foundation meaning, that
-historical authority wins over live authority. `closure` follows `depends_on`
-from the local records through both. Two foundations may sit at different
-verified revisions; the same record with two bodies is `revision.conflict`.
-A pin whose verified snapshot does not contain the referenced Foundation is
-`revision.foundation`, also reported by validation as `realisation.pin`. A
-`depends_on` target that the view cannot supply makes the view incomplete;
-reading it is `revision.incomplete`, never a stub or a live record.
-
-Scoped responses carry `context`: `realisation`, `status`, `complete`,
-`selection`, the `pins` map of foundation to revision, `local_revision`
-(the SHA-256 of the local baseline), the composed `identity`, and
-`unavailable`, plus `projections` (format, version and digest per pin) and
-`sources` (`verified` from the working file, `verified-git` from the
-immutable git ref, `changed`, `unavailable` or `undigested`). A cited source
-that is not verified leaves the record readable but the context incomplete,
-with `source:<alias>` in `unavailable`. A local edit changes `local_revision` and `identity` but not
-`pins` or pinned foundation meaning. A missing, corrupt, legacy or
-wrong-foundation pin does not use live foundation records; local records
-stay readable through `get_record`, marked incomplete. `analyse_impact` and
-`validate_model` have no `realisation` parameter yet and reject one with
-`request.shape`, rather than return an unscoped answer as if it were scoped.
+Current and dated operations use the same selected record graph. The
+`closure` selection starts with the realisation's own records and follows
+explicit dependencies, warrant references and ownership. Linkages join
+when their endpoints are selected, and their own dependencies are resolved
+as well. The `foundation` selection includes all records in the referenced
+foundations. Context identity covers the selected records and edges,
+interpretation and cited source digests. A change to unrelated content
+in a selected foundation leaves the identity unchanged. Missing required
+records or source bytes leave an explicitly incomplete view. See
+[Legacy pins](#legacy-pins) for compatibility reads.
 
 `min` and `max` are integers, `0 <= min <= max <= 32`. Cardinality 0 is
 `min` 0, `max` 0 and an empty label list. `min` cannot exceed the number of

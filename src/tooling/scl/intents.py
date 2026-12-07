@@ -20,8 +20,8 @@ from __future__ import annotations
 
 from scl.model import refinement_cycles
 
-NOTE = ("Coverage and traceability show how a purpose is realised in this model. "
-        "They do not prove that the parent purpose is sufficiently fulfilled; that needs review.")
+NOTE = ("product_ready reports intent coverage readiness. Structural conformance and fulfilment "
+        "require their own validation and review.")
 
 
 def _active(node) -> bool:
@@ -59,7 +59,8 @@ def intent_coverage(loaded, root: str | None = None) -> dict:
     cyclic = {item for cycle in cycles for item in cycle}
 
     def traceable(outcome: str) -> bool:
-        return any(model in specified for model in served_by.get(outcome, []))
+        models = served_by.get(outcome, [])
+        return bool(models) and all(model in specified for model in models)
 
     def gap(intent: str) -> str:
         metadata = by_id[intent].get("metadata") if isinstance(by_id[intent].get("metadata"), dict) else {}

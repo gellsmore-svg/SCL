@@ -8,10 +8,14 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import timedelta
 import tempfile
 from pathlib import Path
 
 from scl.approval import ReviewerApproval
+from scl.chronology import (
+    CLASSIFICATION_FORMAT, SEGMENT_ENTRIES, Journal, build_entry, classification_entry, parse_time, verify,
+)
 from scl.contracts import ServiceError, result
 from scl.domain import apply_changes, candidate_findings, digest
 from scl.export import generated_findings
@@ -24,7 +28,11 @@ def verify_transition(base: Path, candidate: Path, verifier) -> list[Finding]:
         old, new = JsonStorage(base), JsonStorage(candidate)
         before, after = old.snapshot(), new.snapshot()
         # No branch-controlled flags can disable the reviewed transition check.
+        history, added = journal_extension(old, new)
+        verify_classification(old, new)
         if before == after:
+            if added:
+                raise ServiceError("governance.history", "Model history was added without a reviewed model transition.")
             return []
         current = digest(before)
         destination = digest(after)
@@ -54,7 +62,9 @@ def verify_transition(base: Path, candidate: Path, verifier) -> list[Finding]:
                 raise ServiceError("governance.proposal", "Committed proposal does not match the reviewed proposal.")
             chain.append((proposal, receipt))
             current = payload["candidate_revision"]
-        replay_findings = replay_chain(old, new, chain)
+        if len(added) != len(chain):
+            raise ServiceError("governance.history", "Every reviewed model transition requires one journal entry.")
+        replay_findings = replay_chain(old, new, chain, history, added)
         if replay_findings:
             return replay_findings
         loaded = new.load()
@@ -65,7 +75,74 @@ def verify_transition(base: Path, candidate: Path, verifier) -> list[Finding]:
         return [Finding("governance.invalid", f"Cannot verify the candidate: {exc}")]
 
 
-def replay_chain(old: JsonStorage, new: JsonStorage, chain) -> list[Finding]:
+def journal_extension(old: JsonStorage, new: JsonStorage, subdirectory=None) -> tuple[list[dict], list[dict]]:
+    journals = [Journal(storage, subdirectory) for storage in (old, new)]
+    # Check managed directories and matching files before Journal reads them.
+    for journal in journals:
+        directory = journal.storage.path(journal.relative)
+        if directory.is_dir():
+            for path in directory.glob("*.jsonl"):
+                journal.storage.path(path.relative_to(journal.storage.root).as_posix())
+                if not path.is_file():
+                    raise ServiceError("governance.history", "A journal segment is not a regular file.")
+    original, proposed = (journal.entries() for journal in journals)
+    for journal, entries in zip(journals, (original, proposed)):
+        problems = verify(entries, CLASSIFICATION_FORMAT) if subdirectory else verify(entries)
+        if problems:
+            raise ServiceError("governance.history", problems[0])
+        # Journal readers infer the append position from the segment filename.
+        # Validate it here, including the last partially filled segment.
+        expected = [f"{seq:06d}.jsonl" for seq in range(1, len(entries) + 1, SEGMENT_ENTRIES)]
+        present = [path.name for path in journal.segments()]
+        counts = [len(path.read_text(encoding="utf-8").splitlines()) for path in journal.segments()]
+        if expected != present or (counts and counts !=
+                                  [SEGMENT_ENTRIES] * (len(counts) - 1) + [len(entries) - SEGMENT_ENTRIES * (len(counts) - 1)]):
+            raise ServiceError("governance.history", "Journal segments do not match the recorded sequence.")
+    if digest(proposed[:len(original)]) != digest(original):
+        raise ServiceError("governance.history", "Previously recorded history was rewritten or truncated.")
+    return original, proposed[len(original):]
+
+
+def _entry_time(entry):
+    moment = parse_time(entry["recorded_at"])
+    return moment - timedelta(microseconds=1) if entry.get("clock_held") else moment
+
+
+def _classification_file(storage):
+    from scl.foundations import classification_digest, classification_relative
+
+    relative = classification_relative(storage.root, storage.config, storage.model_location)
+    source = storage.path(relative)
+    content = source.read_bytes() if source.is_file() else None
+    return relative, classification_digest(content)
+
+
+def verify_classification(old, new):
+    from scl.foundations import classification_digest, classification_findings
+
+    before, additions = journal_extension(old, new, "classification")
+    original_path, current_revision = _classification_file(old)
+    path, destination = _classification_file(new)
+    if not additions and original_path == path and current_revision == destination:
+        return
+    if not additions or original_path != path:
+        raise ServiceError("governance.history", "Classification changes require an appended service entry at the configured path.")
+    last = before[-1] if before else None
+    for count, entry in enumerate(additions, len(before)):
+        document = entry["document"]
+        if not isinstance(document, dict):
+            raise ServiceError("governance.history", "Invalid recorded classification document.")
+        payload = (json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
+        revision = classification_digest(payload)
+        expected = classification_entry(path, document, revision, count, last, _entry_time(entry), current_revision)
+        if digest(expected) != digest(entry):
+            raise ServiceError("governance.history", "Classification entry does not match the recorded document or its predecessor.")
+        last, current_revision = entry, revision
+    if current_revision != destination or classification_findings(last["document"], new.load()):
+        raise ServiceError("governance.history", "The final recorded classification does not match a valid candidate file.")
+
+
+def replay_chain(old: JsonStorage, new: JsonStorage, chain, history: list[dict], additions: list[dict]) -> list[Finding]:
     """Reproduce reviewed changes with trusted domain code in a fresh data-only tree."""
     with tempfile.TemporaryDirectory(prefix="scl-replay-") as directory:
         root = Path(directory)
@@ -77,7 +154,7 @@ def replay_chain(old: JsonStorage, new: JsonStorage, chain) -> list[Finding]:
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(path.read_bytes())
-        for proposal, receipt in chain:
+        for (proposal, receipt), entry in zip(chain, additions):
             store = JsonStorage(root)
             payload = receipt["payload"]
             for change in proposal["changes"]:
@@ -90,13 +167,22 @@ def replay_chain(old: JsonStorage, new: JsonStorage, chain) -> list[Finding]:
             with store.locked():
                 if store.snapshot() != payload["before"]:
                     return [Finding("governance.replay", "Proposal inputs differ from the reviewed base.")]
-                candidate, _impact = apply_changes(store.load(), proposal, payload["reviewer"])
+                before = store.load()
+                candidate, _impact = apply_changes(before, proposal, payload["reviewer"])
                 findings = candidate_findings(candidate)
                 if findings:
                     return findings
                 writes = store.candidate_files(candidate)
                 if store.after_snapshot(writes) != payload["after"]:
                     return [Finding("governance.replay", "Reviewed operations do not reproduce the model and documents. Use the trusted service version and obtain fresh review.")]
+                captures = {path: text.encode() for path, text in candidate.captures.items()}
+                tail_length = len(history) % SEGMENT_ENTRIES
+                expected = build_entry(before, candidate, proposal, payload["reviewer"], payload,
+                                       len(history), history[-1] if history else None, _entry_time(entry),
+                                       captures, history[-tail_length:] if tail_length else [])
+                if digest(entry) != digest(expected) or (history and entry["prior_state_digest"] != history[-1]["state_digest"]):
+                    return [Finding("governance.history", "A journal entry did not reproduce the reviewed transition and history.")]
+                history.append(entry)
                 store.transaction(writes)
     return []
 

@@ -159,8 +159,11 @@ class ModelService:
                 "Proposition": "a claim that is not forced into the Intent to Requirement chain",
                 "epistemic": "optional metadata.epistemic, orthogonal to basis, status and approval; warrants may list more than one warrant; role and applicability are free strings",
                 "classification": "consumer file outside the semantic revision; labels are not authorisation",
-                "contributes_to": "external Intent written model_id::record_id -> local Intent; consumer-owned; needs model_id in imk.json; providers in federation.json; resolve_collective and review_contributions read only",
-                "Intent refinement": "refines child -> parent; acyclic, multiple parents, no fixed depth; an Intent is covered by a direct Outcome, a refining Intent, or a declared gap (metadata.gaps); get_intent_coverage reports readiness",
+                "provenance": "current record keeps the latest authoring event; get_history with id returns earlier recorded events",
+                "context identity": "selected semantic records, relationships, interpretation and cited source digests",
+                "portable export": "bounded local graph and explicit external references; embedded sources are inert UTF-8 data",
+                "contributes_to": "external Intent written model_id::record_id -> local Intent; consumer-owned; read-only traversal follows refinement and dependencies under the root federation.json catalogue",
+                "Intent refinement": "refines child -> parent; acyclic, multiple parents, no fixed depth; an Intent is covered by a direct Outcome, a refining Intent, or a declared gap (metadata.gaps); get_intent_coverage reports intent coverage readiness",
             })
             meta["experimental"] = "2.1.0 is an additive candidate. 2.0.0 projects remain valid. It is not a release approval."
         meta["change_operations"] = ["add_record", "update_record", "add_relationship", "remove_relationship", "retire_record", "declare_source", "capture_source", "add_question", "update_question"]
@@ -251,18 +254,27 @@ class ModelService:
         return recorded
 
     def _get_history(self, id: str | None = None, offset: int = 0, limit: int = 20):
-        from scl.chronology import Journal, gaps as history_gaps, semantic_state, state_digest, summary, verify
+        from scl.chronology import Journal, gaps as history_gaps, record_authoring, semantic_state, state_digest, summary, verify
 
         entries = Journal(self.storage).entries()
         problems = verify(entries)
-        current = state_digest(semantic_state(self.storage.load()))
+        loaded = self.storage.load()
+        current = state_digest(semantic_state(loaded))
         if not problems and entries and current != entries[-1]["state_digest"]:
             problems.append("the current model differs from the last recorded state")
         chosen = [e for e in entries if id is None or any(c["id"] == id for c in e.get("changes", []))]
         gaps = [] if problems else history_gaps(entries)
+        rows = [summary(entry) for entry in reversed(chosen)]
+        page = self._page(rows, offset, limit)
+        if id is not None and not problems:
+            events, prior = record_authoring(entries, loaded.by_id.get(id), id)
+            for row in page["items"]:
+                if row["seq"] in events:
+                    row["authoring"] = events[row["seq"]]
+            page["prior_authoring"] = self._page(prior, offset, limit)
         return {"recorded": bool(entries), "begins": entries[0]["recorded_at"] if entries else None,
                 "transactions": len(entries), "verified": not problems, "problems": problems, "gaps": gaps,
-                "entries": self._page([summary(e) for e in reversed(chosen)], offset, limit)}
+                "entries": page}
 
     def _diff_history(self, from_as_of: str, to_as_of: str | None = None, timezone: str = "UTC",
                       realisation: str | None = None, id: str | None = None, offset: int = 0, limit: int = 20):
@@ -724,7 +736,7 @@ class ModelService:
 
     def _validate_model(self, scope: str | None = None, realisation: str | None = None,
                         as_of: str | None = None, timezone: str = "UTC"):
-        from scl.model import metamodel_findings, structural_findings
+        from scl.model import metamodel_findings
         from scl.questions import question_findings
         from scl.foundations import _public_time, scope_report, view_metadata
 
@@ -745,7 +757,7 @@ class ModelService:
             findings, unchecked = self._relevant_findings(loaded, time, view, realisation)
             data["context"] = view_metadata(view)
             if unchecked:
-                data["not_checked_sources"] = unchecked
+                data["not_checked_sources"] = {alias: reason for alias, reason in unchecked.items() if alias in view["sources"]}
         elif scope in (None, "", "model"):
             # The question register and metamodel files are current files; a
             # dated validation checks the recorded model only and says so.
@@ -757,12 +769,16 @@ class ModelService:
             else:
                 data["not_checked"] = ["metamodel files", "question register file"]
         else:
-            findings = self._scope_findings(scope_report(loaded), scope)
+            scoped = scope_report(loaded, time)
+            findings = self._scope_findings(scoped, scope)
+            if scoped["scoped_sources"].get(scope):
+                data["not_checked_sources"] = scoped["scoped_sources"][scope]
         if findings:
             error = ServiceError("model.invalid", "Product model or question register is not valid.")
             error.findings = findings
             raise error
-        return {"validation_status": "valid", "scope": scope or ("realisation" if realisation else "model"),
+        return {"validation_status": "partial" if data.get("not_checked_sources") else "valid",
+                "complete": not data.get("not_checked_sources"), "scope": scope or ("realisation" if realisation else "model"),
                 "records": len(loaded.nodes), "questions": len(loaded.questions), **data}
 
     @staticmethod
@@ -776,16 +792,23 @@ class ModelService:
 
         findings, unchecked = historical_structural_findings(loaded, time)
         if view is not None:
-            edge_ids = {rel.get("id") for rel in view["edges"] if rel.get("from") in view["ids"]}
+            edge_ids = {rel.get("id") for rel in view["edges"]}
+            edge_ids.update(rel.get("id") for rel in loaded.relationships if isinstance(rel, dict)
+                            and isinstance(rel.get("from"), str) and rel["from"] in view["ids"]
+                            and (not isinstance(rel.get("to"), str) or rel["to"] not in loaded.by_id))
             keep = view["ids"] | edge_ids | {realisation, ""}
             findings = [f for f in findings if f.record_id in keep]
         return findings, unchecked
 
     @staticmethod
-    def _pack_findings(findings) -> dict:
+    def _pack_findings(findings, unchecked=None) -> dict:
         from dataclasses import asdict
         ordered = sorted(findings, key=lambda item: (item.rule, item.record_id, item.message))
-        return {"status": "valid" if not ordered else "invalid", "findings": [asdict(item) for item in ordered]}
+        data = {"status": "invalid" if ordered else "partial" if unchecked else "valid",
+                "findings": [asdict(item) for item in ordered]}
+        if unchecked:
+            data["not_checked_sources"] = unchecked
+        return data
 
     def _scope_findings(self, report, scope: str):
         kind, separator, ident = scope.partition(":")
@@ -801,10 +824,12 @@ class ModelService:
         loaded = self.storage.load()
         report = scope_report(loaded)
         return {
-            "domains": {key: self._pack_findings(value) for key, value in sorted(report["domains"].items())},
-            "linkages": {key: self._pack_findings(value) for key, value in sorted(report["linkages"].items())},
+            "domains": {key: self._pack_findings(value, report["scoped_sources"].get(f"domain:{key}"))
+                        for key, value in sorted(report["domains"].items())},
+            "linkages": {key: self._pack_findings(value, report["scoped_sources"].get(f"linkage:{key}"))
+                         for key, value in sorted(report["linkages"].items())},
             "global": self._pack_findings(report.get("global", [])),
-            "model": self._pack_findings(report["model"]),
+            "model": self._pack_findings(report["model"], report["not_checked_sources"]),
             "linkage_surface": linkage_surface(loaded),
         }
 
@@ -880,10 +905,10 @@ class ModelService:
 
     def _export_model(self, as_of: str | None = None, timezone: str = "UTC", realisation: str | None = None,
                       include_sources: bool = False):
-        from scl.baseline import build_export
+        from scl.baseline import build_export, verify_export
         from scl.findings import Finding
-        from scl.foundations import _cited_aliases, _file_digest, _source_check
-        from scl.model import metamodel_findings, structural_findings
+        from scl.foundations import _cited_aliases, selected_source
+        from scl.model import metamodel_findings
 
         if not isinstance(include_sources, bool):
             raise ServiceError("request.shape", "include_sources must be true or false.")
@@ -900,12 +925,10 @@ class ModelService:
         status = {}
         incomplete = list(view["unavailable"]) if view is not None else []
         for alias in aliases:
-            state = _source_check(loaded, alias, time)
-            declared = next((src for src in loaded.sources if src.get("alias") == alias), {})
-            present = _file_digest(loaded.root, declared["path"]) if isinstance(declared.get("path"), str) else None
-            expected = declared.get("sha256") or ((time.get("source_digests") or {}).get(alias) if time.get("mode") == "as_of" else present)
-            status[alias] = {"status": state, "sha256": expected, "bytes_available": present is not None and present == expected}
-            if state not in {"verified", "verified-git", "current"} and f"source:{alias}" not in incomplete:
+            source = selected_source(loaded, alias, time, include_bytes=include_sources)
+            status[alias] = source
+            if (source["status"] not in {"verified", "verified-git", "current"}
+                    or (include_sources and "bytes" not in source)) and f"source:{alias}" not in incomplete:
                 incomplete.append(f"source:{alias}")
         if findings:
             error = ServiceError("export.invalid", "The selected model is not valid, so it cannot be exported as a validated baseline.")
@@ -915,7 +938,13 @@ class ModelService:
             error = ServiceError("export.incomplete", "The selected context is incomplete, so it cannot be exported as a complete baseline.")
             error.findings = [Finding("export.incomplete", f"Unavailable: {item}", realisation or "") for item in sorted(incomplete)]
             raise error
-        return build_export(loaded, time, view, status, include_sources)
+        document = build_export(loaded, time, view, status, include_sources)
+        verification = verify_export(document)
+        if not verification["verified"]:
+            error = ServiceError("export.invalid", "The selected view could not be represented as a valid portable export.")
+            error.findings = [Finding("export.invalid", problem, realisation or "") for problem in verification["problems"]]
+            raise error
+        return document
 
     def _plan_pin_migration(self, realisation: str | None = None):
         from scl.chronology import Journal

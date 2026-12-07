@@ -206,6 +206,70 @@ certifies foundation meaning: if no resolved view matched, the result is
 dimension the live model decides. Labels stay independent of the semantic
 revision.
 
+## Recorded chronology
+
+The candidate's temporal primitive is the recorded journey of committed
+understanding (`temporal_semantics` in the schema, issue #62). The current
+model stays in the canonical JSON files and stays the default read. Every
+`commit_change` also appends one entry to `{model}/history/NNNNNN.jsonl`,
+in the same recoverable transaction as the canonical files. Nobody creates,
+names, pins or approves a baseline for that.
+
+An entry holds the transaction sequence number, the recorded UTC commit time,
+the proposal, title, origin, author and reviewer, the base and committed
+revisions, the interpretation (metamodel name, version and digest), and the
+digests of the semantic state before and after. For each record,
+relationship, source, question or metamodel it changed, it keeps a reverse
+delta to the previous state and the digest of the new one. Operational
+fields such as `order` and `provenance` are kept, so audit history
+survives even where the semantic projection excludes a field. There is no
+whole-model copy per change. An appended list is undone by truncation, so
+repeated edits to one record do not copy its growing provenance. Segments
+hold 256 entries and a commit rewrites only the last one. Captured source
+bytes are recorded by SHA-256.
+
+Journal files are outside the reviewed snapshot and the model revision,
+because a commit time cannot be known when the payload is approved. Each
+entry carries the digest of the one before it, so an edited or reordered
+journal fails verification. Evidence sources cannot point into `history/`.
+Nothing reads Git.
+
+`get_record` and `find_records` take `as_of` and `timezone`. `as_of` is a
+date (`YYYY-MM-DD`) or an ISO 8601 date and time. A date means the inclusive
+end of that local date in `timezone` (default `UTC`): `2026-12-07` in
+`Pacific/Auckland` ends at `2026-12-07T10:59:59.999999Z`. A time without an
+offset is read in `timezone`; a time with an offset ignores it. The read
+resolves to the last transaction recorded at or before that bound. Two
+commits with the same timestamp are both included, in sequence order. If the
+clock steps back, the entry keeps the last recorded time and says
+`clock_held`, so order never changes. The response's `as_of` gives the
+requested value, timezone, `bound`, the resolved `transaction`,
+`recorded_at`, `committed_revision`, interpretation, and `stable`: false
+while the bound is still in the future, because a later commit could still
+fall inside it.
+
+Recorded time is when the model knew something. A correction is recorded
+when it was made and does not rewrite what an earlier date returns.
+Effective time (when a claim applies) is a separate assertion and is not
+implemented yet.
+
+A read is refused with `history.unavailable`, never answered from the current
+model, when the cutoff is before the first recorded transaction, when the
+journal does not verify, when the current files differ from the last
+recorded state (a change made outside the service), or when an unrecorded
+change lies between the cutoff and now. A record that did not exist at the
+cutoff is `history.absent`. `get_history` lists transactions newest first,
+optionally for one id, with `verified`, `problems` and `gaps` (transactions
+followed by an unrecorded change). Reads never write.
+
+This step covers unscoped reads. `as_of` with `realisation` or `revision` is
+refused with `history.scope` until one temporal resolver serves every
+scoped operation. Projects that existed before the journal have no recorded
+chronology for their earlier commits. Receipts carry no time, so none is
+invented, and those dates read as unavailable. The journal is written for
+every project, because it is storage, not part of the 2.0.0 or 2.1.0
+record contract.
+
 ## Resolved realisation view
 
 Every scoped read (`find_records`, `get_record`, `get_trace`,

@@ -24,8 +24,9 @@ OPERATIONS = {
     "get_context": "Discover scoped project context, governance and operations.",
     "get_api_schema": "Discover exact parameters for an API operation without MCP.",
     "get_metamodel": "Read record and relationship constraints.",
-    "find_records": "Find reusable records, with bounded pagination. A realisation limits the result to that context.",
-    "get_record": "Read a record by stable identity. A revision or realisation reads the verified pin and does not fall back to the live record.",
+    "find_records": "Find reusable records, with bounded pagination. A realisation limits the result to that context. as_of searches the recorded state at that date or time.",
+    "get_record": "Read a record by stable identity. as_of reads the meaning recorded at that date or time and never falls back to the current record. A revision or realisation reads the verified pin and does not fall back to the live record.",
+    "get_history": "Read the recorded chronology of committed transactions, optionally for one record, relationship, source or question id.",
     "get_trace": "Read the upstream trace to Intent. A realisation keeps only records in that context.",
     "get_dependants": "Inspect records affected by a dependency change. A realisation keeps only records in that resolved context.",
     "get_model_revision": "Read the current optimistic concurrency token.",
@@ -57,7 +58,7 @@ OPERATIONS = {
     "put_classification": "Store a valid consumer classification file outside the semantic revision.",
 }
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
-                   "get_dependants", "get_model_revision", "get_proposal", "preview_change", "validate_proposal",
+                   "get_dependants", "get_model_revision", "get_history", "get_proposal", "preview_change", "validate_proposal",
                    "list_questions", "validate_model", "validate_scopes", "analyse_impact",
                    "plan_metamodel_migration", "get_classification", "validate_classification"}
 
@@ -67,8 +68,11 @@ def proposal_revision(proposal):
 
 
 class ModelService:
-    def __init__(self, root: Path, *, storage: Storage | None = None, approval=None):
+    def __init__(self, root: Path, *, storage: Storage | None = None, approval=None, clock=None):
+        from datetime import datetime, timezone
+
         self.storage = storage or JsonStorage(root)
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.root = self.storage.root
         self.approval = approval if approval is not None else verifier_from_environment(self.root)
         self.revision = None
@@ -199,13 +203,42 @@ class ModelService:
             raise ServiceError("revision.context", "The record is outside this realisation context. The live record was not returned.", record_id)
         return view["bodies"][record_id]
 
-    def _find_records(self, query: str = "", type: str | None = None, offset: int = 0, limit: int = 20, realisation: str | None = None):
+    def _as_of(self, loaded, as_of, timezone):
+        from scl.chronology import Journal, parse_cutoff, reconstruct, semantic_state
+
+        recorded = reconstruct(semantic_state(loaded), Journal(self.storage).entries(), parse_cutoff(as_of, timezone), self.clock())
+        if recorded["status"] != "resolved":
+            raise ServiceError("history.unavailable", recorded["message"] + " The current model was not returned.")
+        return recorded
+
+    def _get_history(self, id: str | None = None, offset: int = 0, limit: int = 20):
+        from scl.chronology import Journal, gaps as history_gaps, semantic_state, state_digest, summary, verify
+
+        entries = Journal(self.storage).entries()
+        problems = verify(entries)
+        current = state_digest(semantic_state(self.storage.load()))
+        if not problems and entries and current != entries[-1]["state_digest"]:
+            problems.append("the current model differs from the last recorded state")
+        chosen = [e for e in entries if id is None or any(c["id"] == id for c in e.get("changes", []))]
+        gaps = [] if problems else history_gaps(entries)
+        return {"recorded": bool(entries), "begins": entries[0]["recorded_at"] if entries else None,
+                "transactions": len(entries), "verified": not problems, "problems": problems, "gaps": gaps,
+                "entries": self._page([summary(e) for e in reversed(chosen)], offset, limit)}
+
+    def _find_records(self, query: str = "", type: str | None = None, offset: int = 0, limit: int = 20, realisation: str | None = None,
+                      as_of: str | None = None, timezone: str = "UTC"):
         from scl.foundations import view_metadata
 
         realisation = self._realisation_param(realisation)
         loaded = self.storage.load()
         context = None
-        if realisation is None:
+        if as_of is not None:
+            if realisation is not None:
+                raise ServiceError("history.scope", "as_of with a realisation is not supported yet. Nothing was read.")
+            recorded = self._as_of(loaded, as_of, timezone)
+            nodes = [recorded["state"]["records"][key] for key in sorted(recorded["state"]["records"])]
+            context = recorded["cutoff"]
+        elif realisation is None:
             nodes = [node for node in loaded.nodes if isinstance(node, dict)]
         else:
             view = self._resolved_view(loaded, realisation)
@@ -218,12 +251,24 @@ class ModelService:
             and needle in " ".join(str(node.get(key, "")) for key in ("id", "name", "description")).casefold()
         ]
         page = self._page([{key: node.get(key) for key in ("id", "type", "name", "status", "description")} for node in matches], offset, limit)
-        if context is not None:
+        if as_of is not None:
+            page["as_of"] = context
+        elif context is not None:
             page["context"] = context
         return page
 
-    def _get_record(self, record_id: str, revision: str | None = None, realisation: str | None = None):
+    def _get_record(self, record_id: str, revision: str | None = None, realisation: str | None = None,
+                    as_of: str | None = None, timezone: str = "UTC"):
         from scl.foundations import pinned_record_revision, resolve_revision, view_metadata
+
+        if as_of is not None:
+            if realisation is not None or revision is not None:
+                raise ServiceError("history.scope", "as_of does not combine with a realisation or revision yet. Nothing was read.", record_id)
+            recorded = self._as_of(self.storage.load(), as_of, timezone)
+            body = recorded["state"]["records"].get(record_id)
+            if body is None:
+                raise ServiceError("history.absent", "The record was not part of the recorded model at this cutoff. The current record was not returned.", record_id)
+            return {"record": body, "as_of": recorded["cutoff"]}
 
         if revision is not None and not isinstance(revision, str):
             raise ServiceError("request.shape", "revision must be a string.", record_id)
@@ -512,12 +557,21 @@ class ModelService:
             raise ServiceError("revision.conflict", "Model changed during preparation; retry.", retryable=True)
         from scl.foundations import foundation_revision_writes
 
-        _extra, info = foundation_revision_writes(self.storage.load(), candidate)
+        from scl.chronology import Journal, build_entry
+
+        before = self.storage.load()
+        _extra, info = foundation_revision_writes(before, candidate)
+        journal = Journal(self.storage)
+        count, tail = journal.tail()
+        last = json.loads(tail[-1]) if tail else None
+        captures = {path: content.encode() for path, content in candidate.captures.items()}
+        entry = build_entry(before, candidate, proposal, approval["identity"], payload, count, last, self.clock(), captures)
         proposal.update(state="committed", committed_revision=payload["candidate_revision"])
-        self.storage.commit(writes, proposal, {"payload": payload, "approval": approval})
+        self.storage.commit(writes, proposal, {"payload": payload, "approval": approval}, journal.append_writes(entry, tail))
         self.revision = payload["candidate_revision"]
         impact["dependants"] = self._page(impact["dependants"])
-        committed = {"proposal_id": proposal_id, "state": "committed", "committed_revision": self.revision, **impact}
+        committed = {"proposal_id": proposal_id, "state": "committed", "committed_revision": self.revision,
+                     "transaction": {"seq": entry["seq"], "recorded_at": entry["recorded_at"]}, **impact}
         if info:
             committed["foundation_revisions"] = info
         return committed

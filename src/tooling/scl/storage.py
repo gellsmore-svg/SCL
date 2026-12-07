@@ -37,7 +37,7 @@ class Storage(Protocol):
     def read_proposal(self, proposal_id: str) -> dict: ...
     def proposal_exists(self, proposal_id: str) -> bool: ...
     def save_proposal(self, proposal: dict) -> None: ...
-    def commit(self, writes, proposal, receipt) -> None: ...
+    def commit(self, writes, proposal, receipt, history=None) -> None: ...
     def after_snapshot(self, writes) -> dict: ...
     def legacy_changes(self, slug: str) -> list[dict]: ...
     def read_receipt(self, proposal_id: str) -> dict: ...
@@ -62,8 +62,12 @@ class JsonStorage:
     def save_proposal(self, proposal):
         self.transaction({self.proposal_path(proposal["id"]): json_bytes(proposal)})
 
-    def commit(self, writes, proposal, receipt):
+    def commit(self, writes, proposal, receipt, history=None):
+        # The chronology entry joins the same recoverable transaction. It is
+        # outside the reviewed snapshot, because its commit time cannot be
+        # known when the payload is approved; its own chain binds it.
         writes = dict(writes)
+        writes.update(history or {})
         writes[self.proposal_path(proposal["id"])] = json_bytes(proposal)
         writes[f".scl/receipts/{proposal['id']}.json"] = json_bytes(receipt)
         self.transaction(writes)
@@ -180,7 +184,8 @@ class JsonStorage:
         if (relative.parts[0] in {".git", ".scl"} or relative.as_posix() == "imk.json"
                 or relative.as_posix() in generated_paths
                 or path.is_relative_to(self.model / "nodes")
-                or path.is_relative_to(self.model / "relationships")):
+                or path.is_relative_to(self.model / "relationships")
+                or path.is_relative_to(self.model / "history")):
             raise ServiceError("ref.evidence", "Evidence sources cannot alias mutable canonical outputs or service state.", source["alias"])
         return path
 

@@ -10,7 +10,7 @@
       "2.0.0",
       "2.1.0"
     ],
-    "note": "Additive. A 2.0.0 project stays valid. New types and relationships are available only when both imk.json and metamodel.json say 2.1.0.",
+    "note": "Experimental 2.1.0 chronology-first candidate; active 2.0.0 unchanged. Earlier experimental pin data requires explicit compatibility/migration; never infer unavailable historical dates or silently convert a historical request to current.",
     "recordRewrite": false
   },
   "name": "iomr-evolved",
@@ -21,7 +21,7 @@
     "depends_on": "context",
     "involves": "Model -> Actor or System",
     "owned_by": "member record -> Domain",
-    "references": "Realisation -> Foundation, with pin.revision and pin.compatibility",
+    "references": "Realisation -> Foundation by stable logical identity; no required pin, date or snapshot. Time is selected by the resolved context.",
     "refines": "same type -> same type",
     "serves": "Model -> Outcome",
     "specifies": "Requirement -> Model",
@@ -61,7 +61,7 @@
         "context_selection"
       ]
     },
-    "note": "Fields that carry meaning and so take part in a foundation revision and a local context revision. Everything else is operational and listed with its reason. A field in neither list is rejected by validation, never silently dropped.",
+    "note": "Classify meaning-bearing fields for semantic equivalence, contextual resolution and change impact. Unclassified fields are rejected, never silently dropped. Operational metadata remains in chronological audit history; exclusion from semantic identity is not permission to discard it.",
     "record": {
       "operational": {
         "metadata": "Classified key by key below.",
@@ -83,7 +83,7 @@
     },
     "relationship": {
       "operational": {
-        "pin": "A consumer's choice of revision; part of the consumer context identity, never of foundation meaning."
+        "pin": "Deprecated experimental input for legacy compatibility/migration only; not a required temporal primitive or ordinary authoring field."
       },
       "semantic": [
         "id",
@@ -93,6 +93,67 @@
         "rationale"
       ]
     },
+    "version": "1"
+  },
+  "temporal_semantics": {
+    "default_view": "current",
+    "historical_view": {
+      "date_only": "Inclusive end of requested local date, explicit timezone or documented UTC default.",
+      "effective_time": "Optional asserted applicability distinct from recorded knowledge; never backdate recorded history.",
+      "meaning": "Recorded understanding as of a date/time; no named baseline required.",
+      "selector": "as_of",
+      "tie_break": "Deterministic transaction order; return actual resolved cutoff and ordering boundary.",
+      "time_basis": "recorded UTC commit time"
+    },
+    "history": {
+      "ordinary_deletion": false,
+      "retain": [
+        "record states and retirement",
+        "relationship states and removal",
+        "authority and domain membership",
+        "epistemic meaning and warrants",
+        "source identity and interpretation",
+        "operational provenance",
+        "classification declarations and assignments when historical classification is requested"
+      ],
+      "storage": "Implementation neutral: current JSON and archived states, change journal, temporal graph or equivalent; no Git or whole-model snapshot requirement.",
+      "unit": "Atomic committed change set",
+      "unknown_history": "Explicit unavailable or partial diagnostic; no invented dates or current fallback."
+    },
+    "identity": "Stable logical record and relationship IDs; historical states are not duplicate semantic identities.",
+    "legacy": {
+      "pin": "Read or migrate explicitly as compatibility data; preserve original evidence and provenance.",
+      "unknown_dates": "Do not synthesise pre-migration chronology from undated snapshots."
+    },
+    "product_application": {
+      "execution": "Consumer-owned adapter uses dated model or export and records actual evidence; independent dates supported.",
+      "git_required": false,
+      "optional_export": "Validated portable JSON model export at resolved date or current view, optionally zipped; not mandatory for history."
+    },
+    "resolution": {
+      "consumers": "Current understanding follows new committed meaning; a consumer may deliberately query a historical date without mutating references.",
+      "operations": [
+        "get_record",
+        "find_records",
+        "get_trace",
+        "get_dependants",
+        "validate_model",
+        "validate_classification",
+        "analyse_impact",
+        "history",
+        "diff"
+      ],
+      "read_only": true,
+      "result": [
+        "requested cutoff",
+        "resolved cutoff and ordering boundary",
+        "completeness and diagnostics",
+        "source and interpretation identity"
+      ],
+      "scope": "One consistent selected temporal view for local and shared meaning; explicit dependency closure or whole foundation selection.",
+      "verification": "Incomplete context cannot certify conformance."
+    },
+    "status": "proposed-candidate-contract",
     "version": "1"
   },
   "types": [

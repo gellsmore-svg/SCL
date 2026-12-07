@@ -351,14 +351,16 @@ def _undo(state: dict, later: list[dict]) -> dict:
     return state
 
 
-def classification_entry(relative: str, document: dict, digest: str, count: int, last: dict | None, now: datetime) -> dict:
+def classification_entry(relative: str, document: dict, digest: str, count: int, last: dict | None, now: datetime,
+                         prior_revision: str | None = None) -> dict:
     """One recorded consumer classification. The document is small, so it is kept whole."""
     recorded = now.astimezone(dt_timezone.utc)
     held = bool(last and recorded < parse_time(last["recorded_at"]))
     if held:
         recorded = parse_time(last["recorded_at"])
     entry = {"format": CLASSIFICATION_FORMAT, "seq": count + 1, "recorded_at": format_time(recorded),
-             "previous": _digest(last) if last else None, "path": relative, "revision": digest, "document": document}
+             "previous": _digest(last) if last else None, "path": relative, "revision": digest,
+             "prior_revision": prior_revision, "document": document}
     if held:
         entry["clock_held"] = True
     return entry
@@ -386,9 +388,15 @@ def classification_at(entries: list[dict], current_revision: str, cutoff: dict) 
     if chosen is None:
         return {"status": "unavailable",
                 "message": f"Classification history begins at {entries[0]['recorded_at']}. Nothing earlier was recorded."}
-    if chosen is entries[-1] and current_revision != chosen["revision"]:
+    following = entries[chosen["seq"]] if chosen["seq"] < len(entries) else None
+    if following is None and current_revision != chosen["revision"]:
         return {"status": "unavailable",
                 "message": "The classification file was changed outside the service after its last recorded write, at an unknown time."}
+    if following is not None and "prior_revision" in following and following["prior_revision"] != chosen["revision"]:
+        # A later recorded write found a different file than this one left:
+        # something changed it in between, at an unknown time (#69).
+        return {"status": "unavailable",
+                "message": f"The classification file was changed outside the service between recorded writes {chosen['seq']} and {following['seq']}, at an unknown time."}
     return {"status": "resolved", "document": chosen["document"], "revision": chosen["revision"],
             "transaction": chosen["seq"], "recorded_at": chosen["recorded_at"]}
 

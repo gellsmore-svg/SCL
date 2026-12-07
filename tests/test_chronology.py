@@ -271,6 +271,22 @@ class ChronologyTests(unittest.TestCase):
         self.assertFalse(history["verified"])
         self.assertIn("does not link", history["problems"][0])
 
+    def test_a_current_read_does_not_attribute_unrecorded_changes(self):
+        self.change("Recorded edit", [{"op": "update_record", "id": "requirement-book-local",
+                                       "patch": {"description": "Book note recorded through the service."}}],
+                    datetime(2026, 12, 7, 10, tzinfo=UTC))
+        clean = self.service.execute("analyse_impact", record_id="requirement-book-local", change_kind="internal")["data"]["time"]
+        self.assertEqual((clean["transaction"], clean.get("unrecorded_changes")), (1, None))
+        records = self.root / "knowledge" / "nodes" / "records.json"
+        nodes = json.loads(records.read_text())
+        next(n for n in nodes if n["id"] == "requirement-book-local")["description"] = "Edited by hand, outside the service."
+        records.write_text(json.dumps(nodes, indent=2) + "\n")
+        drifted = self.service.execute("analyse_impact", record_id="requirement-book-local", change_kind="internal")["data"]["time"]
+        self.assertIsNone(drifted["transaction"])
+        self.assertIsNone(drifted["recorded_at"])
+        self.assertTrue(drifted["unrecorded_changes"])
+        self.assertEqual(drifted["last_recorded"], {"transaction": 1, "recorded_at": "2026-12-07T10:00:00.000000Z"})
+
     def test_a_failed_commit_leaves_neither_model_nor_journal_changed(self):
         before = {p: p.read_bytes() for p in (self.root / "knowledge").rglob("*.json")}
         revision = self.service.execute("get_model_revision")["model_revision"]

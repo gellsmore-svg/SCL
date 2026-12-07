@@ -301,6 +301,23 @@ class TemporalResolverTests(unittest.TestCase):
         self.change("Declare and cite the basis", changes, when)
         return source
 
+    def test_a_hand_edit_between_recorded_classification_writes_is_not_hidden(self):
+        self.journey()
+        self.classify(datetime(2026, 12, 7, 12, 15, tzinfo=UTC))
+        path = self.root / self.read("get_classification")["data"]["path"]
+        document = json.loads(path.read_text())
+        document["assignments"] = [a for a in document["assignments"] if a["group"] != "research.status"]
+        path.write_text(json.dumps(document, indent=2) + "\n")  # outside the service, time unknown
+        self.clock.now = datetime(2026, 12, 7, 15, tzinfo=UTC)
+        current = self.read("get_classification")["data"]
+        self.assertEqual(self.read("put_classification", document=current["document"],
+                                   expected_classification_revision=current["revision"])["status"], "ok")
+        self.clock.now = datetime(2026, 12, 7, 16, tzinfo=UTC)
+        between = self.read("get_classification", as_of=at(13))
+        self.assertEqual(between["findings"][0]["rule"], "history.unavailable")
+        self.assertIn("between recorded writes 1 and 2", between["findings"][0]["message"])
+        self.assertEqual(self.read("get_classification", as_of=at(15))["data"]["as_of"]["transaction"], 2)
+
     def test_incomplete_contexts_cannot_certify_classification(self):
         self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
         source = self.declare_basis(T["shared"])

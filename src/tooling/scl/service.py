@@ -222,8 +222,15 @@ class ModelService:
         if as_of is None:
             count, tail = Journal(self.storage).tail()
             last = json.loads(tail[-1]) if tail else None
-            return loaded, {"mode": "current", "committed_revision": self.revision, "transaction": count or None,
-                            "recorded_at": last["recorded_at"] if last else None, "source_digests": None}
+            time = {"mode": "current", "committed_revision": self.revision, "transaction": None, "recorded_at": None,
+                    "source_digests": None}
+            if last is not None and last.get("committed_revision") == self.revision:
+                time.update(transaction=count, recorded_at=last["recorded_at"])
+            elif last is not None:
+                # The files changed after the last recorded transaction; do not
+                # attribute that unrecorded state to it (#69).
+                time.update(unrecorded_changes=True, last_recorded={"transaction": count, "recorded_at": last["recorded_at"]})
+            return loaded, time
         recorded = self._as_of(loaded, as_of, timezone)
         return loaded_at(loaded, recorded["state"]), recorded["cutoff"]
 
@@ -947,7 +954,7 @@ class ModelService:
         from scl.foundations import classification_digest, classification_findings
         if not isinstance(document, dict):
             raise ServiceError("classification.shape", "Classification document must be an object.")
-        relative, _path, _payload, digest = self._classification_file()
+        relative, _path, prior_payload, digest = self._classification_file()
         if expected_classification_revision != digest:
             raise ServiceError("classification.conflict", "Classification changed. Read it and retry.", relative, retryable=True)
         findings = classification_findings(document, self.storage.load())
@@ -961,7 +968,8 @@ class ModelService:
         journal = Journal(self.storage, "classification")
         count, tail = journal.tail()
         entry = classification_entry(relative, document, classification_digest(payload), count,
-                                     json.loads(tail[-1]) if tail else None, self.clock())
+                                     json.loads(tail[-1]) if tail else None, self.clock(),
+                                     classification_digest(prior_payload))
         self.storage.transaction({relative: payload, **journal.append_writes(entry, tail)})
         return {"path": relative, "revision": classification_digest(payload), "model_revision": self.revision, "validation_status": "valid"}
 

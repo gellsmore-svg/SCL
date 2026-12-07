@@ -147,15 +147,43 @@ combine with AND. Values inside one dimension combine with OR. A realisation
 value matches that realisation's local records and the foundation records
 reached by `depends_on`. `metadata.context_selection` set to `foundation` on
 the Realisation includes the whole referenced foundation instead. Any other
-value is `realisation.context` and matches nothing. Each pin contributes
-the slice of its own foundation. Two foundations may use different verified
-revisions. Membership and `depends_on` edges come from those slices, so a
-later live dependency does not enter the old context. The same record with
-two different bodies is `revision.conflict`. A missing, corrupt or legacy
-pin does not use live foundation records. A legacy match is unknown, and
-the result names the projection limit. Current local records of that
-realisation stay readable and are not a historical foundation result.
-Labels stay independent of the semantic revision.
+value is `realisation.context` and matches nothing. Membership comes from
+the resolved realisation view described below. With a `realisations`
+dimension, type, domain ownership and membership are judged together inside
+each named view, and the results are unioned; the order of named
+realisations does not matter. A record held only by a pinned revision can be
+assigned in a group that names that realisation. A view that is not resolved
+can still accept its own local records, judged on local data, and never
+certifies foundation meaning: if no resolved view matched, the result is
+`classification.context`, not "outside scope". Without a `realisations`
+dimension the live model decides. Labels stay independent of the semantic
+revision.
+
+## Resolved realisation view
+
+Every scoped read (`find_records`, `get_record`, `get_trace`,
+`get_dependants` with `realisation`) and realisation-scoped classification
+use one resolver. Foundation meaning comes only from each verified pin: the
+pinned foundation's records and the edges leaving them. Local meaning is the
+realisation's current local baseline: its local records and the edges
+leaving them. When a pin holds an identity as foundation meaning, that
+historical authority wins over live authority. `closure` follows `depends_on`
+from the local records through both. Two foundations may sit at different
+verified revisions; the same record with two bodies is `revision.conflict`.
+A pin whose verified snapshot does not contain the referenced Foundation is
+`revision.foundation`, also reported by validation as `realisation.pin`. A
+`depends_on` target that the view cannot supply makes the view incomplete;
+reading it is `revision.incomplete`, never a stub or a live record.
+
+Scoped responses carry `context`: `realisation`, `status`, `complete`,
+`selection`, the `pins` map of foundation to revision, `local_revision`
+(the SHA-256 of the local baseline), the composed `identity`, and
+`unavailable`. A local edit changes `local_revision` and `identity` but not
+`pins` or pinned foundation meaning. A missing, corrupt, legacy or
+wrong-foundation pin does not use live foundation records; local records
+stay readable through `get_record`, marked incomplete. `analyse_impact` and
+`validate_model` have no `realisation` parameter yet and reject one with
+`request.shape`, rather than return an unscoped answer as if it were scoped.
 
 `min` and `max` are integers, `0 <= min <= max <= 32`. Cardinality 0 is
 `min` 0, `max` 0 and an empty label list. `min` cannot exceed the number of

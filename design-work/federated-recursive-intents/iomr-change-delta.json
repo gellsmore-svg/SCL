@@ -1,0 +1,379 @@
+{
+  "purpose": "Additive change delta to reconcile with the live chronology-first proposal or canonical model; not a full replacement for proposal-5dbad8f809ee533e576b07d8. Apply only through service after chronology implementation review.",
+  "expected_revision": "REPLACE_WITH_CURRENT_MODEL_REVISION",
+  "changes": [
+    {
+      "op": "declare_source",
+      "source": {
+        "alias": "federated-intents-20261207",
+        "path": "design-work/federated-recursive-intents/design-basis.md",
+        "ref": "2026-12-07-owner-direction"
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-recursive-intent-coverage",
+        "type": "Outcome",
+        "name": "Meaningful purposes refine recursively",
+        "description": "Purpose can be represented at the depth required by meaning, sharing identities without artificially recasting intent as outcomes.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Recursive intentionality"
+          ],
+          "measure": "A four-level or deeper multi-parent intent graph is representable, navigable and traceable to direct or subordinate outcomes; cycles and uncovered product purposes are reported, incomplete cognitive discovery remains representable.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "Faithful modelling of purpose without arbitrary structure or duplication."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "outcome-recursive-intent-coverage-delivers-intent-preserve-coherent-context-across-uses",
+        "type": "delivers",
+        "from": "outcome-recursive-intent-coverage",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "This outcome supports coherent understanding across uses."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-recursive-intent-refinement",
+        "type": "Model",
+        "name": "Author refines and explores purpose",
+        "description": "An author refines purpose into genuinely more specific purposes; the system maintains canonical intent identities, exposes the acyclic refinement graph and distinguishes traceability, incomplete understanding and realisation readiness.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Recursive intentionality"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "model-recursive-intent-refinement-serves-outcome-recursive-intent-coverage",
+        "type": "serves",
+        "from": "model-recursive-intent-refinement",
+        "to": "outcome-recursive-intent-coverage",
+        "rationale": "This author/system interaction produces the outcome."
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "model-recursive-intent-refinement-involves-actor-author",
+        "type": "involves",
+        "from": "model-recursive-intent-refinement",
+        "to": "actor-author",
+        "rationale": "Author or consumer models and inspects the intent."
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "model-recursive-intent-refinement-involves-system-iomr-model",
+        "type": "involves",
+        "from": "model-recursive-intent-refinement",
+        "to": "system-iomr-model",
+        "rationale": "IOMR provides the authoritative semantic graph and diagnostics."
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-refines-discipline-enforced",
+      "patch": {
+        "description": "SCL SHALL maintain same-kind refinement and distinguish Outcome decomposition from vector measurement. In the new experimental candidate, Intent refinement may be an acyclic multi-parent graph of meaningful depth without a fixed level limit; other layer limits and released 2.0.0 behaviour remain unchanged unless separately reviewed. Semantic appropriateness is reviewed; query resource bounds do not invalidate a meaningful deep graph.",
+        "metadata": {
+          "evidence": [
+            "spec:docs/IOMR-developer-narrative.md#Slice 1 — Releases are consistent and reproducible",
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Recursive intentionality"
+          ],
+          "inference": "Owner-agreed candidate refinement of the existing constraint; preserve prior release behaviour.",
+          "acceptance": "Given a candidate chain of at least four Intents and a multi-parent Intent, validate without artificial depth findings and retain one canonical identity. Reject self, mutual and longer refinement cycles and same-kind violations; reject vector Outcome refinement and retain existing other-layer limits. Given 2.0.0, the existing two-level discipline is unchanged. Query pagination/traversal bounds cannot label a valid deep graph invalid."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-refines-discipline-enforced-specifies-model-recursive-intent-refinement",
+        "type": "specifies",
+        "from": "requirement-refines-discipline-enforced",
+        "to": "model-recursive-intent-refinement",
+        "rationale": "Existing refinement discipline governs the new candidate interaction."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-intent-recursive-outcome-coverage",
+        "type": "Requirement",
+        "name": "Traceable outcomes without duplicate parent outcomes",
+        "description": "SCL SHALL allow Intent outcome coverage directly, through genuine subordinate Intent refinements, or both. Candidate product-readiness checks identify uncovered intended realised branches and preserve Outcome-Model-Requirement traceability; reachability is not proof of sufficient fulfilment. Cognitive discovery can retain incomplete Intent understanding with explicit gaps, without inventing outcomes or certifying readiness.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Recursive intentionality"
+          ],
+          "category": "governance",
+          "acceptance": "Given a higher Intent with no direct Outcome but complete traceable subordinate coverage, accept the absence of a redundant parent Outcome; given mixed coverage, show direct and descendant paths without duplication. An uncovered intended product leaf is incomplete even if another child has outcomes. An unresolved discovery Intent can be retained but is not product-ready. External contribution alone cannot fulfil local coverage. Preserve released 2.0.0 direct coverage and check historical graph after retirement/movement."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-intent-recursive-outcome-coverage-specifies-model-recursive-intent-refinement",
+        "type": "specifies",
+        "from": "requirement-intent-recursive-outcome-coverage",
+        "to": "model-recursive-intent-refinement",
+        "rationale": "Constrains the interaction to deliver the outcome."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "outcome-federated-intent-coherence",
+        "type": "Outcome",
+        "name": "Independent models participate in collective understanding",
+        "description": "A consumer connects independently owned purposes through its own semantic relationships, with inspectable collective understanding and explainable changes without supplier maintenance.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Federation and model identity"
+          ],
+          "measure": "Independent local fixture models form a recursive collective graph with a shared diamond, qualified identities, supplier standalone validity, consumer-owned links, relocation, meaningful change findings and explicit historical/unavailable context diagnostics.",
+          "evaluation": "human-judgement",
+          "measurement": "judgement",
+          "businessConsequence": "Reusable supporting products stay independent while collective product intent stays coherent."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "outcome-federated-intent-coherence-delivers-intent-preserve-coherent-context-across-uses",
+        "type": "delivers",
+        "from": "outcome-federated-intent-coherence",
+        "to": "intent-preserve-coherent-context-across-uses",
+        "rationale": "This outcome supports coherent understanding across uses."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "model-federated-intent-resolution",
+        "type": "Model",
+        "name": "Consumer connects and reviews independent purpose",
+        "description": "The consumer declares a model identity, authorised provider and owned semantic contribution; the system resolves and traverses the relevant collective graph, reports changes and unavailable understanding; the consumer reviews its own relationship when required.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Federation and model identity"
+          ]
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "model-federated-intent-resolution-serves-outcome-federated-intent-coherence",
+        "type": "serves",
+        "from": "model-federated-intent-resolution",
+        "to": "outcome-federated-intent-coherence",
+        "rationale": "This author/system interaction produces the outcome."
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "model-federated-intent-resolution-involves-actor-author",
+        "type": "involves",
+        "from": "model-federated-intent-resolution",
+        "to": "actor-author",
+        "rationale": "Author or consumer models and inspects the intent."
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "model-federated-intent-resolution-involves-system-iomr-model",
+        "type": "involves",
+        "from": "model-federated-intent-resolution",
+        "to": "system-iomr-model",
+        "rationale": "IOMR provides the authoritative semantic graph and diagnostics."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-federated-logical-identity",
+        "type": "Requirement",
+        "name": "Location-independent model and entity identity",
+        "description": "SCL SHALL address external records by stable logical model and entity identities independent of storage location. A consumer-local mapping resolves authorised providers and verifies model identity; local same-name IDs across models remain distinct. No central registry, Git or network dependency is required.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Federation and model identity"
+          ],
+          "category": "governance",
+          "acceptance": "Given two models with the same local Intent ID, both remain distinct; a relocated valid provider requires only a catalogue change, no semantic edge rewrite. A provider serving a different logical model is rejected, not matched by name. Demonstrate local no-Git providers and explicit access boundaries."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-federated-logical-identity-specifies-model-federated-intent-resolution",
+        "type": "specifies",
+        "from": "requirement-federated-logical-identity",
+        "to": "model-federated-intent-resolution",
+        "rationale": "Constrains the interaction to deliver the outcome."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-federated-consumer-owned-links",
+        "type": "Requirement",
+        "name": "Single consumer-owned contribution",
+        "description": "SCL SHALL allow a consumer to author one typed cross-model Intent-to-Intent contribution relationship from an external independently governed purpose to a local purpose. Derived navigation is not another authored edge. Preserve refines and delivers semantics; contribution does not transfer authority, assert outcome fulfilment or require supplier-side references or writes.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Federation and model identity"
+          ],
+          "category": "governance",
+          "acceptance": "Given a consumer and supplier, the consumer owns one canonical contribution, reverse traversal derives it, duplicate edge is diagnosed and supplier remains independently valid. Reject wrong endpoint kind and invalid ownership. Local IOMR trace coverage remains required for product readiness; the remote purpose is not cloned into the consumer."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-federated-consumer-owned-links-specifies-model-federated-intent-resolution",
+        "type": "specifies",
+        "from": "requirement-federated-consumer-owned-links",
+        "to": "model-federated-intent-resolution",
+        "rationale": "Constrains the interaction to deliver the outcome."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-federated-collective-resolution",
+        "type": "Requirement",
+        "name": "Recursive collective resolution",
+        "description": "SCL SHALL derive an inspectable collective view through explicitly authorised relevant relationships, deduplicating qualified identities and preserving source authority. Traversal shall be cycle-safe and bounded; incomplete/truncated/unavailable/denied data are explicit. Keep local structural validity independent of collective integration completeness.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Resolution and change process"
+          ],
+          "category": "governance",
+          "acceptance": "Given A->B->C and shared D via two paths, D appears once with both paths. Contribution cycles terminate and cannot assert self-fulfilment; prohibited refinement cycles remain invalid. Missing/access-denied model and type/identity mismatch produce explicit integration findings; supplier local model stays usable without consumer. No supplier writes, arbitrary imports, implicit network calls or credential sharing. CLI/MCP parity."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-federated-collective-resolution-specifies-model-federated-intent-resolution",
+        "type": "specifies",
+        "from": "requirement-federated-collective-resolution",
+        "to": "model-federated-intent-resolution",
+        "rationale": "Constrains the interaction to deliver the outcome."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-federated-dependency-impact",
+        "type": "Requirement",
+        "name": "Consumer-owned change review",
+        "description": "SCL SHALL identify impact of a changed external meaning or dependency within known collective scope, distinguishing affected, invalid and unknown. Consumer reviews and changes its relationship only when needed; no automatic supplier or consumer edits, reverse reference maintenance or global inbound-discovery guarantee.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Resolution and change process"
+          ],
+          "category": "governance",
+          "acceptance": "Given unrelated supplier edit, existing consumer relationship is unaffected where evidence establishes this; given material referenced purpose change, report affected relationship and relevant dependants for review, not automatic invalidity. Given retirement/supersession, expose status and successor without automatic rebinding; if source unavailable report unknown. A location move does not change semantic meaning. Refresh/query/check is sufficient without webhooks."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-federated-dependency-impact-specifies-model-federated-intent-resolution",
+        "type": "specifies",
+        "from": "requirement-federated-dependency-impact",
+        "to": "model-federated-intent-resolution",
+        "rationale": "Constrains the interaction to deliver the outcome."
+      }
+    },
+    {
+      "op": "add_record",
+      "record": {
+        "id": "requirement-federated-temporal-coherence",
+        "type": "Requirement",
+        "name": "Chronological collective views",
+        "description": "SCL SHALL use the same chronology-first resolution for local and participating external models, current by default and recorded as-of date/time when requested. Preserve actual per-source resolved time/order and observation and distinguish source-recorded history from cached observation. No compulsory pins or distributed baseline; no claim of global atomic distributed time.",
+        "status": "planned",
+        "metadata": {
+          "project": "project-scl",
+          "basis": "inferred",
+          "inference": "Formal IOMR representation derived from owner-agreed design direction on 7 December 2026; service review required.",
+          "evidence": [
+            "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Temporal coherence and independent authority"
+          ],
+          "category": "governance",
+          "acceptance": "Given independent local no-Git models with known history and changes to consumer link and remote intent, current reflects changes and earlier date reconstructs the earlier collective graph where evidence exists. Missing history or unauthorised data yields explicit incomplete result, never current fallback or misleading complete verification. Different independent commit times are represented, not forced to share revision ID; no compulsory snapshots."
+        }
+      }
+    },
+    {
+      "op": "add_relationship",
+      "relationship": {
+        "id": "requirement-federated-temporal-coherence-specifies-model-federated-intent-resolution",
+        "type": "specifies",
+        "from": "requirement-federated-temporal-coherence",
+        "to": "model-federated-intent-resolution",
+        "rationale": "Constrains the interaction to deliver the outcome."
+      }
+    }
+  ]
+}

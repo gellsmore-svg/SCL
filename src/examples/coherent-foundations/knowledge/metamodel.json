@@ -57,6 +57,7 @@
         "relations",
         "distinct_meaning",
         "distinct_reason",
+        "domain_subject_reason",
         "context_selection"
       ]
     },

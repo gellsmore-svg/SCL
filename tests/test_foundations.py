@@ -66,7 +66,11 @@ class ExampleTests(unittest.TestCase):
                 "requirement-verification-local",
             ]
             impact = service.execute("analyse_impact", record_id="requirement-shared-meaning", change_kind="contract")
-            self.assertEqual(impact["data"]["affected"], users)
+            # Iteration 4 (#48/#50): a claim citing it as warrant grounds and the
+            # linkages over its affected users are semantic dependants too.
+            self.assertEqual(impact["data"]["affected"], sorted(users + [
+                "decision-adopted-hypothesis", "linkage-irreducible", "linkage-scripture-narrative",
+            ]))
             self.assertNotIn("requirement-worship-local", impact["data"]["affected"])
             self.assertEqual(impact["data"]["invalid"], [])
             self.assertNotIn("domain-narrative", impact["data"]["unaffected_domains"])
@@ -88,7 +92,8 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual([node["id"] for node in binaries], ["linkage-scripture-narrative"])
         self.assertEqual(len(binaries[0]["metadata"]["relations"]), 2)
 
-    def test_requirement_linkage_surface_pair_check_is_opt_in(self):
+    def test_requirement_linkage_pair_identity_is_the_default(self):
+        # Iteration 4 (#50): one linkage per endpoint set in a context is the default, not opt-in.
         loaded = JsonStorage(EXAMPLE).load()
         self.assertEqual(pair_linkage_report(loaded), [])
         self.assertFalse(any(item.rule == "linkage.pair" for item in structural_findings(loaded)))
@@ -98,6 +103,11 @@ class ExampleTests(unittest.TestCase):
         extra["name"] = "Second pair surface"
         copy.nodes.append(extra)
         self.assertEqual(pair_linkage_report(copy)[0]["endpoints"], ["requirement-book-local", "requirement-research-local"])
+        flagged = {item.record_id for item in structural_findings(copy) if item.rule == "linkage.pair"}
+        self.assertEqual(flagged, {"linkage-scripture-narrative", "linkage-scripture-narrative-again"})
+        # A reviewed exception is explicit, per linkage.
+        extra["metadata"]["distinct_meaning"] = True
+        extra["metadata"]["distinct_reason"] = "A separately reviewed reading with its own warrant."
         self.assertFalse(any(item.rule == "linkage.pair" for item in structural_findings(copy)))
 
     def test_requirement_validation_scopes_separate_linkage_failure(self):
@@ -129,7 +139,8 @@ class ExampleTests(unittest.TestCase):
             shutil.copytree(EXAMPLE, root, ignore=shutil.ignore_patterns(".scl"))
             service, _revision = _service(root)
             internal = service.execute("analyse_impact", record_id="requirement-research-local", change_kind="internal")["data"]
-            self.assertEqual(internal["affected"], [])
+            # The linkages that have it as an endpoint depend on its meaning.
+            self.assertEqual(internal["affected"], ["linkage-irreducible", "linkage-scripture-narrative"])
             self.assertIn("domain-worship", internal["unaffected_domains"])
             self.assertIn("domain-narrative", internal["unaffected_domains"])
             self.assertNotIn("domain-scripture", internal["unaffected_domains"])
@@ -1082,6 +1093,16 @@ class CoherenceTests(unittest.TestCase):
         (self.root / "knowledge/nodes/records.json").write_bytes(json_bytes(nodes))
         loaded = JsonStorage(self.root).load()
         self.assertFalse(any(item.rule == "linkage.endpoint" for item in structural_findings(loaded)))
+        # Iteration 4 (#50): a domain endpoint is a legacy shortcut unless the domain is the subject.
+        self.assertIn("linkage.domain-endpoint", {item.rule for item in structural_findings(loaded)})
+        for node in nodes:
+            if node["id"] == "linkage-scripture-narrative":
+                node["metadata"]["domain_subject_reason"] = "The two disciplines themselves are compared here."
+        (self.root / "knowledge/nodes/records.json").write_bytes(json_bytes(nodes))
+        self.assertNotIn("linkage.domain-endpoint", {item.rule for item in structural_findings(JsonStorage(self.root).load())})
+        for node in nodes:
+            if node["id"] == "linkage-scripture-narrative":
+                node["metadata"].pop("domain_subject_reason")
         for node in nodes:
             if node["id"] == "linkage-scripture-narrative":
                 node["metadata"]["endpoints"] = ["requirement-delivery-local", "requirement-book-local"]
@@ -1090,8 +1111,11 @@ class CoherenceTests(unittest.TestCase):
                     "meaning": "uses", "rationale": "Delivery has no owning domain in this fixture.",
                 }]
         (self.root / "knowledge/nodes/records.json").write_bytes(json_bytes(nodes))
+        # Iteration 4 (#50): an unowned endpoint is shared meaning, reported, not given an owner.
         findings = structural_findings(JsonStorage(self.root).load())
-        self.assertTrue(any("no owning domain" in item.message for item in findings))
+        self.assertFalse(any(item.rule == "linkage.endpoint" for item in findings))
+        surface = {item["id"]: item for item in self.service.execute("validate_scopes")["data"]["linkage_surface"]}
+        self.assertEqual(surface["linkage-scripture-narrative"]["unowned"], ["requirement-delivery-local"])
 
     def test_proposition_carries_claims_without_becoming_a_requirement(self):
         warrants = [

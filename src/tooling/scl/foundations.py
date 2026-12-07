@@ -16,7 +16,9 @@ from scl.domain import canonical
 from scl.findings import Finding
 from scl.model import Loaded, active_version, contained_path
 
-STATEMENT_TYPES = {"premise", "observation", "definition", "inference", "hypothesis"}
+STATEMENT_TYPES = {"premise", "observation", "definition", "inference", "hypothesis", "unknown"}
+EPISTEMIC_KEYS = {"statement_type", "adoption", "warrants", "applicability", "roles", "attribution"}
+WARRANT_KEYS = {"kind", "grounds", "rationale", "applicability", "target"}
 WARRANT_KINDS = {"empirical", "deduction", "revelation", "demonstration", "coherence", "compatibility", "unresolved", "contrary"}
 ADOPTION = {"adopted", "provisional", "undetermined", "rejected"}
 POSITIVE_WARRANTS = {"empirical", "deduction", "revelation", "demonstration", "coherence"}
@@ -283,8 +285,19 @@ def _linkage_endpoints(node: dict) -> list[str] | None:
 
 
 def _linkage_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
+    """Linkage identity (OQ-003 candidate, now the default).
+
+    One linkage per unordered endpoint set within one governing context, with
+    its directed meanings inside. Distinct entity pairs in the same domains
+    coexist. An exception needs distinct_meaning with a distinct_reason. A
+    linkage of three or more endpoints must carry an irreducible relation;
+    one whose relations are all pairwise is reducible. A Domain endpoint is a
+    legacy shortcut unless domain_subject_reason says the domain itself is the
+    subject. An endpoint with no owning domain is allowed (shared or
+    domain-independent meaning) and is reported, not given a fictitious owner.
+    """
     findings = []
-    binary: dict[frozenset[str], list[str]] = {}
+    groups: dict[tuple[str, frozenset[str]], list[str]] = {}
     for node in loaded.nodes:
         if not isinstance(node, dict) or node.get("type") != "Linkage":
             continue
@@ -298,89 +311,143 @@ def _linkage_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
         if not isinstance(relations, list) or not relations:
             findings.append(Finding("linkage.shape", "A linkage needs at least one relation.", record_id))
             relations = []
-        owners = _owners(loaded)
+        domain_endpoint = False
         for endpoint in endpoints:
             target = by_id.get(endpoint)
             if target is None:
                 findings.append(Finding("linkage.endpoint", f"Endpoint {endpoint} is not in the model.", record_id))
-            elif target.get("type") == "Linkage":
+                continue
+            if target.get("type") == "Linkage":
                 findings.append(Finding("linkage.endpoint", f"Endpoint {endpoint} is a linkage, not a member of the surface.", record_id))
-            elif target.get("type") != "Domain" and not any(
-                by_id.get(owner, {}).get("type") == "Domain" for owner in owners.get(endpoint, [])
-            ):
-                findings.append(Finding(
-                    "linkage.endpoint",
-                    f"Endpoint {endpoint} has no owning domain, so its domain surface is unknown.",
-                    record_id,
-                ))
-            if isinstance(target, dict) and target.get("status") == "retired":
-                findings.append(Finding(
-                    "linkage.endpoint",
-                    f"Endpoint {endpoint} is retired.",
-                    record_id,
-                ))
+            if target.get("type") == "Domain":
+                domain_endpoint = True
+            if target.get("status") == "retired":
+                findings.append(Finding("linkage.endpoint", f"Endpoint {endpoint} is retired.", record_id))
+        if domain_endpoint and not (_text(metadata.get("domain_subject_reason")) and len(metadata["domain_subject_reason"].strip()) >= 20):
+            findings.append(Finding(
+                "linkage.domain-endpoint",
+                "A Domain endpoint is a legacy shortcut. Link the nearest semantic entities, or set domain_subject_reason "
+                "(at least 20 characters) when the domain itself is the subject.",
+                record_id,
+            ))
+        seen_meanings = set()
+        irreducible = False
         for index, relation in enumerate(relations):
             if not isinstance(relation, dict):
                 findings.append(Finding("linkage.relation", f"Relation {index} is not an object.", record_id))
                 continue
             meaning = relation.get("meaning")
             rationale = relation.get("rationale")
-            if not isinstance(meaning, str) or not meaning.strip() or not isinstance(rationale, str) or len(rationale.strip()) < 20:
+            if not _text(meaning) or not _text(rationale) or len(rationale.strip()) < 20:
                 findings.append(Finding("linkage.relation", f"Relation {index} needs a meaning and a rationale of at least 20 characters.", record_id))
             participants = relation.get("participants")
             if participants is None:
-                if relation.get("from") not in endpoints or relation.get("to") not in endpoints:
-                    findings.append(Finding("linkage.relation", f"Relation {index} endpoints are outside the linkage.", record_id))
-            elif (
-                not isinstance(participants, list)
-                or len(participants) < 2
-                or not all(isinstance(item, str) and item in endpoints for item in participants)
-            ):
-                findings.append(Finding("linkage.relation", f"Relation {index} participants must be linkage endpoints.", record_id))
-        if len(endpoints) == 2:
-            binary.setdefault(frozenset(endpoints), []).append(record_id)
-    if _pair_check_enabled(loaded):
-        for record_ids in binary.values():
-            if len(record_ids) > 1:
-                for record_id in sorted(record_ids):
+                if relation.get("from") not in endpoints or relation.get("to") not in endpoints or relation.get("from") == relation.get("to"):
+                    findings.append(Finding("linkage.relation", f"Relation {index} needs two different endpoints of this linkage as from and to.", record_id))
+                key = ("pair", relation.get("from"), relation.get("to"), meaning)
+            else:
+                if (
+                    not isinstance(participants, list)
+                    or len(participants) < 3
+                    or len(set(map(str, participants))) != len(participants)
+                    or not all(isinstance(item, str) and item in endpoints for item in participants)
+                ):
                     findings.append(Finding(
-                        "linkage.pair",
-                        "Candidate pair check: more than one binary linkage uses this endpoint pair. This check is opt-in and is not a settled invariant.",
+                        "linkage.relation",
+                        f"Relation {index} participants must be three or more distinct linkage endpoints. Two participants are a directed pair: use from and to.",
                         record_id,
                     ))
+                else:
+                    irreducible = True
+                key = ("n-ary", frozenset(map(str, participants)) if isinstance(participants, list) else None, meaning)
+            if key in seen_meanings:
+                findings.append(Finding("linkage.relation", f"Relation {index} repeats a meaning already on this linkage.", record_id))
+            seen_meanings.add(key)
+        if len(endpoints) > 2 and relations and not irreducible:
+            findings.append(Finding(
+                "linkage.reducible",
+                "Every relation on this linkage is pairwise. Express each pair as its own linkage; keep an n-ary linkage for meaning that no pair states.",
+                record_id,
+            ))
+        if endpoints and not _acknowledged(node) and node.get("status") != "retired":
+            groups.setdefault((authority_context_id(node), frozenset(endpoints)), []).append(record_id)
+    for record_ids in groups.values():
+        if len(record_ids) > 1:
+            for record_id in sorted(record_ids):
+                findings.append(Finding(
+                    "linkage.pair",
+                    "More than one linkage connects this endpoint set in one context. Merge their relations into one linkage, "
+                    "or set distinct_meaning with a distinct_reason. plan_metamodel_migration lists the merge.",
+                    record_id,
+                ))
     return findings
 
 
-def _pair_check_enabled(loaded: Loaded) -> bool:
-    path = loaded.root / "imk.json"
-    if not path.is_file():
-        return False
-    try:
-        config = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return False
-    return isinstance(config, dict) and config.get("linkagePairCheck") == "candidate"
+def _linkage_groups(loaded: Loaded) -> dict[tuple[str, frozenset[str]], list[dict]]:
+    groups: dict[tuple[str, frozenset[str]], list[dict]] = {}
+    for node in loaded.nodes:
+        if not isinstance(node, dict) or node.get("type") != "Linkage" or node.get("status") == "retired":
+            continue
+        endpoints = _linkage_endpoints(node)
+        if endpoints is None or len(endpoints) < 2 or _acknowledged(node):
+            continue
+        groups.setdefault((authority_context_id(node), frozenset(endpoints)), []).append(node)
+    return groups
 
 
 def pair_linkage_report(loaded: Loaded) -> list[dict]:
-    """Candidate report. It does not decide validity."""
-    grouped: dict[frozenset[str], list[str]] = {}
-    for node in loaded.nodes:
-        if not isinstance(node, dict) or node.get("type") != "Linkage":
-            continue
-        endpoints = _linkage_endpoints(node)
-        if endpoints is None or len(endpoints) != 2:
-            continue
-        grouped.setdefault(frozenset(endpoints), []).append(str(node.get("id")))
+    """Endpoint sets held by more than one linkage in one context."""
     report = []
-    for endpoints, record_ids in sorted(grouped.items(), key=lambda item: sorted(item[0])):
-        if len(record_ids) > 1:
-            report.append({"endpoints": sorted(endpoints), "linkages": sorted(record_ids)})
+    for (context, endpoints), nodes in sorted(_linkage_groups(loaded).items(), key=lambda item: (item[0][0], sorted(item[0][1]))):
+        if len(nodes) > 1:
+            report.append({"context": context, "endpoints": sorted(endpoints), "linkages": sorted(str(node.get("id")) for node in nodes)})
     return report
 
 
+def linkage_migration(loaded: Loaded) -> dict:
+    """Read-only plan. Duplicate endpoint sets merge into the first linkage by id;
+    the others retire with it as successor. Domain shortcuts and reducible
+    n-ary linkages need an author's decision and are listed for review."""
+    merges, changes, review = [], [], []
+    for (_context, _endpoints), nodes in sorted(_linkage_groups(loaded).items(), key=lambda item: (item[0][0], sorted(item[0][1]))):
+        if len(nodes) < 2:
+            continue
+        ordered = sorted(nodes, key=lambda node: str(node.get("id")))
+        keep, rest = ordered[0], ordered[1:]
+        relations, seen = [], set()
+        for node in ordered:
+            for relation in (node.get("metadata") or {}).get("relations") or []:
+                key = canonical(relation)
+                if key not in seen:
+                    seen.add(key)
+                    relations.append(deepcopy(relation))
+        flag = {"foundation_change": True} if foundation_governed(keep, loaded.by_id) else {}
+        changes.append({"op": "update_record", "id": keep["id"], "patch": {"metadata": {"relations": relations}}, **flag})
+        for node in rest:
+            changes.append({
+                "op": "retire_record", "id": node["id"], "superseded_by": keep["id"],
+                "reason": f"Merged into {keep['id']}: one linkage per endpoint set in a context.",
+                **({"foundation_change": True} if foundation_governed(node, loaded.by_id) else {}),
+            })
+        merges.append({"keep": keep["id"], "retire": [node["id"] for node in rest]})
+    for node in loaded.nodes:
+        if not isinstance(node, dict) or node.get("type") != "Linkage" or node.get("status") == "retired":
+            continue
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        endpoints = _linkage_endpoints(node) or []
+        if any(loaded.by_id.get(item, {}).get("type") == "Domain" for item in endpoints) and not _text(metadata.get("domain_subject_reason")):
+            review.append({"id": node["id"], "issue": "domain-endpoint"})
+        relations = metadata.get("relations") if isinstance(metadata.get("relations"), list) else []
+        if len(endpoints) > 2 and relations and not any(isinstance(item, dict) and "participants" in item for item in relations):
+            review.append({"id": node["id"], "issue": "reducible"})
+    return {"merges": merges, "changes": changes, "review": review}
+
+
 def linkage_surface(loaded: Loaded) -> list[dict]:
-    """Domain surface derived from endpoint ownership. A domain endpoint is its own surface."""
+    """Domain surface derived from endpoint ownership. A domain endpoint is its own surface.
+
+    An endpoint with no owning domain is listed under unowned; no owner is invented.
+    """
     owners = _owners(loaded)
     by_id = loaded.by_id
     surface = []
@@ -389,20 +456,23 @@ def linkage_surface(loaded: Loaded) -> list[dict]:
             continue
         endpoints = _linkage_endpoints(node) or []
         domains: set[str] = set()
+        unowned = []
         for endpoint in endpoints:
             target = by_id.get(endpoint)
             if isinstance(target, dict) and target.get("type") == "Domain":
                 domains.add(endpoint)
-            else:
-                domains.update(
-                    owner for owner in owners.get(endpoint, []) if by_id.get(owner, {}).get("type") == "Domain"
-                )
+                continue
+            owned = {owner for owner in owners.get(endpoint, []) if by_id.get(owner, {}).get("type") == "Domain"}
+            domains |= owned
+            if not owned:
+                unowned.append(endpoint)
         metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
         relations = metadata.get("relations")
         surface.append({
             "id": node["id"],
             "endpoints": list(endpoints),
             "domains": sorted(domains),
+            "unowned": sorted(unowned),
             "relations": len(relations) if isinstance(relations, list) else 0,
         })
     return sorted(surface, key=lambda item: item["id"])
@@ -420,6 +490,15 @@ def _ground_ok(ground: str, loaded: Loaded) -> bool:
 
 
 def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
+    """Stable semantic dimensions with a uniform warrant collection (OQ-005 candidate).
+
+    Current shape: statement_type, adoption, warrants (each with kind, grounds,
+    rationale, optional applicability and target), optional applicability,
+    namespaced roles and attribution. The earlier shape (warrant, optional
+    warrants, free role) stays valid; plan_metamodel_migration maps it
+    without loss. A citation listed as attribution (where the claim was
+    asserted, such as a manuscript status row) is not positive grounds.
+    """
     del by_id
     findings = []
     for node in loaded.nodes:
@@ -430,42 +509,130 @@ def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
             continue
         record_id = str(node.get("id", ""))
         epistemic = metadata.get("epistemic")
-        allowed = {"statement_type", "warrant", "adoption", "warrants", "role", "applicability"}
-        if (
-            not isinstance(epistemic, dict)
-            or not {"statement_type", "warrant", "adoption"} <= set(epistemic)
-            or not set(epistemic) <= allowed
-        ):
+        if isinstance(epistemic, dict) and "warrant" in epistemic:
+            findings.extend(_legacy_epistemic_findings(epistemic, loaded, record_id))
+            continue
+        if not isinstance(epistemic, dict) or not {"statement_type", "adoption", "warrants"} <= set(epistemic) or not set(epistemic) <= EPISTEMIC_KEYS:
             findings.append(Finding(
                 "epistemic.shape",
-                "epistemic needs statement_type, warrant and adoption. warrants, role and applicability are the only extra keys.",
+                "epistemic needs statement_type, adoption and warrants; applicability, roles and attribution are the only extra keys.",
                 record_id,
             ))
             continue
         if epistemic.get("statement_type") not in STATEMENT_TYPES or epistemic.get("adoption") not in ADOPTION:
-            findings.append(Finding("epistemic.vocabulary", "statement_type or adoption is outside the experimental vocabulary.", record_id))
-        for key in ("role", "applicability"):
-            if key in epistemic and (not isinstance(epistemic.get(key), str) or not epistemic[key].strip()):
-                findings.append(Finding("epistemic.shape", f"{key} must be a non-empty string. It is not a universal enum.", record_id))
-        findings.extend(_warrant_findings(epistemic.get("warrant"), loaded, record_id, "warrant"))
-        if "warrants" in epistemic:
-            warrants = epistemic.get("warrants")
-            if not isinstance(warrants, list) or not warrants:
-                findings.append(Finding("epistemic.warrant", "warrants must be a non-empty list of warrant objects.", record_id))
-            else:
-                for index, warrant in enumerate(warrants):
-                    findings.extend(_warrant_findings(warrant, loaded, record_id, f"warrants[{index}]"))
+            findings.append(Finding("epistemic.vocabulary", "statement_type or adoption is outside the candidate vocabulary.", record_id))
+        if "applicability" in epistemic and not _text(epistemic["applicability"]):
+            findings.append(Finding("epistemic.shape", "applicability must be a non-empty string.", record_id))
+        roles = epistemic.get("roles", [])
+        if not isinstance(roles, list) or not all(_namespaced(item) for item in roles) or len(set(map(str, roles))) != len(roles):
+            findings.append(Finding(
+                "epistemic.role",
+                "roles are unique namespace:label strings. A namespace keeps consumer vocabulary out of the universal dimensions.",
+                record_id,
+            ))
+        attribution = epistemic.get("attribution", [])
+        if not isinstance(attribution, list) or not all(isinstance(item, str) for item in attribution):
+            findings.append(Finding("epistemic.attribution", "attribution must be a list of record ids or citations.", record_id))
+            attribution = []
+        for item in attribution:
+            if not _ground_ok(item, loaded):
+                findings.append(Finding("epistemic.attribution", f"Attribution {item} is not a record or a resolvable citation.", record_id))
+        warrants = epistemic.get("warrants")
+        if not isinstance(warrants, list) or not warrants:
+            findings.append(Finding(
+                "epistemic.warrant",
+                "warrants must be a non-empty list. Record an unresolved warrant when no grounds are known.",
+                record_id,
+            ))
+            continue
+        for index, warrant in enumerate(warrants):
+            label = f"warrants[{index}]"
+            findings.extend(_warrant_findings(warrant, loaded, record_id, label, current=True))
+            if isinstance(warrant, dict) and warrant.get("kind") in POSITIVE_WARRANTS and isinstance(warrant.get("grounds"), list):
+                for ground in warrant["grounds"]:
+                    if isinstance(ground, str) and any(_same_location(ground, item) for item in attribution):
+                        findings.append(Finding(
+                            "epistemic.attribution",
+                            f"{label} cites {ground}, which is listed as attribution. Where a claim was asserted is not proof of it.",
+                            record_id,
+                        ))
     return findings
 
 
-def _warrant_findings(warrant, loaded: Loaded, record_id: str, label: str) -> list[Finding]:
-    if not isinstance(warrant, dict) or set(warrant) != {"kind", "grounds"}:
-        return [Finding("epistemic.warrant", f"{label} needs kind and grounds, and no other keys.", record_id)]
+def _legacy_epistemic_findings(epistemic: dict, loaded: Loaded, record_id: str) -> list[Finding]:
+    allowed = {"statement_type", "warrant", "adoption", "warrants", "role", "applicability"}
+    if not {"statement_type", "warrant", "adoption"} <= set(epistemic) or not set(epistemic) <= allowed:
+        return [Finding(
+            "epistemic.shape",
+            "The earlier epistemic shape needs statement_type, warrant and adoption; warrants, role and applicability are its only extra keys.",
+            record_id,
+        )]
+    findings = []
+    if epistemic.get("statement_type") not in STATEMENT_TYPES or epistemic.get("adoption") not in ADOPTION:
+        findings.append(Finding("epistemic.vocabulary", "statement_type or adoption is outside the candidate vocabulary.", record_id))
+    for key in ("role", "applicability"):
+        if key in epistemic and not _text(epistemic.get(key)):
+            findings.append(Finding("epistemic.shape", f"{key} must be a non-empty string. It is not a universal enum.", record_id))
+    findings.extend(_warrant_findings(epistemic.get("warrant"), loaded, record_id, "warrant"))
+    if "warrants" in epistemic:
+        warrants = epistemic.get("warrants")
+        if not isinstance(warrants, list) or not warrants:
+            findings.append(Finding("epistemic.warrant", "warrants must be a non-empty list of warrant objects.", record_id))
+        else:
+            for index, warrant in enumerate(warrants):
+                findings.extend(_warrant_findings(warrant, loaded, record_id, f"warrants[{index}]"))
+    return findings
+
+
+def _text(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _namespaced(value) -> bool:
+    if not isinstance(value, str) or ":" not in value:
+        return False
+    namespace, label = value.split(":", 1)
+    return bool(namespace.strip()) and bool(label.strip()) and " " not in namespace
+
+
+def _same_location(ground: str, attribution: str) -> bool:
+    """Same record, or the same file with one anchor inside the other (a table and its row).
+
+    Different passages of one manuscript are different locations.
+    """
+    if ground == attribution:
+        return True
+    if ":" not in ground or ":" not in attribution:
+        return False
+    ground_file, _sep, ground_anchor = ground.partition("#")
+    cited_file, _sep, cited_anchor = attribution.partition("#")
+    if ground_file != cited_file:
+        return False
+    return ground_anchor.startswith(cited_anchor) or cited_anchor.startswith(ground_anchor)
+
+
+def _warrant_findings(warrant, loaded: Loaded, record_id: str, label: str, current: bool = False) -> list[Finding]:
+    keys = set(warrant) if isinstance(warrant, dict) else set()
+    if current:
+        shaped = isinstance(warrant, dict) and {"kind", "grounds", "rationale"} <= keys <= WARRANT_KEYS
+        message = f"{label} needs kind, grounds and rationale; applicability and target are optional."
+    else:
+        shaped = isinstance(warrant, dict) and keys == {"kind", "grounds"}
+        message = f"{label} needs kind and grounds, and no other keys."
+    if not shaped:
+        return [Finding("epistemic.warrant", message, record_id)]
     findings = []
     kind = warrant.get("kind")
     grounds = warrant.get("grounds")
     if kind not in WARRANT_KINDS:
-        findings.append(Finding("epistemic.vocabulary", f"{label} kind is outside the experimental vocabulary.", record_id))
+        findings.append(Finding("epistemic.vocabulary", f"{label} kind is outside the candidate vocabulary.", record_id))
+    if current:
+        if not _text(warrant.get("rationale")) or len(warrant["rationale"].strip()) < 20:
+            findings.append(Finding("epistemic.warrant", f"{label} needs a rationale of at least 20 characters.", record_id))
+        if "applicability" in warrant and not _text(warrant["applicability"]):
+            findings.append(Finding("epistemic.warrant", f"{label} applicability must be a non-empty string.", record_id))
+        if "target" in warrant and warrant["target"] not in loaded.by_id:
+            findings.append(Finding("epistemic.warrant", f"{label} target is not a record.", record_id))
     if not isinstance(grounds, list) or not all(isinstance(item, str) for item in grounds):
         findings.append(Finding("epistemic.grounds", f"{label} grounds must be a list of strings.", record_id))
         return findings
@@ -479,6 +646,72 @@ def _warrant_findings(warrant, loaded: Loaded, record_id: str, label: str) -> li
         if not _ground_ok(ground, loaded):
             findings.append(Finding("epistemic.grounds", f"Ground {ground} is not a record or a resolvable citation.", record_id))
     return findings
+
+
+def _warrant_references(epistemic) -> list[str]:
+    if not isinstance(epistemic, dict):
+        return []
+    warrants = []
+    if isinstance(epistemic.get("warrant"), dict):
+        warrants.append(epistemic["warrant"])
+    if isinstance(epistemic.get("warrants"), list):
+        warrants.extend(item for item in epistemic["warrants"] if isinstance(item, dict))
+    found = []
+    for warrant in warrants:
+        grounds = warrant.get("grounds") if isinstance(warrant.get("grounds"), list) else []
+        found.extend(item for item in grounds if isinstance(item, str) and ":" not in item)
+        if isinstance(warrant.get("target"), str):
+            found.append(warrant["target"])
+    return found
+
+
+def semantic_references(loaded: Loaded) -> list[tuple[str, str]]:
+    """(dependent, depended-on) pairs carried in metadata: warrant grounds and targets, linkage endpoints."""
+    pairs = []
+    for node in loaded.nodes:
+        if not isinstance(node, dict) or not isinstance(node.get("id"), str):
+            continue
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        for target in _warrant_references(metadata.get("epistemic")):
+            if target != node["id"]:
+                pairs.append((node["id"], target))
+        if node.get("type") == "Linkage":
+            for endpoint in _linkage_endpoints(node) or []:
+                pairs.append((node["id"], endpoint))
+    return pairs
+
+
+def epistemic_migration(loaded: Loaded) -> dict:
+    """Lossless map of the earlier shape to the uniform collection. Read-only.
+
+    warrant then warrants become one warrants list in that order; each gets a
+    rationale stating it was migrated, so nothing is invented about its grounds.
+    A free role becomes roles ["source:<role>"], preserving source terminology.
+    """
+    changes, records = [], []
+    for node in loaded.nodes:
+        if not isinstance(node, dict):
+            continue
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        epistemic = metadata.get("epistemic")
+        if not isinstance(epistemic, dict) or "warrant" not in epistemic:
+            continue
+        old = [epistemic["warrant"]] + list(epistemic.get("warrants") or [])
+        migrated = {key: deepcopy(epistemic[key]) for key in ("statement_type", "adoption", "applicability") if key in epistemic}
+        migrated["warrants"] = [
+            {**deepcopy(item), "rationale": "Migrated without change from the earlier epistemic shape; review the rationale."}
+            if isinstance(item, dict) else deepcopy(item)
+            for item in old
+        ]
+        if _text(epistemic.get("role")):
+            migrated["roles"] = ["source:" + epistemic["role"].strip()]
+        record_id = node.get("id")
+        records.append(record_id)
+        change = {"op": "update_record", "id": record_id, "patch": {"metadata": {"epistemic": migrated}}}
+        if foundation_governed(node, loaded.by_id):
+            change["foundation_change"] = True
+        changes.append(change)
+    return {"records": records, "changes": changes}
 
 
 def _foundation_ids(loaded: Loaded, record_id: str) -> set[str]:
@@ -733,6 +966,25 @@ def foundation_contract(loaded: Loaded, foundation_id: str, projection: dict) ->
             if isinstance(node, dict):
                 info = {"id": target, "type": node.get("type")}
                 if node.get(retirement.get("field")) == retirement.get("value"):
+                    info["retired"] = True
+            else:
+                info = {"id": target, "missing": True}
+            endpoints[target] = info
+    # Linkage endpoints and warrant references are meaning too: record the
+    # identity of each one outside this foundation, as for edge targets.
+    for record_id, record in records.items():
+        node = by_id.get(record_id, {})
+        metadata = node.get("metadata") if isinstance(node.get("metadata"), dict) else {}
+        referenced = list(_warrant_references(metadata.get("epistemic")))
+        if node.get("type") == "Linkage":
+            referenced.extend(_linkage_endpoints(node) or [])
+        for target in referenced:
+            if target in records or target in endpoints:
+                continue
+            other = by_id.get(target)
+            if isinstance(other, dict):
+                info = {"id": target, "type": other.get("type")}
+                if other.get(retirement.get("field")) == retirement.get("value"):
                     info["retired"] = True
             else:
                 info = {"id": target, "missing": True}
@@ -1477,6 +1729,12 @@ def analyse_impact(loaded: Loaded, record_id: str, change_kind: str) -> dict:
             incoming.setdefault(target, []).append(source)
             continue
         invalid_edges.append((source if isinstance(source, str) else "", target if isinstance(target, str) else "", rel_id))
+    # Semantic dependencies beyond depends_on: a claim whose warrant cites
+    # this record as grounds or target, and a linkage that has it as an
+    # endpoint. Attribution is provenance, not a dependency of content.
+    for source, target in semantic_references(loaded):
+        if target in loaded.by_id and source in loaded.by_id:
+            incoming.setdefault(target, []).append(source)
     affected, cyclic = _dependant_closure(record_id, incoming)
     affected_set = set(affected)
     if cyclic:
@@ -1655,6 +1913,8 @@ def migration_plan(loaded: Loaded, target: str) -> dict:
         "rollback_blocked": bool(blocking) if current == "2.1.0" and target == "2.0.0" else rollback_blocked,
         "steps": steps,
         "alias_migration": alias_migration(loaded),
+        "epistemic_migration": epistemic_migration(loaded),
+        "linkage_migration": linkage_migration(loaded),
         "rollback": [
             "Set imk.json and metamodel.json back together.",
             "Rollback is safe when blocking_records is empty.",

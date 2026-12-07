@@ -107,5 +107,11 @@ Put the claim itself in `description`; never a note about the source row.
 Do not write `metadata.statement`; if a record still has one that differs
 from the description, ask the author which wording states the meaning.
 A new metadata field must first be classified in `semantic_projection`.
+Give each claim a `warrants` list with kind, grounds and rationale; when no
+grounds are known, say so with an `unresolved` warrant rather than inventing one.
+Put where a claim was asserted (a status row) in `attribution`, never in grounds.
+Express consumer vocabulary as `namespace:label` roles. Link the nearest
+entities, one linkage per pair with both directions inside it; keep an n-ary
+relation only for meaning that no pair states.
 OQ-003 through OQ-007 are open in `meta/open-questions.md`. Do not treat the
 candidate as a release.

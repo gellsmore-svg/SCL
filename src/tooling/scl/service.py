@@ -907,7 +907,7 @@ class ModelService:
             if proposal["base_revision"] != self.revision:
                 raise ServiceError("revision.conflict", "The proposal's base is not the live model; rebase it with update_proposal, then inspect it.",
                                    proposal_id, retryable=True)
-            loaded, _impact = apply_changes(self.storage.load(), proposal, "pending-review")
+            loaded, impact = apply_changes(self.storage.load(), proposal, "pending-review")
             findings = candidate_findings(loaded)
             time = {"mode": "proposal", "base_revision": self.revision}
             proposal_info = {"proposal_id": proposal_id, "proposal_revision": proposal_revision(proposal),
@@ -920,7 +920,8 @@ class ModelService:
                 raise ServiceError("record.type", "intent must name an Intent.", intent)
             if loaded.by_id[intent].get("status") == "retired":
                 raise ServiceError("record.retired", "That Intent is retired at this time; it is not part of the active graph.", intent)
-        report = intent_coverage(loaded, intent)
+        report = intent_coverage(loaded, intent, set(impact.get("affected_records", [])) if proposal_info else None,
+                                 proposal_id if proposal_info else None)
         data = {"intents": self._page(report["intents"], offset, limit), "cycles": report["cycles"],
                 "note": report["note"], "time": _public_time(time)}
         if proposal_info is not None:

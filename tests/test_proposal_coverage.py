@@ -101,11 +101,18 @@ class ProposalCoverageTests(unittest.TestCase):
                                                  "state": "proposed", "candidate_valid": True, "candidate_findings": 0})
         self.assertEqual(candidate["time"]["mode"], "proposal")
         rows = {row["id"]: row for row in candidate["intents"]["items"]}
-        self.assertEqual((rows["intent-root"]["coverage"], rows["intent-root"]["product_ready"]), ("descendant", True))
+        self.assertEqual((rows["intent-root"]["coverage"], rows["intent-root"]["traceable"]), ("descendant", True))
+        # Until it is committed, the proposal itself blocks readiness (#78).
+        self.assertFalse(rows["intent-root"]["product_ready"])
+        self.assertTrue(all(b["kind"] == "uncommitted" for b in rows["intent-root"]["blockers"]))
         revision = self.service.execute("get_model_revision")["model_revision"]
         self.service.execute("approve_change", proposal_id=proposed["proposal_id"], identity="test-reviewer", expected_revision=revision)
         self.assertEqual(self.service.execute("commit_change", proposal_id=proposed["proposal_id"], expected_revision=revision)["status"], "ok")
-        self.assertEqual(self.coverage()["intents"]["items"], candidate["intents"]["items"])
+        # Coverage and traceability are the same after commit; only the uncommitted blockers go.
+        strip = lambda items: [{k: v for k, v in row.items() if k not in {"blockers", "product_ready"}} for row in items]
+        committed = self.coverage()["intents"]["items"]
+        self.assertEqual(strip(committed), strip(candidate["intents"]["items"]))
+        self.assertTrue(all(row["product_ready"] and not row["blockers"] for row in committed))
 
     def test_an_incomplete_candidate_is_reported_with_its_validity(self):
         changes = first_proposal()

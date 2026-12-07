@@ -234,10 +234,20 @@ local coverage.
 - its direct Outcomes, and its descendant Outcomes with the Intents they come through (a diamond is counted once);
 - declared gaps, uncovered leaves, and Outcomes with no Model that a Requirement specifies;
 - any refinement cycle;
-- `product_ready`.
+- `traceable`, `blockers` and `product_ready`.
 
-A subtree is product-ready only when every leaf has a traceable Outcome,
-nothing in it declares a gap, and no cycle touches it. Coverage is evidence
+A subtree is `traceable` when every leaf has a traceable Outcome, nothing in
+it declares a gap, and no cycle touches it. It is `product_ready` only when
+it is traceable and nothing blocks the records in its chain (its Intents,
+their Outcomes, the Models serving them and the Requirements specifying
+those). `blockers` lists each one with its kind (#78):
+- `open-question`: an unresolved question whose `Blocks` names that record;
+- `proposed`: a record not yet integrated;
+- `uncommitted`: a record that an uncommitted proposal adds or changes;
+- `declared-gap`, `uncovered-leaf`, `untraced-outcome` and `cycle`.
+
+A question counts as unresolved unless its status is `resolved` or `closed`.
+Free text in `Blocks` that names no record blocks nothing. Coverage is evidence
 of traceability, not proof that the parent purpose is fulfilled. The report
 says so. Retired Intents are outside the active graph, and `as_of` reads the
 graph recorded at that time. With `proposal_id`, the report covers an open

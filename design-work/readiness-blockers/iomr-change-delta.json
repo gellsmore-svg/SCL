@@ -1,0 +1,5 @@
+{
+  "purpose": "#78: amends the acceptance of requirement-intent-recursive-outcome-coverage inside the open proposal-5dbad8f809ee533e576b07d8 (the record is uncommitted there).",
+  "requirement": "requirement-intent-recursive-outcome-coverage",
+  "appended_acceptance": "Product readiness is reported apart from traceability and lists its blockers: unresolved open questions naming a record in the subtree's chain, records not yet integrated (including those of an uncommitted proposal), declared gaps, uncovered leaves, untraced Outcomes and cycles."
+}

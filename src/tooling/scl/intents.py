@@ -8,8 +8,12 @@ things apart:
 - coverage: direct Outcomes, Outcomes of subordinate Intents, both or none;
 - traceability: each covering Outcome reaches a Model that a Requirement
   specifies;
-- readiness: every leaf purpose in the subtree is covered by a traceable
-  Outcome, no Intent in it declares a gap, and no refinement cycle touches it.
+- traceable: every leaf purpose in the subtree is covered by a traceable
+  Outcome, no Intent in it declares a gap, and no refinement cycle touches it;
+- readiness: traceable, and nothing blocks the subtree's chain (its Intents,
+  their Outcomes, the Models serving them and the Requirements specifying
+  those): no unresolved open question names a record in it in `Blocks`, and
+  no record in it is still `proposed` (#78). Blockers are listed with reasons.
 
 Reachability is evidence of traceability, not proof that a parent's purpose
 is sufficiently fulfilled; that stays a matter for review. Retired records
@@ -18,7 +22,12 @@ an external contribution is not local coverage.
 """
 from __future__ import annotations
 
+import re
+
 from scl.model import refinement_cycles
+
+RESOLVED = {"resolved", "closed"}
+_ID = re.compile(r"[a-z][a-z0-9-]*")
 
 NOTE = ("product_ready reports intent coverage readiness. Structural conformance and fulfilment "
         "require their own validation and review.")
@@ -28,7 +37,10 @@ def _active(node) -> bool:
     return isinstance(node, dict) and node.get("status") != "retired"
 
 
-def intent_coverage(loaded, root: str | None = None) -> dict:
+def intent_coverage(loaded, root: str | None = None, pending: set[str] | None = None, proposal: str | None = None) -> dict:
+    """`pending`: records an uncommitted proposal adds or changes. They are not
+    part of the model until it is approved and committed, so they block
+    readiness of any subtree whose chain contains them."""
     by_id = {node["id"]: node for node in loaded.nodes if isinstance(node, dict) and isinstance(node.get("id"), str)}
     intents = sorted(rid for rid, node in by_id.items() if node.get("type") == "Intent" and _active(node))
     intent_set = set(intents)
@@ -37,6 +49,7 @@ def intent_coverage(loaded, root: str | None = None) -> dict:
     direct: dict[str, list[str]] = {rid: [] for rid in intents}
     served_by: dict[str, list[str]] = {}
     specified: set[str] = set()
+    specifies: dict[str, list[str]] = {}
     for rel in loaded.relationships:
         if not isinstance(rel, dict):
             continue
@@ -52,6 +65,7 @@ def intent_coverage(loaded, root: str | None = None) -> dict:
             served_by.setdefault(target, []).append(source)
         elif kind == "specifies" and by_id[source].get("type") == "Requirement":
             specified.add(target)
+            specifies.setdefault(target, []).append(source)
     for table in (children, direct):
         for key in table:
             table[key] = sorted(set(table[key]))
@@ -75,6 +89,25 @@ def intent_coverage(loaded, root: str | None = None) -> dict:
                     pending.append(child)
         return sorted(seen)
 
+    blocking: dict[str, list[str]] = {}
+    for question in getattr(loaded, "questions", []) or []:
+        if not isinstance(question, dict) or str(question.get("Status", "")).lower() in RESOLVED:
+            continue
+        for token in set(_ID.findall(str(question.get("Blocks", "")))):
+            if token in by_id:
+                blocking.setdefault(token, []).append(str(question.get("ID")))
+
+    def chain(members: list[str]) -> list[str]:
+        """The subtree's Intents, their Outcomes, the Models serving them and the Requirements specifying those."""
+        found = set(members)
+        for intent in members:
+            for outcome in direct[intent]:
+                found.add(outcome)
+                for model in served_by.get(outcome, []):
+                    found.add(model)
+                    found.update(specifies.get(model, []))
+        return sorted(found)
+
     rows = []
     chosen = intents if root is None else subtree(root)
     for intent in chosen:
@@ -91,6 +124,16 @@ def intent_coverage(loaded, root: str | None = None) -> dict:
         has_direct, has_descendant = bool(direct[intent]), bool(descendant_outcomes)
         coverage = "both" if has_direct and has_descendant else "direct" if has_direct else "descendant" if has_descendant else "none"
         blocked = sorted(set(members) & cyclic)
+        records = chain(members)
+        is_traceable = not (uncovered or declared or untraced or blocked)
+        blockers = [{"kind": "open-question", "id": qid, "record": rid}
+                    for rid in records for qid in sorted(set(blocking.get(rid, [])))]
+        blockers += [{"kind": "proposed", "id": rid} for rid in records if by_id[rid].get("status") == "proposed"]
+        blockers += [{"kind": "uncommitted", "id": rid, "proposal": proposal} for rid in records if rid in (pending or set())]
+        blockers += [{"kind": "declared-gap", "id": rid} for rid in declared]
+        blockers += [{"kind": "uncovered-leaf", "id": rid} for rid in uncovered]
+        blockers += [{"kind": "untraced-outcome", "id": rid} for rid in untraced]
+        blockers += [{"kind": "cycle", "id": rid} for rid in blocked]
         rows.append({
             "id": intent,
             "status": by_id[intent].get("status"),
@@ -104,6 +147,8 @@ def intent_coverage(loaded, root: str | None = None) -> dict:
             "uncovered_leaves": uncovered,
             "untraced_outcomes": untraced,
             "in_cycle": blocked,
-            "product_ready": not (uncovered or declared or untraced or blocked),
+            "traceable": is_traceable,
+            "blockers": blockers,
+            "product_ready": is_traceable and not blockers,
         })
     return {"intents": rows, "cycles": cycles, "note": NOTE}

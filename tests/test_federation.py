@@ -207,6 +207,36 @@ class FederationTests(unittest.TestCase):
         self.assertEqual(review["beta::outcome-core"]["result"], "unknown")
         self.assertEqual((self.roots["a"] / "knowledge/relationships/links.json").read_bytes(), links)
 
+    def retire_delta_core(self, when):
+        self.commit("d", [{"op": "retire_record", "id": "intent-core", "superseded_by": "intent-core-two",
+                           "reason": "Superseded by a clearer statement of purpose."},
+                          {"op": "remove_relationship", "id": "outcome-core-delivers-intent-core",
+                           "reason": "The outcome moves to the successor purpose."},
+                          {"op": "add_relationship", "relationship": {"type": "delivers", "from": "outcome-core", "to": "intent-core-two",
+                                                                      "rationale": "The outcome realises the successor purpose."}}],
+                    when, "Retire delta's original purpose")
+
+    def test_another_suppliers_retirement_does_not_blind_a_cyclic_supplier_review(self):
+        # Found by the #89 C federation rehearsal: beta links back into alpha,
+        # so its collective graph re-enters alpha. Delta's retirement, reached
+        # only through alpha's own contribution, made beta's review "unknown".
+        self.commit("b", [contribution("alpha::intent-core")], at(9, 30), "Beta links back to alpha")
+        self.commit("d", [{"op": "add_record", "record": {"id": "intent-core-two", "type": "Intent", "name": "delta clearer purpose",
+                                                          "description": "Why delta exists, stated more clearly.", "status": "planned",
+                                                          "metadata": {"basis": "stated", "gaps": "Outcome to follow."}}}],
+                    at(9, 40), "Delta history begins")
+        self.commit("a", [contribution("beta::intent-core"), contribution("delta::intent-core")], at(10), "Alpha links")
+        self.retire_delta_core(at(10, 30))
+        self.clock.now = at(11)
+        rows = {r["from"]: r for r in self.service["a"].execute("review_contributions")["data"]["contributions"]}
+        self.assertEqual(rows["delta::intent-core"]["result"], "retired")
+        self.assertEqual(rows["beta::intent-core"]["result"], "unaffected", rows["beta::intent-core"].get("reason"))
+        # A real change in beta's own scope is still seen.
+        self.commit("b", [contribution("gamma::intent-core")], at(11, 10), "Beta gains a dependency")
+        self.clock.now = at(11, 30)
+        rows = {r["from"]: r for r in self.service["a"].execute("review_contributions")["data"]["contributions"]}
+        self.assertEqual(rows["beta::intent-core"]["result"], "affected", rows["beta::intent-core"].get("reason"))
+
     def test_review_separates_unrelated_and_material_supplier_changes(self):
         # Beta's recorded history begins before alpha links to it, so its meaning at link time is known.
         self.commit("b", [{"op": "update_record", "id": "intent-spare", "patch": {"description": "Beta's second purpose."}}],

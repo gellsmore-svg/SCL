@@ -113,5 +113,12 @@ Put where a claim was asserted (a status row) in `attribution`, never in grounds
 Express consumer vocabulary as `namespace:label` roles. Link the nearest
 entities, one linkage per pair with both directions inside it; keep an n-ary
 relation only for meaning that no pair states.
+History is recorded on every commit. A `references` link needs no pin: a
+realisation follows current meaning. To see earlier understanding, pass `as_of`
+(a date means the end of that local date; `timezone` defaults to UTC), or use
+`get_history` and `diff_history`. Never add a pin or baseline to keep history.
+Move a legacy pin only through `plan_pin_migration` and a reviewed proposal.
+A product that needs a fixed baseline asks for `export_model`. An incomplete
+context cannot be validated or exported as conforming.
 OQ-003 through OQ-007 are open in `meta/open-questions.md`. Do not treat the
 candidate as a release.

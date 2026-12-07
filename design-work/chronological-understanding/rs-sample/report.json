@@ -1,0 +1,384 @@
+{
+  "adoption_preserved": {
+    "proposition-admissibility": {
+      "attribution_now": 1,
+      "now": "adopted",
+      "statement_type": [
+        "inference",
+        "inference"
+      ],
+      "then": "adopted",
+      "warrant_kinds_now": [
+        "unresolved"
+      ]
+    },
+    "proposition-admissibility-created": {
+      "attribution_now": 1,
+      "now": "provisional",
+      "statement_type": [
+        "hypothesis",
+        "hypothesis"
+      ],
+      "then": "provisional",
+      "warrant_kinds_now": [
+        "unresolved",
+        "unresolved"
+      ]
+    },
+    "proposition-coherence-not-truth": {
+      "attribution_now": 1,
+      "now": "rejected",
+      "statement_type": [
+        "hypothesis",
+        "hypothesis"
+      ],
+      "then": "rejected",
+      "warrant_kinds_now": [
+        "unresolved"
+      ]
+    },
+    "proposition-created-world": {
+      "attribution_now": 1,
+      "now": "adopted",
+      "statement_type": [
+        "premise",
+        "premise"
+      ],
+      "then": "adopted",
+      "warrant_kinds_now": [
+        "unresolved"
+      ]
+    },
+    "proposition-relational-primacy": {
+      "attribution_now": 1,
+      "now": "provisional",
+      "statement_type": [
+        "hypothesis",
+        "hypothesis"
+      ],
+      "then": "provisional",
+      "warrant_kinds_now": [
+        "unresolved",
+        "unresolved"
+      ]
+    },
+    "proposition-runtime-order": {
+      "attribution_now": 0,
+      "now": "undetermined",
+      "statement_type": [
+        "definition",
+        "definition"
+      ],
+      "then": "undetermined",
+      "warrant_kinds_now": [
+        "unresolved"
+      ]
+    }
+  },
+  "book_diff_14_30_to_current": [],
+  "claim": {
+    "as_of_13_30": {
+      "adoption": "undetermined",
+      "applicability": "created runtime order",
+      "role": "working definition",
+      "statement_type": "definition",
+      "warrant": {
+        "grounds": [],
+        "kind": "unresolved"
+      }
+    },
+    "current": {
+      "adoption": "undetermined",
+      "applicability": "created runtime order",
+      "roles": [
+        "rs:working definition"
+      ],
+      "statement_type": "definition",
+      "warrants": [
+        {
+          "grounds": [],
+          "kind": "unresolved",
+          "rationale": "No grounds for this claim are cited yet; adoption is unchanged."
+        }
+      ]
+    },
+    "description_unchanged": true,
+    "id": "proposition-runtime-order"
+  },
+  "classification": {
+    "as_of_14_30": {
+      "book.reading:proposition-relational-primacy": [
+        "book-provisional"
+      ],
+      "research.reading:proposition-relational-primacy": [
+        "research-provisional"
+      ]
+    },
+    "current": {
+      "book.reading:proposition-relational-primacy": [
+        "book-adopted"
+      ],
+      "research.reading:proposition-relational-primacy": [
+        "research-provisional"
+      ]
+    }
+  },
+  "classification_valid": {
+    "as_of_14_30": "valid",
+    "current": "valid"
+  },
+  "contexts": {
+    "realisation-book": {
+      "as_of_13_30": {
+        "complete": true,
+        "foundations": {
+          "foundation-relational-substrate": "169c6d2bbe1b9e7cd20a105dfb5ece96dd4d4f7aee7db582a091920d485f636b"
+        },
+        "identity": "9e3f4c722eb6b80cd42d2be3cccfe84ef3ca96c95425e279b61e487b86fe2f7a",
+        "local_revision": "abddce5455439e67303b0084277df5b8d07b9485b1c68734045164d0ff8c5fa5",
+        "mode": "as_of",
+        "sources": {
+          "cbo-alevel": "verified",
+          "cbo-bachelors": "verified",
+          "cbo-second-edition": "verified"
+        },
+        "status": "resolved",
+        "transaction": 1,
+        "unavailable": []
+      },
+      "as_of_14_30": {
+        "complete": true,
+        "foundations": {
+          "foundation-relational-substrate": "bdcdaaff709d697d4685e71029260cf2c1534bff53a700230891c3a3176f15f8"
+        },
+        "identity": "cca7505576d3c350e7b1e171503ada6bd5d6c0ec6020fb1dfe9aff215e4b8182",
+        "local_revision": "abddce5455439e67303b0084277df5b8d07b9485b1c68734045164d0ff8c5fa5",
+        "mode": "as_of",
+        "sources": {
+          "cbo-alevel": "verified",
+          "cbo-bachelors": "verified",
+          "cbo-second-edition": "verified"
+        },
+        "status": "resolved",
+        "transaction": 2,
+        "unavailable": []
+      },
+      "current": {
+        "complete": true,
+        "foundations": {
+          "foundation-relational-substrate": "bdcdaaff709d697d4685e71029260cf2c1534bff53a700230891c3a3176f15f8"
+        },
+        "identity": "cca7505576d3c350e7b1e171503ada6bd5d6c0ec6020fb1dfe9aff215e4b8182",
+        "local_revision": "abddce5455439e67303b0084277df5b8d07b9485b1c68734045164d0ff8c5fa5",
+        "mode": "current",
+        "sources": {
+          "cbo-alevel": "current",
+          "cbo-bachelors": "current",
+          "cbo-second-edition": "current"
+        },
+        "status": "resolved",
+        "transaction": 3,
+        "unavailable": []
+      },
+      "validate_as_of_13_30": "valid",
+      "validate_current": "valid"
+    },
+    "realisation-research": {
+      "as_of_13_30": {
+        "complete": true,
+        "foundations": {
+          "foundation-relational-substrate": "169c6d2bbe1b9e7cd20a105dfb5ece96dd4d4f7aee7db582a091920d485f636b"
+        },
+        "identity": "6460b14a49e2f24e4ab8e0ab0c2baafbb2a75815522d8ea80dd31eb4338162bc",
+        "local_revision": "97905d8f9e42123f7488731f73307a14bb7da145193957c73b48400a2a48e02a",
+        "mode": "as_of",
+        "sources": {
+          "cbo-alevel": "verified",
+          "cbo-bachelors": "verified",
+          "cbo-second-edition": "verified"
+        },
+        "status": "resolved",
+        "transaction": 1,
+        "unavailable": []
+      },
+      "as_of_14_30": {
+        "complete": true,
+        "foundations": {
+          "foundation-relational-substrate": "bdcdaaff709d697d4685e71029260cf2c1534bff53a700230891c3a3176f15f8"
+        },
+        "identity": "19a8fbfc7bc83173193ff18eaa7c9655b5e1218475287f2262626d724694f151",
+        "local_revision": "97905d8f9e42123f7488731f73307a14bb7da145193957c73b48400a2a48e02a",
+        "mode": "as_of",
+        "sources": {
+          "cbo-alevel": "verified",
+          "cbo-bachelors": "verified",
+          "cbo-second-edition": "verified"
+        },
+        "status": "resolved",
+        "transaction": 2,
+        "unavailable": []
+      },
+      "current": {
+        "complete": true,
+        "foundations": {
+          "foundation-relational-substrate": "bdcdaaff709d697d4685e71029260cf2c1534bff53a700230891c3a3176f15f8"
+        },
+        "identity": "20aedc729a2f7f04ac5b06b16d1c2e12170f5bdc4aef47c225e6151efebae240",
+        "local_revision": "a0eb933de6ec1b99667da86eb4d64e144abc737793ad8bd8528f0e88265688d4",
+        "mode": "current",
+        "sources": {
+          "cbo-alevel": "current",
+          "cbo-bachelors": "current",
+          "cbo-second-edition": "current"
+        },
+        "status": "resolved",
+        "transaction": 3,
+        "unavailable": []
+      },
+      "validate_as_of_13_30": "valid",
+      "validate_current": "valid"
+    }
+  },
+  "copied": [
+    "imk.json",
+    "classification.json",
+    "TRACEABILITY.md",
+    "meta",
+    "revisions",
+    ".scl/proposals",
+    ".scl/receipts",
+    "books/coherent-biblical-ontology-bachelors.md",
+    "books/coherent-biblical-ontology-a-level.md",
+    "constraint-lab/tests/test_engine.py",
+    "books/coherent-biblical-ontology-second-edition.md",
+    "docs/REQUIREMENTS-tester.md",
+    "docs/REQUIREMENTS-developer.md",
+    "docs/REQUIREMENTS-power-user.md"
+  ],
+  "dated_before_history": {
+    "message": "No chronology is recorded for this model yet. Its earlier meaning is unavailable. The current model was not returned.",
+    "record_id": "",
+    "rule": "history.unavailable"
+  },
+  "diff_13_30_to_current": [
+    [
+      "records",
+      "linkage-primacy-runtime",
+      "changed"
+    ],
+    [
+      "records",
+      "proposition-admissibility",
+      "changed"
+    ],
+    [
+      "records",
+      "proposition-admissibility-created",
+      "changed"
+    ],
+    [
+      "records",
+      "proposition-coherence-not-truth",
+      "changed"
+    ],
+    [
+      "records",
+      "proposition-created-world",
+      "changed"
+    ],
+    [
+      "records",
+      "proposition-relational-primacy",
+      "changed"
+    ],
+    [
+      "records",
+      "proposition-runtime-order",
+      "changed"
+    ],
+    [
+      "records",
+      "requirement-research-local",
+      "changed"
+    ]
+  ],
+  "git_in_scratch": false,
+  "history": {
+    "begins": "2026-12-07T13:00:00.000000Z",
+    "gaps": [],
+    "transactions": 3,
+    "verified": true
+  },
+  "linkage_surface": [
+    "linkage-admissibility-primacy",
+    "linkage-levels",
+    "linkage-primacy-runtime"
+  ],
+  "pending_proposals_after": 37,
+  "pending_proposals_before": 37,
+  "plan": {
+    "history": "unrecorded",
+    "references": [
+      {
+        "archive": "partial",
+        "meaning": "unknown",
+        "pin": {
+          "compatibility": "compatible",
+          "revision": "b44a19a995b9f783e5c9359477151b6be8c7576fbba195a8b9ba12e5274f1334"
+        },
+        "realisation": "realisation-book",
+        "recorded": null,
+        "undated_reason": "This project has no recorded chronology."
+      },
+      {
+        "archive": "partial",
+        "meaning": "unknown",
+        "pin": {
+          "compatibility": "exact",
+          "revision": "b44a19a995b9f783e5c9359477151b6be8c7576fbba195a8b9ba12e5274f1334"
+        },
+        "realisation": "realisation-delivery",
+        "recorded": null,
+        "undated_reason": "This project has no recorded chronology."
+      },
+      {
+        "archive": "partial",
+        "meaning": "unknown",
+        "pin": {
+          "compatibility": "exact",
+          "revision": "d71d549807703d1052271b6bb3689ee200f55d5a2c67fa17fe9b511eb7f95726"
+        },
+        "realisation": "realisation-research",
+        "recorded": null,
+        "undated_reason": "This project has no recorded chronology."
+      },
+      {
+        "archive": "partial",
+        "meaning": "unknown",
+        "pin": {
+          "compatibility": "exact",
+          "revision": "b44a19a995b9f783e5c9359477151b6be8c7576fbba195a8b9ba12e5274f1334"
+        },
+        "realisation": "realisation-verification",
+        "recorded": null,
+        "undated_reason": "This project has no recorded chronology."
+      }
+    ]
+  },
+  "reviewer": "scratch-demonstration",
+  "rs_checkout": {
+    "path_name": "RS-metamodel-review"
+  },
+  "t1": {
+    "recorded_at": "2026-12-07T13:00:00.000000Z",
+    "seq": 1
+  },
+  "t2": {
+    "recorded_at": "2026-12-07T14:00:00.000000Z",
+    "seq": 2
+  },
+  "t3": {
+    "recorded_at": "2026-12-07T15:00:00.000000Z",
+    "seq": 3
+  }
+}

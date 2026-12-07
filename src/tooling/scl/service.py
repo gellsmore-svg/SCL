@@ -24,10 +24,12 @@ OPERATIONS = {
     "get_context": "Discover scoped project context, governance and operations.",
     "get_api_schema": "Discover exact parameters for an API operation without MCP.",
     "get_metamodel": "Read record and relationship constraints.",
-    "find_records": "Find reusable records, with bounded pagination. A realisation limits the result to that context.",
-    "get_record": "Read a record by stable identity. A revision or realisation reads the verified pin and does not fall back to the live record.",
-    "get_trace": "Read the upstream trace to Intent. A realisation keeps only records in that context.",
-    "get_dependants": "Inspect records affected by a dependency change. A realisation keeps only records in that resolved context.",
+    "find_records": "Find reusable records, with bounded pagination. A realisation limits the result to that context. as_of searches the recorded state at that date or time.",
+    "get_record": "Read a record by stable identity. as_of reads the meaning recorded at that date or time and never falls back to the current record. A revision or realisation reads the verified pin and does not fall back to the live record.",
+    "get_history": "Read the recorded chronology of committed transactions, optionally for one record, relationship, source or question id.",
+    "diff_history": "Compare the model, or one realisation's context, at two dates or times (to_as_of omitted means current). Reports added, removed and changed records, relationships, sources and questions.",
+    "get_trace": "Read the upstream trace to Intent. A realisation keeps only records in that context. as_of reads the recorded state at that date or time.",
+    "get_dependants": "Inspect records affected by a dependency change. A realisation keeps only records in that resolved context. as_of reads the recorded state at that date or time.",
     "get_model_revision": "Read the current optimistic concurrency token.",
     "propose_change": "Store a coherent change set and validate its complete candidate.",
     "update_proposal": "Replace or rebase a proposal; invalidate earlier approval.",
@@ -48,18 +50,20 @@ OPERATIONS = {
     "add_question": "Compile one open question into the single project register.",
     "update_question": "Revise one open question already in the register.",
     "list_questions": "Read the single open-question register.",
-    "validate_model": "Validate a product model and its question register, without framework release checks.",
+    "validate_model": "Validate a product model and its question register, without framework release checks. as_of validates the recorded model at that date or time; realisation validates one complete context.",
     "validate_scopes": "Report domain, linkage, global and whole-model validity separately.",
-    "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change.",
+    "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
-    "get_classification": "Read consumer label groups and assignments.",
-    "validate_classification": "Validate label configuration and assignments without changing the model.",
+    "export_model": "Return an optional validated portable JSON export of the model, or one realisation's context, at current or a recorded date. Refuses an invalid model or incomplete context. Ordinary reads never create one; this does not write.",
+    "plan_pin_migration": "Dry-run the explicit migration of legacy pinned references: archive status, meaning compared with current, recorded dates if any, and the changes to propose. This does not write.",
+    "get_classification": "Read consumer label groups and assignments. as_of reads the classification recorded at that date or time.",
+    "validate_classification": "Validate label configuration and assignments without changing the model. as_of validates the recorded classification against the model at that date or time.",
     "put_classification": "Store a valid consumer classification file outside the semantic revision.",
 }
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
-                   "get_dependants", "get_model_revision", "get_proposal", "preview_change", "validate_proposal",
+                   "get_dependants", "get_model_revision", "get_history", "diff_history", "get_proposal", "preview_change", "validate_proposal",
                    "list_questions", "validate_model", "validate_scopes", "analyse_impact",
-                   "plan_metamodel_migration", "get_classification", "validate_classification"}
+                   "plan_metamodel_migration", "plan_pin_migration", "export_model", "get_classification", "validate_classification"}
 
 
 def proposal_revision(proposal):
@@ -67,8 +71,11 @@ def proposal_revision(proposal):
 
 
 class ModelService:
-    def __init__(self, root: Path, *, storage: Storage | None = None, approval=None):
+    def __init__(self, root: Path, *, storage: Storage | None = None, approval=None, clock=None):
+        from datetime import datetime, timezone
+
         self.storage = storage or JsonStorage(root)
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.root = self.storage.root
         self.approval = approval if approval is not None else verifier_from_environment(self.root)
         self.revision = None
@@ -142,7 +149,7 @@ class ModelService:
         if meta.get("version") == "2.1.0":
             meta["record_conventions"].update({
                 "Foundation": "shared context addressed by metadata.authority",
-                "Realisation": "purpose-specific context; references a foundation with a pin",
+                "Realisation": "purpose-specific context; references a foundation by identity, no pin required; reads choose the time with as_of",
                 "Domain": "organisational context, not a truth value",
                 "Linkage": "metadata.endpoints and metadata.relations; domains are derived from ownership",
                 "Proposition": "a claim that is not forced into the Intent to Requirement chain",
@@ -160,14 +167,16 @@ class ModelService:
         return {"items": items[offset:offset+limit], "total": len(items),
                 "next_offset": offset+limit if offset+limit < len(items) else None}
 
-    def _scoped_view(self, loaded, realisation: str | None, record_id: str = ""):
+    def _scoped_view(self, loaded, realisation: str | None, record_id: str = "", time: dict | None = None):
         from scl.foundations import context_view
 
         if realisation is None:
             return None
         if realisation not in loaded.by_id or loaded.by_id[realisation].get("type") != "Realisation":
+            if (time or {}).get("mode") == "as_of":
+                raise ServiceError("history.absent", "That realisation was not part of the recorded model at this cutoff. The current model was not returned.", record_id)
             raise ServiceError("revision.unavailable", "That realisation is not in the model. The live record was not returned.", record_id)
-        view = context_view(loaded, realisation)
+        view = context_view(loaded, realisation, time)
         if view is None:
             raise ServiceError("revision.unavailable", "That realisation is not in the model. The live record was not returned.", record_id)
         return view
@@ -180,9 +189,9 @@ class ModelService:
             return None
         return realisation
 
-    def _resolved_view(self, loaded, realisation: str, record_id: str = ""):
+    def _resolved_view(self, loaded, realisation: str, record_id: str = "", time: dict | None = None):
         """A resolved view or a typed error. An unresolved context is never read as success."""
-        view = self._scoped_view(loaded, realisation, record_id)
+        view = self._scoped_view(loaded, realisation, record_id, time)
         if view["status"] != "resolved":
             raise ServiceError(view["rule"], view["message"], record_id)
         return view
@@ -199,16 +208,102 @@ class ModelService:
             raise ServiceError("revision.context", "The record is outside this realisation context. The live record was not returned.", record_id)
         return view["bodies"][record_id]
 
-    def _find_records(self, query: str = "", type: str | None = None, offset: int = 0, limit: int = 20, realisation: str | None = None):
-        from scl.foundations import view_metadata
+    def _temporal(self, as_of=None, timezone="UTC"):
+        """The one model state and time every read uses: current, or recorded at a cutoff."""
+        from scl.chronology import Journal, loaded_at
+
+        loaded = self.storage.load()
+        if as_of is None:
+            count, tail = Journal(self.storage).tail()
+            last = json.loads(tail[-1]) if tail else None
+            return loaded, {"mode": "current", "committed_revision": self.revision, "transaction": count or None,
+                            "recorded_at": last["recorded_at"] if last else None, "source_digests": None}
+        recorded = self._as_of(loaded, as_of, timezone)
+        return loaded_at(loaded, recorded["state"]), recorded["cutoff"]
+
+    @staticmethod
+    def _absent(loaded, record_id, time):
+        if record_id in loaded.by_id:
+            return
+        if time.get("mode") == "as_of":
+            raise ServiceError("history.absent", "The record was not part of the recorded model at this cutoff. The current record was not returned.", record_id)
+        raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
+
+    def _as_of(self, loaded, as_of, timezone):
+        from scl.chronology import Journal, parse_cutoff, reconstruct, semantic_state
+
+        recorded = reconstruct(semantic_state(loaded), Journal(self.storage).entries(), parse_cutoff(as_of, timezone), self.clock())
+        if recorded["status"] != "resolved":
+            raise ServiceError("history.unavailable", recorded["message"] + " The current model was not returned.")
+        return recorded
+
+    def _get_history(self, id: str | None = None, offset: int = 0, limit: int = 20):
+        from scl.chronology import Journal, gaps as history_gaps, semantic_state, state_digest, summary, verify
+
+        entries = Journal(self.storage).entries()
+        problems = verify(entries)
+        current = state_digest(semantic_state(self.storage.load()))
+        if not problems and entries and current != entries[-1]["state_digest"]:
+            problems.append("the current model differs from the last recorded state")
+        chosen = [e for e in entries if id is None or any(c["id"] == id for c in e.get("changes", []))]
+        gaps = [] if problems else history_gaps(entries)
+        return {"recorded": bool(entries), "begins": entries[0]["recorded_at"] if entries else None,
+                "transactions": len(entries), "verified": not problems, "problems": problems, "gaps": gaps,
+                "entries": self._page([summary(e) for e in reversed(chosen)], offset, limit)}
+
+    def _diff_history(self, from_as_of: str, to_as_of: str | None = None, timezone: str = "UTC",
+                      realisation: str | None = None, id: str | None = None, offset: int = 0, limit: int = 20):
+        from scl.foundations import _public_time, view_metadata
 
         realisation = self._realisation_param(realisation)
-        loaded = self.storage.load()
+        if not isinstance(from_as_of, str) or not from_as_of.strip():
+            raise ServiceError("history.cutoff", "from_as_of is required: the earlier date or time.")
+        sides = []
+        for as_of in (from_as_of, to_as_of):
+            loaded, time = self._temporal(as_of, timezone)
+            if realisation is None:
+                buckets = {"records": loaded.by_id,
+                           "relationships": {r["id"]: r for r in loaded.relationships if isinstance(r, dict) and isinstance(r.get("id"), str)},
+                           "sources": {src["alias"]: src for src in loaded.sources if isinstance(src, dict) and "alias" in src},
+                           "questions": {item["ID"]: item for item in loaded.questions if isinstance(item, dict) and "ID" in item}}
+                context = None
+            else:
+                view = self._resolved_view(loaded, realisation, time=time)
+                buckets = {"records": view["bodies"],
+                           "relationships": {r["id"]: r for r in view["edges"] if isinstance(r.get("id"), str)}}
+                context = view_metadata(view)
+            sides.append((buckets, time, context))
+        (old, old_time, old_context), (new, new_time, new_context) = sides
+        if old_time.get("transaction") and new_time.get("transaction") and old_time["transaction"] > new_time["transaction"]:
+            raise ServiceError("history.cutoff", "from_as_of resolves after to_as_of. Give the earlier time first.")
+        changes = []
+        for kind in old:
+            for key in sorted(set(old[kind]) | set(new[kind])):
+                if id is not None and key != id:
+                    continue
+                before, after = old[kind].get(key), new[kind].get(key)
+                if before == after:
+                    continue
+                change = "added" if before is None else "removed" if after is None else "changed"
+                changes.append({"kind": kind, "id": key, "change": change, "before": before, "after": after})
+        data = {"from": _public_time(old_time), "to": _public_time(new_time), "changes": self._page(changes, offset, limit)}
+        if realisation is not None:
+            data["from_context"], data["to_context"] = old_context, new_context
+        return data
+
+    def _find_records(self, query: str = "", type: str | None = None, offset: int = 0, limit: int = 20, realisation: str | None = None,
+                      as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import view_metadata
+
+        from scl.foundations import _public_time
+
+        realisation = self._realisation_param(realisation)
+        loaded, time = self._temporal(as_of, timezone)
         context = None
         if realisation is None:
             nodes = [node for node in loaded.nodes if isinstance(node, dict)]
         else:
-            view = self._resolved_view(loaded, realisation)
+            view = self._resolved_view(loaded, realisation, time=time)
             nodes = [view["bodies"][record_id] for record_id in sorted(view["ids"])]
             context = view_metadata(view)
         needle = query.casefold()
@@ -220,19 +315,25 @@ class ModelService:
         page = self._page([{key: node.get(key) for key in ("id", "type", "name", "status", "description")} for node in matches], offset, limit)
         if context is not None:
             page["context"] = context
+        elif as_of is not None:
+            page["as_of"] = _public_time(time)
         return page
 
-    def _get_record(self, record_id: str, revision: str | None = None, realisation: str | None = None):
-        from scl.foundations import pinned_record_revision, resolve_revision, view_metadata
+    def _get_record(self, record_id: str, revision: str | None = None, realisation: str | None = None,
+                    as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import _public_time, pinned_record_revision, resolve_revision, view_metadata
+
+        if as_of is not None and revision is not None:
+            raise ServiceError("history.scope", "as_of selects a time and revision selects a legacy pin; use one. Nothing was read.", record_id)
 
         if revision is not None and not isinstance(revision, str):
             raise ServiceError("request.shape", "revision must be a string.", record_id)
         realisation = self._realisation_param(realisation, record_id)
         if isinstance(revision, str) and not revision.strip():
             revision = None
-        loaded = self.storage.load()
+        loaded, time = self._temporal(as_of, timezone)
         if realisation is not None:
-            view = self._scoped_view(loaded, realisation, record_id)
+            view = self._scoped_view(loaded, realisation, record_id, time)
             if view["status"] == "invalid":
                 raise ServiceError(view["rule"], view["message"], record_id)
             if view["status"] != "resolved":
@@ -247,7 +348,7 @@ class ModelService:
                     )
                 raise ServiceError(view["rule"], view["message"], record_id)
             body = self._in_view(view, record_id)
-            if record_id in view["records"]:
+            if record_id in view["records"] and view["pins"]:
                 pinned = pinned_record_revision(loaded, realisation, record_id, body)
                 if pinned is None:
                     raise ServiceError("revision.unavailable", "The realisation has no pin for this foundation. The live record was not returned.", record_id)
@@ -261,6 +362,9 @@ class ModelService:
                     record_id,
                 )
             return {"record": body, "context": view_metadata(view)}
+        if as_of is not None:
+            self._absent(loaded, record_id, time)
+            return {"record": loaded.by_id[record_id], "as_of": _public_time(time)}
         if revision is not None:
             document, rule, message = resolve_revision(loaded.root, revision)
             if rule:
@@ -269,7 +373,9 @@ class ModelService:
             stored = records.get(record_id) if isinstance(records, dict) else None
             if not isinstance(stored, dict):
                 raise ServiceError("revision.unavailable", "Pinned revision is not available. The live record was not returned.", record_id)
-            return {"record": stored, "revision": revision}
+            return {"record": stored, "revision": revision, "archive": {
+                "format": document.get("format") or "legacy", "dated": False,
+                "note": "An archived pin snapshot. It carries no recorded time and is read only by explicit revision."}}
         if record_id not in loaded.by_id:
             raise ServiceError("record.missing", "No record with that id; use find_records.", record_id)
         node = loaded.by_id[record_id]
@@ -280,17 +386,17 @@ class ModelService:
                 return {"record": node, "foundation_revision": current}
         return {"record": node}
 
-    def _get_trace(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None):
-        from scl.foundations import view_metadata
+    def _get_trace(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None,
+                   as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import _public_time, view_metadata
 
         realisation = self._realisation_param(realisation, record_id)
-        loaded = self.storage.load()
+        loaded, time = self._temporal(as_of, timezone)
         if realisation is None:
-            if record_id not in loaded.by_id:
-                raise ServiceError("record.missing", "No record with that id.", record_id)
+            self._absent(loaded, record_id, time)
             relationships, bodies, unavailable, context = loaded.relationships, loaded.by_id, set(), None
         else:
-            view = self._resolved_view(loaded, realisation, record_id)
+            view = self._resolved_view(loaded, realisation, record_id, time)
             self._in_view(view, record_id)
             relationships, bodies = view["edges"], view["bodies"]
             unavailable, context = set(view["unavailable"]), view_metadata(view)
@@ -315,18 +421,25 @@ class ModelService:
         data = {"records": self._page(rows, offset, limit), "relationships": self._page(edges, offset, limit)}
         if context is not None:
             context["unavailable"] = sorted(set(context["unavailable"]) | missing)
+            context["complete"] = context["complete"] and not missing
             data["context"] = context
+        elif as_of is not None:
+            data["as_of"] = _public_time(time)
         return data
 
-    def _get_dependants(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None):
-        from scl.foundations import view_metadata
+    def _get_dependants(self, record_id: str, offset: int = 0, limit: int = 50, realisation: str | None = None,
+                        as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import _public_time, view_metadata
 
         realisation = self._realisation_param(realisation, record_id)
+        loaded, time = self._temporal(as_of, timezone)
         if realisation is None:
-            self._get_record(record_id)
-            return self._page(dependants(self.storage.load(), [record_id]), offset, limit)
-        loaded = self.storage.load()
-        view = self._resolved_view(loaded, realisation, record_id)
+            self._absent(loaded, record_id, time)
+            page = self._page(dependants(loaded, [record_id]), offset, limit)
+            if as_of is not None:
+                page["as_of"] = _public_time(time)
+            return page
+        view = self._resolved_view(loaded, realisation, record_id, time)
         self._in_view(view, record_id)
         seen, pending = {record_id}, [record_id]
         while pending:
@@ -512,12 +625,23 @@ class ModelService:
             raise ServiceError("revision.conflict", "Model changed during preparation; retry.", retryable=True)
         from scl.foundations import foundation_revision_writes
 
-        _extra, info = foundation_revision_writes(self.storage.load(), candidate)
+        from scl.chronology import Journal, build_entry
+
+        before = self.storage.load()
+        _extra, info = foundation_revision_writes(before, candidate)
+        journal = Journal(self.storage)
+        count, tail = journal.tail()
+        tail_entries = [json.loads(line) for line in tail]
+        last = tail_entries[-1] if tail_entries else None
+        captures = {path: content.encode() for path, content in candidate.captures.items()}
+        entry = build_entry(before, candidate, proposal, approval["identity"], payload, count, last, self.clock(), captures,
+                            tail_entries)
         proposal.update(state="committed", committed_revision=payload["candidate_revision"])
-        self.storage.commit(writes, proposal, {"payload": payload, "approval": approval})
+        self.storage.commit(writes, proposal, {"payload": payload, "approval": approval}, journal.append_writes(entry, tail))
         self.revision = payload["candidate_revision"]
         impact["dependants"] = self._page(impact["dependants"])
-        committed = {"proposal_id": proposal_id, "state": "committed", "committed_revision": self.revision, **impact}
+        committed = {"proposal_id": proposal_id, "state": "committed", "committed_revision": self.revision,
+                     "transaction": {"seq": entry["seq"], "recorded_at": entry["recorded_at"]}, **impact}
         if info:
             committed["foundation_revisions"] = info
         return committed
@@ -593,21 +717,44 @@ class ModelService:
         return {"path": "meta/open-questions.md", "present": questions_path(self.root).is_file(),
                 "questions": self._page(loaded.questions, offset, limit)}
 
-    def _validate_model(self, scope: str | None = None):
+    def _validate_model(self, scope: str | None = None, realisation: str | None = None,
+                        as_of: str | None = None, timezone: str = "UTC"):
         from scl.model import metamodel_findings, structural_findings
         from scl.questions import question_findings
-        from scl.foundations import scope_report
+        from scl.foundations import _public_time, scope_report, view_metadata
 
-        loaded = self.storage.load()
-        if scope in (None, "", "model"):
-            findings = metamodel_findings(self.root) + structural_findings(loaded) + question_findings(self.root)
+        realisation = self._realisation_param(realisation)
+        loaded, time = self._temporal(as_of, timezone)
+        data = {"time": _public_time(time)}
+        if realisation is not None:
+            if scope not in (None, "", "model"):
+                raise ServiceError("validation.scope", "Use either scope or realisation.", scope)
+            view = self._resolved_view(loaded, realisation, time=time)
+            if not view["complete"]:
+                # Conformance is never certified for an incomplete context.
+                error = ServiceError("context.incomplete", "The realisation context is incomplete at this time, so it cannot be validated as conforming.", realisation)
+                from scl.findings import Finding
+                error.findings = [Finding("context.incomplete", f"Unavailable in this context: {item}", realisation)
+                                  for item in view["unavailable"]]
+                raise error
+            findings = [f for f in structural_findings(loaded) if f.record_id in view["ids"] or f.record_id == realisation]
+            data["context"] = view_metadata(view)
+        elif scope in (None, "", "model"):
+            # The question register and metamodel files are current files; a
+            # dated validation checks the recorded model only and says so.
+            findings = structural_findings(loaded)
+            if as_of is None:
+                findings = metamodel_findings(self.root) + findings + question_findings(self.root)
+            else:
+                data["not_checked"] = ["metamodel files", "question register file"]
         else:
             findings = self._scope_findings(scope_report(loaded), scope)
         if findings:
             error = ServiceError("model.invalid", "Product model or question register is not valid.")
             error.findings = findings
             raise error
-        return {"validation_status": "valid", "scope": scope or "model", "records": len(loaded.nodes), "questions": len(loaded.questions)}
+        return {"validation_status": "valid", "scope": scope or ("realisation" if realisation else "model"),
+                "records": len(loaded.nodes), "questions": len(loaded.questions), **data}
 
     @staticmethod
     def _pack_findings(findings) -> dict:
@@ -636,9 +783,72 @@ class ModelService:
             "linkage_surface": linkage_surface(loaded),
         }
 
-    def _analyse_impact(self, record_id: str, change_kind: str = "internal"):
-        from scl.foundations import analyse_impact
-        return analyse_impact(self.storage.load(), record_id, change_kind)
+    def _analyse_impact(self, record_id: str, change_kind: str = "internal", realisation: str | None = None,
+                        as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import _public_time, analyse_impact, view_metadata
+
+        realisation = self._realisation_param(realisation, record_id)
+        loaded, time = self._temporal(as_of, timezone)
+        self._absent(loaded, record_id, time)
+        report = analyse_impact(loaded, record_id, change_kind, time)
+        report["time"] = _public_time(time)
+        if realisation is None:
+            return report
+        view = self._resolved_view(loaded, realisation, record_id, time)
+        keep = view["ids"] | {realisation}
+        for key in ("affected", "invalid", "unknown"):
+            report[key] = [item for item in report[key] if item in keep]
+        if not view["complete"]:
+            report["uncertainty"] = sorted(set(report["uncertainty"]) | {
+                "The context is incomplete at this time: " + ", ".join(view["unavailable"]) + "."})
+        report["context"] = view_metadata(view)
+        return report
+
+    def _export_model(self, as_of: str | None = None, timezone: str = "UTC", realisation: str | None = None,
+                      include_sources: bool = False):
+        from scl.baseline import build_export
+        from scl.findings import Finding
+        from scl.foundations import _cited_aliases, _file_digest, _source_check
+        from scl.model import metamodel_findings, structural_findings
+
+        if not isinstance(include_sources, bool):
+            raise ServiceError("request.shape", "include_sources must be true or false.")
+        realisation = self._realisation_param(realisation)
+        loaded, time = self._temporal(as_of, timezone)
+        view = None
+        if realisation is not None:
+            view = self._resolved_view(loaded, realisation, time=time)
+            findings = [f for f in structural_findings(loaded) if f.record_id in view["ids"] or f.record_id == realisation]
+            aliases = sorted(_cited_aliases(view["bodies"]))
+        else:
+            findings = structural_findings(loaded) + (metamodel_findings(self.root) if as_of is None else [])
+            aliases = sorted(src["alias"] for src in loaded.sources if isinstance(src, dict) and "alias" in src)
+        status = {}
+        incomplete = list(view["unavailable"]) if view is not None else []
+        for alias in aliases:
+            state = _source_check(loaded, alias, time)
+            declared = next((src for src in loaded.sources if src.get("alias") == alias), {})
+            present = _file_digest(loaded.root, declared["path"]) if isinstance(declared.get("path"), str) else None
+            expected = declared.get("sha256") or ((time.get("source_digests") or {}).get(alias) if time.get("mode") == "as_of" else present)
+            status[alias] = {"status": state, "sha256": expected, "bytes_available": present is not None and present == expected}
+            if state not in {"verified", "verified-git", "current"} and f"source:{alias}" not in incomplete:
+                incomplete.append(f"source:{alias}")
+        if findings:
+            error = ServiceError("export.invalid", "The selected model is not valid, so it cannot be exported as a validated baseline.")
+            error.findings = findings
+            raise error
+        if incomplete:
+            error = ServiceError("export.incomplete", "The selected context is incomplete, so it cannot be exported as a complete baseline.")
+            error.findings = [Finding("export.incomplete", f"Unavailable: {item}", realisation or "") for item in sorted(incomplete)]
+            raise error
+        return build_export(loaded, time, view, status, include_sources)
+
+    def _plan_pin_migration(self, realisation: str | None = None):
+        from scl.chronology import Journal
+        from scl.legacy import pin_migration_plan
+
+        realisation = self._realisation_param(realisation)
+        return pin_migration_plan(self.storage.load(), Journal(self.storage).entries(), realisation)
 
     def _plan_metamodel_migration(self, target: str = "2.1.0"):
         from scl.foundations import migration_plan
@@ -661,24 +871,37 @@ class ModelService:
             raise ServiceError("classification.shape", "Classification file is not UTF-8 JSON.", relative) from exc
         return relative, digest, document
 
-    def _get_classification(self):
-        relative, digest, document = self._read_classification()
-        return {"path": relative, "revision": digest, "present": document is not None, "document": document}
+    def _classification_at(self, as_of, timezone):
+        """(relative path, revision, document, time) of the classification at the selected time."""
+        from scl.chronology import Journal, classification_at, parse_cutoff
 
-    def _validate_classification(self):
-        from scl.foundations import classification_findings
         relative, digest, document = self._read_classification()
+        if as_of is None:
+            return relative, digest, document, None
+        recorded = classification_at(Journal(self.storage, "classification").entries(), digest, parse_cutoff(as_of, timezone))
+        if recorded["status"] != "resolved":
+            raise ServiceError("history.unavailable", recorded["message"] + " The current classification was not returned.", relative)
+        return relative, recorded["revision"], recorded["document"], {"transaction": recorded["transaction"],
+                                                                      "recorded_at": recorded["recorded_at"]}
+
+    def _get_classification(self, as_of: str | None = None, timezone: str = "UTC"):
+        relative, digest, document, recorded = self._classification_at(as_of, timezone)
+        data = {"path": relative, "revision": digest, "present": document is not None, "document": document}
+        if recorded is not None:
+            data["as_of"] = recorded
+        return data
+
+    def _validate_classification(self, as_of: str | None = None, timezone: str = "UTC"):
+        from scl.foundations import _public_time, classification_findings
+        relative, digest, document, recorded = self._classification_at(as_of, timezone)
+        loaded, time = self._temporal(as_of, timezone)
+        data = {"path": relative, "revision": digest, "model_revision": self.revision, "time": _public_time(time)}
+        if recorded is not None:
+            data["classification_as_of"] = recorded
         if document is None:
-            return {"path": relative, "revision": digest, "model_revision": self.revision, "validation_status": "valid", "findings": []}
-        findings = classification_findings(document, self.storage.load())
-        packed = self._pack_findings(findings)
-        return {
-            "path": relative,
-            "revision": digest,
-            "model_revision": self.revision,
-            "validation_status": packed["status"],
-            "findings": packed["findings"],
-        }
+            return {**data, "validation_status": "valid", "findings": []}
+        packed = self._pack_findings(classification_findings(document, loaded, time))
+        return {**data, "validation_status": packed["status"], "findings": packed["findings"]}
 
     def _put_classification(self, document: dict, expected_classification_revision: str):
         from scl.foundations import classification_digest, classification_findings
@@ -692,8 +915,14 @@ class ModelService:
             error = ServiceError("classification.invalid", "Classification is not valid.")
             error.findings = findings
             raise error
+        from scl.chronology import Journal, classification_entry
+
         payload = (json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
-        self.storage.transaction({relative: payload})
+        journal = Journal(self.storage, "classification")
+        count, tail = journal.tail()
+        entry = classification_entry(relative, document, classification_digest(payload), count,
+                                     json.loads(tail[-1]) if tail else None, self.clock())
+        self.storage.transaction({relative: payload, **journal.append_writes(entry, tail)})
         return {"path": relative, "revision": classification_digest(payload), "model_revision": self.revision, "validation_status": "valid"}
 
 

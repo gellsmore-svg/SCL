@@ -206,6 +206,148 @@ certifies foundation meaning: if no resolved view matched, the result is
 dimension the live model decides. Labels stay independent of the semantic
 revision.
 
+## Recorded chronology
+
+The candidate's temporal primitive is the recorded journey of committed
+understanding (`temporal_semantics` in the schema, issue #62). The current
+model stays in the canonical JSON files and stays the default read. Every
+`commit_change` also appends one entry to `{model}/history/NNNNNN.jsonl`,
+in the same recoverable transaction as the canonical files. Nobody creates,
+names, pins or approves a baseline for that.
+
+An entry holds the transaction sequence number, the recorded UTC commit time,
+the proposal, title, origin, author and reviewer, the base and committed
+revisions, the interpretation (metamodel name, version and digest), and the
+digests of the semantic state before and after. For each record,
+relationship, source, question or metamodel it changed, it keeps a reverse
+delta to the previous state and the digest of the new one. Operational
+fields such as `order` and `provenance` are kept, so audit history
+survives even where the semantic projection excludes a field. There is no
+whole-model copy per change. An appended list is undone by truncation, so
+repeated edits to one record do not copy its growing provenance. Segments
+hold 256 entries and a commit rewrites only the last one. Captured source
+bytes are recorded by SHA-256.
+
+Journal files are outside the reviewed snapshot and the model revision,
+because a commit time cannot be known when the payload is approved. Each
+entry carries the digest of the one before it, so an edited or reordered
+journal fails verification. Evidence sources cannot point into `history/`.
+Nothing reads Git.
+
+`get_record` and `find_records` take `as_of` and `timezone`. `as_of` is a
+date (`YYYY-MM-DD`) or an ISO 8601 date and time. A date means the inclusive
+end of that local date in `timezone` (default `UTC`): `2026-12-07` in
+`Pacific/Auckland` ends at `2026-12-07T10:59:59.999999Z`. A time without an
+offset is read in `timezone`; a time with an offset ignores it. The read
+resolves to the last transaction recorded at or before that bound. Two
+commits with the same timestamp are both included, in sequence order. If the
+clock steps back, the entry keeps the last recorded time and says
+`clock_held`, so order never changes. The response's `as_of` gives the
+requested value, timezone, `bound`, the resolved `transaction`,
+`recorded_at`, `committed_revision`, interpretation, and `stable`: false
+while the bound is still in the future, because a later commit could still
+fall inside it.
+
+Recorded time is when the model knew something. A correction is recorded
+when it was made and does not rewrite what an earlier date returns.
+Effective time (when a claim applies) is a separate assertion and is not
+implemented yet.
+
+A read is refused with `history.unavailable`, never answered from the current
+model, when the cutoff is before the first recorded transaction, when the
+journal does not verify, when the current files differ from the last
+recorded state (a change made outside the service), or when an unrecorded
+change lies between the cutoff and now. A record that did not exist at the
+cutoff is `history.absent`. `get_history` lists transactions newest first,
+optionally for one id, with `verified`, `problems` and `gaps` (transactions
+followed by an unrecorded change). Reads never write.
+
+`get_record`, `find_records`, `get_trace` and `get_dependants` all take
+`as_of`, scoped or not, and read one state, current or reconstructed. A
+scoped read resolves the realisation from that same state: foundation
+meaning is the referenced foundations' records at that time, and local
+meaning is the realisation's own records at that time. They cannot come
+from different times. With `closure` (the default), the context starts from
+the realisation's own records and follows explicit `depends_on` edges and
+the grounds and targets of each claim's warrants. A dependency the context
+cannot supply is `unavailable`, and the context is incomplete. A Linkage
+joins the context when all its endpoints are already in it, and it never
+pulls other records in. This is relevant semantic dependency, not generic
+proximity. A `references` link needs no pin. A committed
+foundation change appears in every current view without editing the
+reference, and a consumer that wants an earlier meaning asks for a date.
+Different consumers can read at different dates. The context carries
+`time` (the mode, the resolved transaction, `recorded_at` and the committed
+revision), `foundations` (an internal digest of each referenced
+foundation's meaning at that time), the local revision, and an `identity`
+that is the resolved meaning only (realisation, selection, foundation
+digests and local revision). Two times with the same meaning share it, and
+a commit that changes nothing in this context leaves it unchanged. `time`
+says when.
+
+A cited source is checked against the selected time. In a current read, a
+present file is `current`. In a dated read, its bytes must match the
+SHA-256 the journal recorded for that transaction (written whenever a
+source's digest changes), or the source's explicit git ref. Otherwise the
+source is `changed`, `unavailable` or `unrecorded`, and the context is
+incomplete. A realisation that still has a legacy pin keeps the earlier pin
+resolver for current reads only. A dated read of it, or a realisation that
+mixes pinned and ordinary references, is `history.legacy`: neither the pin
+nor the current meaning is substituted. `as_of` with `revision` is
+`history.scope`.
+
+Validation, classification and impact use the same state and view.
+`validate_model` takes `as_of` and `realisation`. A dated whole-model
+validation checks the recorded model and lists the current files it did
+not check (`not_checked`). A realisation validation refuses an incomplete
+context with `context.incomplete`, because conformance is never certified
+on a partial context. `analyse_impact` takes `as_of` and `realisation`.
+Under `revision`, a realisation with an ordinary reference is affected when
+its view at that time contains the record, because it follows current
+meaning. Its exposure is unknown when its context is not complete.
+
+`put_classification` records each written document whole, with its time,
+in `{model}/history/classification/`. Consumer documents are small and
+written rarely. `get_classification` and `validate_classification` take
+`as_of`. A dated validation judges the classification recorded at that time
+against the model at that time (`time` and `classification_as_of` in the
+result). Before the first recorded write, or after an edit made outside the
+service (which has no known time), the classification is
+`history.unavailable`. A realisation view that is unresolved or incomplete
+certifies only the realisation's own records; anything else is
+`classification.context`.
+
+`diff_history` compares two times (`from_as_of`, and `to_as_of` or
+current), for the whole model or within one realisation's context, and
+lists added, removed and changed records, relationships, sources and
+questions, with both bodies. `id` narrows it to one identity. Projects that existed before the journal have no recorded
+chronology for their earlier commits. Receipts carry no time, so none is
+invented, and those dates read as unavailable. The journal is written for
+every project, because it is storage, not part of the 2.0.0 or 2.1.0
+record contract.
+
+## Optional validated export
+
+`export_model` (read-only; `as_of`, `timezone`, `realisation`,
+`include_sources`) returns a portable JSON baseline for a product consumer
+that asks for one. Ordinary reads never create one. It holds the records
+and relationships of the whole model or of one realisation's context, the
+full metamodel as `interpretation`, the resolved `time` (and `context` for a
+realisation), each source's alias, path, ref, status and the SHA-256 of the
+bytes selected at that time (with the bytes on request, when they verify),
+a validation result and a `digest` over everything else. It has no creation
+time, so the same request on the same history gives the same bytes. An
+invalid model is `export.invalid`. An incomplete context, including a cited
+source whose bytes do not match, is `export.incomplete`. Neither is
+exported as a baseline.
+
+`scl.baseline.verify_export` and `ExportedModel` check and read an export
+with no project and no Git: digest, shape, recorded validity and, for a
+whole-model export, structural re-validation. Source anchors are re-checked
+only when the source bytes are included, and are otherwise listed under
+`not_checked`. A context export is a partial graph, validated as conforming
+when exported. The consumer saves and archives the JSON as it chooses.
+
 ## Resolved realisation view
 
 Every scoped read (`find_records`, `get_record`, `get_trace`,
@@ -245,6 +387,39 @@ labels on every record in scope, including a record with no assignment.
 Validation runs against the model and scope at the time of the call.
 
 ## Migration
+
+### Legacy pins
+
+A pin named a content-addressed foundation revision and carried no time.
+Moving a pinned consumer to chronology is a decision, so nothing converts
+pins automatically. `plan_pin_migration` (read-only, optional
+`realisation`) reports, for each pinned `references` link:
+
+- `archive`: whether `revisions/<sha>.json` verifies (`resolved`,
+  `partial` for a legacy envelope, `unavailable` or `invalid`);
+- `meaning`: `unchanged` when the pinned meaning equals the current
+  foundation, `diverged` (with `differing_records`) when it does not, and
+  `unknown` when the archive cannot show it (an earlier envelope stored
+  another projection, or there is no archive);
+- `recorded`: the recorded transactions in which the foundation had exactly
+  that meaning (`from`, `until`, `still_current`), found by walking the
+  verified journal back from now. Otherwise `null`, with `undated_reason`.
+  No date is invented;
+- `changes`: the proposal changes that replace the pinned link with an
+  ordinary one. The new link's rationale states the pin, whether meaning
+  diverged, and the recorded date if any.
+
+Applying `changes` is an ordinary proposal with ordinary review. The removed
+pinned link stays in the journal, and `revisions/` is never changed.
+`get_record` with `revision` still reads an archived snapshot, labelled
+`archive.dated: false`. A dated scoped read of a realisation that still has
+a pin resolves only where each pin equals the foundation meaning recorded at
+that cutoff, because the view is then exactly what the pin meant.
+Elsewhere it is `history.legacy`. A project with no journal is
+`unrecorded`: its pins are undated, and dated reads are unavailable until
+recorded history begins with its next commit.
+
+### Metamodel version
 
 `plan_metamodel_migration` is read-only. `dry_run` is true and `writes` is
 false. Moving 2.0.0 to 2.1.0 is a version-field change of `imk.json` and

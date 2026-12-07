@@ -57,7 +57,10 @@
           "evidence": [
             "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Recursive intentionality"
           ]
-        }
+        },
+        "interaction": [
+          "human-system"
+        ]
       }
     },
     {
@@ -192,7 +195,10 @@
           "evidence": [
             "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Federation and model identity"
           ]
-        }
+        },
+        "interaction": [
+          "human-system"
+        ]
       }
     },
     {
@@ -373,6 +379,22 @@
         "from": "requirement-federated-temporal-coherence",
         "to": "model-federated-intent-resolution",
         "rationale": "Constrains the interaction to deliver the outcome."
+      }
+    },
+    {
+      "op": "update_record",
+      "id": "requirement-solution-scope-trace-chain",
+      "patch": {
+        "description": "In solution testing, a check walks the model up to the intent, against a read-only model selected by recorded date or a validated export.",
+        "metadata": {
+          "basis": "derived",
+          "inference": "Reworded under the owner's chronology direction (7 December 2026): no compulsory pinned snapshot; a recorded date or an explicit validated export supplies the read-only model.",
+          "evidence": [
+            "spec:docs/IOMR-developer-narrative.md#Slice 11 — A repo verifies against the authoritative model without forking the truth",
+            "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+          ],
+          "acceptance": "Given the solution-test role, when verification runs, then the model it reads is read-only, selected by recorded date or validated export, and the chain is in scope. Not enforced in 0.1.0."
+        }
       }
     }
   ]

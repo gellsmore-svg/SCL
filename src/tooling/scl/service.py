@@ -54,6 +54,7 @@ OPERATIONS = {
     "validate_scopes": "Report domain, linkage, global and whole-model validity separately.",
     "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
+    "get_intent_coverage": "Report how each Intent is covered (direct, through subordinate Intents, both or none), uncovered leaves, declared gaps, untraced Outcomes, refinement cycles and product readiness, kept apart from structural validity. intent narrows it to one subtree; as_of reads the recorded graph.",
     "export_model": "Return an optional validated portable JSON export of the model, or one realisation's context, at current or a recorded date. Refuses an invalid model or incomplete context. Ordinary reads never create one; this does not write.",
     "plan_pin_migration": "Dry-run the explicit migration of legacy pinned references: archive status, meaning compared with current, recorded dates if any, and the changes to propose. This does not write.",
     "get_classification": "Read consumer label groups and assignments. as_of reads the classification recorded at that date or time.",
@@ -63,7 +64,7 @@ OPERATIONS = {
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
                    "get_dependants", "get_model_revision", "get_history", "diff_history", "get_proposal", "preview_change", "validate_proposal",
                    "list_questions", "validate_model", "validate_scopes", "analyse_impact",
-                   "plan_metamodel_migration", "plan_pin_migration", "export_model", "get_classification", "validate_classification"}
+                   "plan_metamodel_migration", "plan_pin_migration", "export_model", "get_intent_coverage", "get_classification", "validate_classification"}
 
 
 def proposal_revision(proposal):
@@ -155,6 +156,7 @@ class ModelService:
                 "Proposition": "a claim that is not forced into the Intent to Requirement chain",
                 "epistemic": "optional metadata.epistemic, orthogonal to basis, status and approval; warrants may list more than one warrant; role and applicability are free strings",
                 "classification": "consumer file outside the semantic revision; labels are not authorisation",
+                "Intent refinement": "refines child -> parent; acyclic, multiple parents, no fixed depth; an Intent is covered by a direct Outcome, a refining Intent, or a declared gap (metadata.gaps); get_intent_coverage reports readiness",
             })
             meta["experimental"] = "2.1.0 is an additive candidate. 2.0.0 projects remain valid. It is not a release approval."
         meta["change_operations"] = ["add_record", "update_record", "add_relationship", "remove_relationship", "retire_record", "declare_source", "capture_source", "add_question", "update_question"]
@@ -803,6 +805,22 @@ class ModelService:
                 "The context is incomplete at this time: " + ", ".join(view["unavailable"]) + "."})
         report["context"] = view_metadata(view)
         return report
+
+    def _get_intent_coverage(self, intent: str | None = None, as_of: str | None = None, timezone: str = "UTC",
+                             offset: int = 0, limit: int = 20):
+        from scl.foundations import _public_time
+        from scl.intents import intent_coverage
+
+        loaded, time = self._temporal(as_of, timezone)
+        if intent is not None:
+            self._absent(loaded, intent, time)
+            if loaded.by_id[intent].get("type") != "Intent":
+                raise ServiceError("record.type", "intent must name an Intent.", intent)
+            if loaded.by_id[intent].get("status") == "retired":
+                raise ServiceError("record.retired", "That Intent is retired at this time; it is not part of the active graph.", intent)
+        report = intent_coverage(loaded, intent)
+        return {"intents": self._page(report["intents"], offset, limit), "cycles": report["cycles"],
+                "note": report["note"], "time": _public_time(time)}
 
     def _export_model(self, as_of: str | None = None, timezone: str = "UTC", realisation: str | None = None,
                       include_sources: bool = False):

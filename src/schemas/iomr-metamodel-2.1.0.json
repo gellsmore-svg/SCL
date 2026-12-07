@@ -27,7 +27,7 @@
     "delivers": "Outcome -> Intent",
     "serves": "Model -> Outcome",
     "specifies": "Requirement -> Model",
-    "refines": "same type -> same type",
+    "refines": "same type -> same type; Intent refinement is an acyclic multi-parent graph with no fixed depth, other types keep two levels",
     "involves": "Model -> Actor or System",
     "constrains": "Policy, Decision, or Requirement -> any record",
     "depends_on": "context",

@@ -113,6 +113,12 @@ Put where a claim was asserted (a status row) in `attribution`, never in grounds
 Express consumer vocabulary as `namespace:label` roles. Link the nearest
 entities, one linkage per pair with both directions inside it; keep an n-ary
 relation only for meaning that no pair states.
+In 2.1.0, refine an Intent into genuinely more specific purposes to any depth,
+with several parents where meaning requires, never in a cycle. Do not add a parent
+Outcome only because children exist. Give each leaf purpose its own Outcome, or say
+what is unknown in `metadata.gaps` while discovery continues (status `partial`).
+`get_intent_coverage` separates coverage and readiness from structural validity;
+reaching an Outcome is not proof that the parent purpose is fulfilled.
 History is recorded on every commit. A `references` link needs no pin: a
 realisation follows current meaning. To see earlier understanding, pass `as_of`
 (a date means the end of that local date; `timezone` defaults to UTC), or use

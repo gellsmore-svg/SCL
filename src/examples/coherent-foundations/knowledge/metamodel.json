@@ -22,7 +22,7 @@
     "involves": "Model -> Actor or System",
     "owned_by": "member record -> Domain",
     "references": "Realisation -> Foundation by stable logical identity; no required pin, date or snapshot. Time is selected by the resolved context.",
-    "refines": "same type -> same type",
+    "refines": "same type -> same type; Intent refinement is an acyclic multi-parent graph with no fixed depth, other types keep two levels",
     "serves": "Model -> Outcome",
     "specifies": "Requirement -> Model",
     "supersedes": "same type -> same type"

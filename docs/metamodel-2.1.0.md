@@ -206,6 +206,42 @@ certifies foundation meaning: if no resolved view matched, the result is
 dimension the live model decides. Labels stay independent of the semantic
 revision.
 
+## Recursive intentionality
+
+In 2.1.0 an Intent may be refined into more specific Intents to the depth
+its meaning needs (#64). `refines` runs child to parent and stays same-kind.
+Intent refinement is a directed acyclic graph: several parents are allowed,
+and one canonical identity is kept. Self, mutual and longer cycles are
+`refines.cycle`, reported with the full path. Other record types keep the
+two-level limit, and Outcome refinement still excludes vector measurement.
+Validation walks no paths, so a deep multi-parent graph costs time
+proportional to its records and edges. 2.0.0 is unchanged: two levels, and a
+direct Outcome for every Intent.
+
+An Intent is structurally covered by a direct Outcome, by an active Intent
+that refines it (each leaf is then checked in its own right), or by a
+declared gap in `metadata.gaps` (with status `partial`). That is how a
+purpose still in discovery is recorded honestly. A silent gap is
+`trace.coverage`. No parent needs an Outcome only because it has children.
+Only local `delivers` and `refines` count; an external contribution is not
+local coverage.
+
+`get_intent_coverage` (read-only; `intent`, `as_of`, `timezone`, paging)
+reports, per active Intent:
+- its parents and children;
+- whether it is a leaf;
+- `coverage`: `direct`, `descendant`, `both` or `none`;
+- its direct Outcomes, and its descendant Outcomes with the Intents they come through (a diamond is counted once);
+- declared gaps, uncovered leaves, and Outcomes with no Model that a Requirement specifies;
+- any refinement cycle;
+- `product_ready`.
+
+A subtree is product-ready only when every leaf has a traceable Outcome,
+nothing in it declares a gap, and no cycle touches it. Coverage is evidence
+of traceability, not proof that the parent purpose is fulfilled. The report
+says so. Retired Intents are outside the active graph, and `as_of` reads the
+graph recorded at that time.
+
 ## Recorded chronology
 
 The candidate's temporal primitive is the recorded journey of committed

@@ -292,6 +292,38 @@ def _evidence_finding(
     return None
 
 
+def refinement_cycles(parents: dict[str, list[str]]) -> list[list[str]]:
+    """Each distinct refines cycle once, as a path that returns to its start."""
+    state: dict[str, int] = {}
+    found: list[list[str]] = []
+    seen_cycles: set[frozenset] = set()
+    for start in sorted(parents):
+        if state.get(start):
+            continue
+        stack = [(start, iter(sorted(parents.get(start, []))))]
+        path = [start]
+        state[start] = 1
+        while stack:
+            node, children = stack[-1]
+            child = next(children, None)
+            if child is None:
+                stack.pop()
+                path.pop()
+                state[node] = 2
+                continue
+            if state.get(child) == 1:
+                cycle = path[path.index(child):] + [child]
+                key = frozenset(cycle)
+                if key not in seen_cycles:
+                    seen_cycles.add(key)
+                    found.append(cycle)
+            elif not state.get(child):
+                state[child] = 1
+                path.append(child)
+                stack.append((child, iter(sorted(parents.get(child, [])))))
+    return found
+
+
 def _reaches_intent(start: str, by_id: dict[str, dict], outgoing: dict[str, list[tuple[str, str]]]) -> bool:
     seen = set()
     stack = [start]
@@ -454,10 +486,24 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
     delivered = {rel["to"] for rel in good_rels if rel.get("type") == "delivers"}
     served = {rel["to"] for rel in good_rels if rel.get("type") == "serves"}
     specified = {rel["to"] for rel in good_rels if rel.get("type") == "specifies"}
+    recursive = version == "2.1.0"
+    # Candidate: an Intent is covered directly, by an active refining Intent
+    # (coverage is delegated and each leaf is checked), or by an explicit
+    # declared gap (discovery). A silent gap stays invalid. 2.0.0 unchanged.
+    refined_by = {
+        rel["to"] for rel in good_rels
+        if rel.get("type") == "refines" and by_id.get(rel.get("from"), {}).get("type") == "Intent"
+        and by_id.get(rel.get("from"), {}).get("status") != "retired"
+    }
     for node in usable:
         kind = node.get("type")
         if kind == "Intent" and node["id"] not in delivered:
-            findings.append(Finding("trace.coverage", "Intent has no Outcome", node["id"]))
+            if not recursive:
+                findings.append(Finding("trace.coverage", "Intent has no Outcome", node["id"]))
+            elif node["id"] not in refined_by and not str(_metadata(node, [], node["id"]).get("gaps") or "").strip():
+                findings.append(Finding("trace.coverage",
+                                        "Intent has no Outcome, no refining Intent and no declared gap (metadata.gaps)",
+                                        node["id"]))
         if kind == "Outcome" and node["id"] not in served:
             findings.append(Finding("trace.coverage", "Outcome has no Model", node["id"]))
         if kind == "Model" and node["id"] not in specified:
@@ -485,9 +531,23 @@ def structural_findings(loaded: Loaded) -> list[Finding]:
         seen.remove(record_id)
         return deepest
 
-    for record_id in parents:
-        if depth(record_id, set()) > 2:
-            findings.append(Finding("refines.discipline", "refines nesting is deeper than 2 levels", record_id))
+    if recursive:
+        # Candidate: Intent refinement is an acyclic multi-parent graph with no
+        # fixed depth. Cycles are reported as cycles; other types keep the
+        # two-level limit. Iterative, so a deep or wide graph cannot exhaust recursion.
+        cycles = refinement_cycles(parents)
+        for cycle in cycles:
+            findings.append(Finding("refines.cycle", "refines forms a cycle: " + " -> ".join(cycle), cycle[0]))
+        cyclic = {item for cycle in cycles for item in cycle}
+        for record_id in parents:
+            if by_id.get(record_id, {}).get("type") == "Intent" or record_id in cyclic:
+                continue
+            if depth(record_id, set()) > 2:
+                findings.append(Finding("refines.discipline", "refines nesting is deeper than 2 levels", record_id))
+    else:
+        for record_id in parents:
+            if depth(record_id, set()) > 2:
+                findings.append(Finding("refines.discipline", "refines nesting is deeper than 2 levels", record_id))
     for rel in refines:
         if rel["from"] in vector_ids or rel["to"] in vector_ids:
             findings.append(

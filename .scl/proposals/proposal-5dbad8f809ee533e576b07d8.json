@@ -718,7 +718,7 @@
             "federated-intents-20261207:design-work/federated-recursive-intents/design-basis.md#Recursive intentionality"
           ],
           "category": "governance",
-          "acceptance": "Given a higher Intent with no direct Outcome but complete traceable subordinate coverage, accept the absence of a redundant parent Outcome; given mixed coverage, show direct and descendant paths without duplication. An uncovered intended product leaf is incomplete even if another child has outcomes. An unresolved discovery Intent can be retained but is not product-ready. External contribution alone cannot fulfil local coverage. Preserve released 2.0.0 direct coverage and check historical graph after retirement/movement."
+          "acceptance": "Given a higher Intent with no direct Outcome but complete traceable subordinate coverage, accept the absence of a redundant parent Outcome; given mixed coverage, show direct and descendant paths without duplication. An uncovered intended product leaf is incomplete even if another child has outcomes. An unresolved discovery Intent can be retained but is not product-ready. External contribution alone cannot fulfil local coverage. Preserve released 2.0.0 direct coverage and check historical graph after retirement/movement. Coverage and readiness can be inspected for an open proposal's candidate before it is committed, without writing, and a proposal whose base is no longer the live model is refused rather than reported."
         }
       }
     },

@@ -54,7 +54,7 @@ OPERATIONS = {
     "validate_scopes": "Report domain, linkage, global and whole-model validity separately.",
     "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
-    "get_intent_coverage": "Report how each Intent is covered (direct, through subordinate Intents, both or none), uncovered leaves, declared gaps, untraced Outcomes, refinement cycles and product readiness, kept apart from structural validity. intent narrows it to one subtree; as_of reads the recorded graph.",
+    "get_intent_coverage": "Report how each Intent is covered (direct, through subordinate Intents, both or none), uncovered leaves, declared gaps, untraced Outcomes, refinement cycles and product readiness, kept apart from structural validity. intent narrows it to one subtree; as_of reads the recorded graph; proposal_id reports an open proposal's candidate without writing.",
     "resolve_collective": "Resolve the collective intent view: the consumer's own contributes_to links, followed recursively into catalogued read-only providers, each read at the requested time through its own history. Reports qualified nodes with every path, edges, per-source status and time, cycles, truncation and integration findings. Never writes to any model.",
     "review_contributions": "For each consumer-owned contribution, compare the supplier Intent when the link was recorded (or since) with now: unaffected, affected (with changed fields and local dependants), retired (with successor) or unknown. Changes nothing.",
     "export_model": "Return an optional validated portable JSON export of the model, or one realisation's context, at current or a recorded date. Refuses an invalid model or incomplete context. Ordinary reads never create one; this does not write.",
@@ -889,11 +889,31 @@ class ModelService:
         return review_contributions(self.storage.load(), Journal(self.storage).entries(), self.root, self.clock(), cutoff)
 
     def _get_intent_coverage(self, intent: str | None = None, as_of: str | None = None, timezone: str = "UTC",
-                             offset: int = 0, limit: int = 20):
+                             offset: int = 0, limit: int = 20, proposal_id: str | None = None):
         from scl.foundations import _public_time
         from scl.intents import intent_coverage
 
-        loaded, time = self._temporal(as_of, timezone)
+        proposal_info = None
+        if proposal_id is not None:
+            # The candidate a reviewer is about to approve, computed in memory
+            # and never written (#77). A proposal applies to the live model.
+            from scl.domain import apply_changes, candidate_findings
+
+            if as_of is not None:
+                raise ServiceError("history.scope", "A proposal applies to the current model; omit as_of. Nothing was read.")
+            proposal = self.storage.read_proposal(proposal_id)
+            if proposal["state"] not in {"proposed", "approved"}:
+                raise ServiceError("proposal.state", "Only an open proposal has a candidate to inspect.", proposal_id)
+            if proposal["base_revision"] != self.revision:
+                raise ServiceError("revision.conflict", "The proposal's base is not the live model; rebase it with update_proposal, then inspect it.",
+                                   proposal_id, retryable=True)
+            loaded, _impact = apply_changes(self.storage.load(), proposal, "pending-review")
+            findings = candidate_findings(loaded)
+            time = {"mode": "proposal", "base_revision": self.revision}
+            proposal_info = {"proposal_id": proposal_id, "proposal_revision": proposal_revision(proposal),
+                             "state": proposal["state"], "candidate_valid": not findings, "candidate_findings": len(findings)}
+        else:
+            loaded, time = self._temporal(as_of, timezone)
         if intent is not None:
             self._absent(loaded, intent, time)
             if loaded.by_id[intent].get("type") != "Intent":
@@ -901,8 +921,11 @@ class ModelService:
             if loaded.by_id[intent].get("status") == "retired":
                 raise ServiceError("record.retired", "That Intent is retired at this time; it is not part of the active graph.", intent)
         report = intent_coverage(loaded, intent)
-        return {"intents": self._page(report["intents"], offset, limit), "cycles": report["cycles"],
+        data = {"intents": self._page(report["intents"], offset, limit), "cycles": report["cycles"],
                 "note": report["note"], "time": _public_time(time)}
+        if proposal_info is not None:
+            data["proposal"] = proposal_info
+        return data
 
     def _export_model(self, as_of: str | None = None, timezone: str = "UTC", realisation: str | None = None,
                       include_sources: bool = False):

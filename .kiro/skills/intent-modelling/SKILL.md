@@ -118,7 +118,7 @@ In 2.1.0, refine an Intent into genuinely more specific purposes to any depth,
 with several parents where meaning requires, never in a cycle. Do not add a parent
 Outcome only because children exist. Give each leaf purpose its own Outcome, or say
 what is unknown in `metadata.gaps` while discovery continues (status `partial`).
-`get_intent_coverage` reports intent coverage readiness. Structural validity
+`get_intent_coverage` reports intent coverage readiness, also for an open proposal (`proposal_id`) before approval. Structural validity
 and fulfilment need their own checks.
 To show that another model's purpose contributes to yours, declare your
 `model_id` in `imk.json`, list the supplier in your `federation.json`, and add

@@ -43,13 +43,32 @@ Optional `metadata.authority` has exactly `context` and `kind`. `kind` is
 `foundation` or `realisation`, and `context` must be an existing record of
 that type. Omitted authority is allowed.
 
-Optional `metadata.epistemic` has `statement_type`, `warrant` and `adoption`.
-`warrants` is an optional list of additional `{kind, grounds}` objects.
-`role` and `applicability` are optional non-empty strings. They are not a
-universal enum. No other epistemic key is accepted. It is checked only when
-present on a 2.1.0 project. Requirements do not need it. A Proposition can
-carry an observation, a definition or a hypothesis without being stored as a
-Requirement or a Decision. `description` is the one authoritative statement
+Optional `metadata.epistemic` holds stable semantic dimensions (OQ-005
+candidate): `statement_type`, `adoption` and `warrants` are required;
+`applicability` (scope or qualifier), `roles` and `attribution` are optional.
+No other key is accepted. It is checked only when present on a 2.1.0 project.
+Requirements do not need it. A Proposition can carry an observation, a
+definition or a hypothesis without being stored as a Requirement or a Decision.
+
+- `warrants` is one uniform, non-empty collection. Each warrant has `kind`,
+  `grounds` and a `rationale` of at least 20 characters, and optionally
+  `applicability` and `target` (a record id, when the warrant supports another
+  claim than the one holding it). Record an `unresolved` warrant with empty
+  grounds when none are known; adoption is not changed by that.
+- `roles` are unique `namespace:label` strings, such as `rs:working-definition`
+  or `delivery:assumption`. They are meaning-bearing and so part of the
+  semantic revision. A consumer's mutable labels belong in the classification
+  file instead and never change a revision.
+- `attribution` lists where the claim was asserted (record ids or citations),
+  such as a manuscript status row. It is provenance, not grounds: a positive
+  warrant citing the same location, or a wider or narrower anchor of it, is
+  `epistemic.attribution`. Attribution is not an impact dependency.
+- The earlier shape (`warrant`, optional `warrants`, free `role`) stays valid.
+  `plan_metamodel_migration.epistemic_migration` maps it without loss: the
+  warrants in order, each with a rationale saying it was migrated, and the
+  role as `source:<role>`.
+
+`description` is the one authoritative statement
 of the claim; source commentary belongs in provenance, evidence or
 `epistemic.role`, not in the description. `metadata.statement` is a
 deprecated alias: equal to the description it is redundant, and
@@ -60,7 +79,7 @@ migration never chooses between the two wordings. The validator does not change
 adoption, status or basis, and coherence is not treated as proof. A status
 label cited as evidence is not that proof.
 
-Statement types: premise, observation, definition, inference, hypothesis.
+Statement types: premise, observation, definition, inference, hypothesis, unknown.
 Adoption: adopted, provisional, undetermined, rejected.
 Warrant kind: empirical, deduction, revelation, demonstration, coherence,
 compatibility, unresolved, contrary.
@@ -247,20 +266,33 @@ OQ-003, OQ-004, OQ-005, OQ-006 and OQ-007 are open in the canonical register
 the Relational Substrate proving ground. The experiment decides only what a reversible
 candidate needs:
 
-- Linkage endpoints are canonical records. A domain endpoint remains valid.
-  Any other endpoint needs an owning domain, and the domain surface is derived
-  from that ownership. A relation may be binary (`from`/`to`) or n-ary
-  (`participants`). One linkage per endpoint pair is not a global failure.
-  Set `linkagePairCheck` to `candidate` in `imk.json` to report binary pairs
-  that share an unordered endpoint set. A retired endpoint is reported and
-  stays in the historical surface. OQ-003 stays open.
+- Linkage identity (OQ-003 candidate, now the default): one linkage per
+  unordered endpoint set within one governing context (`metadata.authority`),
+  with its directed meanings inside it; a second one is `linkage.pair` for
+  both. Distinct entity pairs in the same domains coexist, and so does the same
+  pair in another context. An exception sets `distinct_meaning` with a
+  `distinct_reason`. A relation is a directed pair (`from`/`to`, two different
+  endpoints) or irreducible n-ary (`participants`, three or more endpoints); the
+  same meaning twice is `linkage.relation`. A linkage of three or more endpoints
+  whose relations are all pairwise is `linkage.reducible`. A Domain endpoint is
+  a legacy shortcut (`linkage.domain-endpoint`) unless `domain_subject_reason`
+  says the domain itself is the subject. An endpoint with no owning domain is
+  shared meaning: it is allowed and listed under `unowned` in
+  `linkage_surface`, never given an owner. A retired endpoint is reported.
+  `plan_metamodel_migration.linkage_migration` merges duplicates (relations
+  into the first by id, the others retired with it as successor) and lists
+  domain shortcuts and reducible linkages for review. `linkagePairCheck` in
+  `imk.json` no longer has any effect. Impact follows linkage endpoints and
+  warrant grounds and targets, as well as `depends_on`; foundation revisions
+  record their identities. OQ-003 stays open.
 - A realisation may reference more than one foundation. Exactly one foundation
   is not enforced. A pin names a stored contract when that revision file
   exists. OQ-004 stays open.
-- `warrant` remains one object. `warrants` can list more. `role` and
-  `applicability` are free strings, not new universal primitives. `contrary`
-  requires grounds and is not positive support. A Proposition is available
-  for claims that are not requirements. OQ-005 and OQ-007 stay open.
+- Epistemic dimensions and the uniform warrant collection are described
+  above. Consumer vocabulary maps into namespaced roles or classification
+  labels, not new universal values. `contrary` requires grounds and is not
+  positive support. A Proposition is available for claims that are not
+  requirements. OQ-005 and OQ-007 stay open.
 - Explicit empty scope matches nothing. Omitted scope is unrestricted.
   Realisation scope follows `depends_on` unless `context_selection` is
   `foundation`. OQ-006 stays open as a proposal.

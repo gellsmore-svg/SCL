@@ -1,0 +1,259 @@
+{
+ "abigail": {
+  "pr": 1,
+  "branch": "design/initial-product-iomr",
+  "head": "c54fd06578",
+  "model_id": "abigail",
+  "metamodel": "2.1.0",
+  "revision": "368fe1d43b96",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-028ef4af4248ea7e0ab80439",
+    "state": "proposed",
+    "changes": 125,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "coverage_with_proposal": {
+     "intents": 9,
+     "traceable": 9,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 126
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-028ef4af4248ea7e0ab80439",
+      "proposal_revision": "ad31ac0e9404780cfdf71b945b6ca68faf2559781e360636be404e242d7371ec",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "tirzah": {
+  "pr": 88,
+  "branch": "design/semantic-engine-iomr",
+  "head": "fbe6256457",
+  "model_id": "tirzah-semantic-engine",
+  "metamodel": "2.1.0",
+  "revision": "63455f372f2b",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-7eca459bd88e5bb430904a14",
+    "state": "proposed",
+    "changes": 159,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "coverage_with_proposal": {
+     "intents": 6,
+     "traceable": 6,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 110
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-7eca459bd88e5bb430904a14",
+      "proposal_revision": "7bb4bdc88ad0eb0bc8591f2e636cd8e15166beb84875c7aa9acae352373e47a6",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "ellensuly": {
+  "pr": 9,
+  "branch": "design/risk-coherence-iomr",
+  "head": "7f9beef3fe",
+  "model_id": "ellensuly",
+  "metamodel": "2.1.0",
+  "revision": "1b7d7a28c737",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-6373a46a043314b2872c26d7",
+    "state": "proposed",
+    "changes": 118,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "coverage_with_proposal": {
+     "intents": 6,
+     "traceable": 6,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 87
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-6373a46a043314b2872c26d7",
+      "proposal_revision": "7e816b078cdafa99f99f31bb1e39fa45b046a77481c8d683b677af9a6ba1dcbb",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "mahalath": {
+  "pr": 29,
+  "branch": "design/product-iomr",
+  "head": "53b75a05aa",
+  "model_id": "mahalath",
+  "metamodel": "2.1.0",
+  "revision": "b0575c839cab",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-e3d250eb0f4b1b4aac457133",
+    "state": "proposed",
+    "changes": 72,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "coverage_with_proposal": {
+     "intents": 4,
+     "traceable": 4,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "open-question": 12,
+      "uncommitted": 45
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-e3d250eb0f4b1b4aac457133",
+      "proposal_revision": "69f4fe5ad55c41219352bdc45a4ecf3a1295b5f79dbcf203a83e2fbca59561c3",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "deborah": {
+  "pr": 23,
+  "branch": "design/product-iomr",
+  "head": "7ef9cf93e8",
+  "model_id": "deborah",
+  "metamodel": "2.1.0",
+  "revision": "b397f135c232",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-08a5bd5df371f920b8b9f34a",
+    "state": "proposed",
+    "changes": 69,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "coverage_with_proposal": {
+     "intents": 4,
+     "traceable": 4,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "open-question": 11,
+      "uncommitted": 44
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-08a5bd5df371f920b8b9f34a",
+      "proposal_revision": "d6f527fd19846699b5b78b69c28f03426ba0957f2c7364c1da48e3def8ed5b3b",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ }
+}

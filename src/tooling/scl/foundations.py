@@ -925,6 +925,69 @@ def _git_digest(root: Path, ref: str, relative: str) -> str | None:
     return hashlib.sha256(completed.stdout).hexdigest()
 
 
+def _git_bytes(root: Path, ref: str, relative: str) -> bytes | None:
+    """Bytes of an explicit git object, when the source names a ref. Never the working file."""
+    import subprocess
+
+    if not ref or ref.startswith("-") or relative.startswith("-"):
+        return None
+    try:
+        completed = subprocess.run(["git", "-C", str(root), "cat-file", "blob", f"{ref}:{relative}"],
+                                   capture_output=True, check=False, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return completed.stdout if completed.returncode == 0 else None
+
+
+def selected_source_text(loaded: Loaded, time: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """For a dated read: the text of each source as recorded then, where it can be verified.
+
+    Returns (captures by path, not_checked by alias). A source whose working
+    file still has the recorded digest needs no capture. One whose explicit
+    git ref yields the recorded bytes is captured from git. Any other is not
+    checked, so a correct historical anchor is not rejected because the file
+    changed, and a changed file is not certified as the historical bytes.
+    """
+    captures: dict[str, str] = {}
+    not_checked: dict[str, str] = {}
+    if time.get("mode") != "as_of":
+        return captures, not_checked
+    recorded = time.get("source_digests") or {}
+    for source in loaded.sources:
+        if not isinstance(source, dict) or not isinstance(source.get("path"), str):
+            continue
+        alias, path = source.get("alias"), source["path"]
+        expected = source.get("sha256") if isinstance(source.get("sha256"), str) else recorded.get(alias)
+        if not isinstance(expected, str):
+            not_checked[alias] = "no digest was recorded for this source at that time"
+            continue
+        if _file_digest(loaded.root, path) == expected:
+            continue
+        payload = _git_bytes(loaded.root, source.get("ref") or "", path)
+        if payload is not None and hashlib.sha256(payload).hexdigest() == expected:
+            try:
+                captures[path] = payload.decode("utf-8")
+                continue
+            except UnicodeError:
+                pass
+        not_checked[alias] = "the bytes recorded at that time are not available"
+    return captures, not_checked
+
+
+def historical_structural_findings(loaded: Loaded, time: dict) -> tuple[list[Finding], dict[str, str]]:
+    """structural_findings against the source bytes of the selected time."""
+    from dataclasses import replace
+    from scl.model import structural_findings
+
+    captures, not_checked = selected_source_text(loaded, time)
+    view = replace(loaded, captures={**loaded.captures, **captures}) if captures else loaded
+    findings = structural_findings(view)
+    if not_checked:
+        paths = {src["path"] for src in loaded.sources if isinstance(src, dict) and src.get("alias") in not_checked}
+        findings = [f for f in findings if not (f.rule == "ref.evidence" and any(path in f.message for path in paths))]
+    return findings, not_checked
+
+
 def source_status(root: Path, source: dict) -> str:
     """verified (working file), verified-git (immutable ref), changed, unavailable or undigested."""
     expected = source.get("sha256")

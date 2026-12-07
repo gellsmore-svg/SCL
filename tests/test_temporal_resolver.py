@@ -440,6 +440,71 @@ class TemporalResolverTests(unittest.TestCase):
         changed = self.read("diff_history", from_as_of=at(15, 0), realisation="realisation-book")["data"]["changes"]["items"]
         self.assertEqual([(c["id"], c["change"]) for c in changed], [("linkage-book-shared", "changed")])
 
+    def test_dated_validation_checks_evidence_against_the_bytes_of_that_time(self):
+        self.change("Use ordinary references", unpin("realisation-research"), T["unpin"])
+        source = self.declare_basis(T["shared"])
+        self.clock.now = T["late"]
+        source.write_text("# Rewritten\n\nThe heading the evidence cites is gone.\n", encoding="utf-8")
+        # Today the anchor is missing, so current validation fails.
+        self.assertEqual(self.read("validate_model")["findings"][0]["rule"], "ref.evidence")
+        # As of 10:30 the cited bytes are not available (no git): not rejected, not certified.
+        dated = self.read("validate_model", as_of=at(10))
+        self.assertEqual(dated["status"], "ok", dated)
+        self.assertEqual(set(dated["data"]["not_checked_sources"]), {"basis"})
+
+    def test_dated_validation_uses_bytes_from_an_explicit_git_ref(self):
+        import shutil
+        import subprocess
+        if shutil.which("git") is None:
+            self.skipTest("git is not installed")
+        git = lambda *args: subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, text=True, check=True).stdout.strip()
+        (self.root / "docs").mkdir(exist_ok=True)
+        source = self.root / "docs" / "basis.md"
+        source.write_text("# Basis\n\nThe research note rests on this paragraph.\n", encoding="utf-8")
+        git("init", "-q")
+        git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "docs/basis.md")
+        git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "basis")
+        ref = git("rev-parse", "HEAD")
+        changes = [{"op": "declare_source", "source": {"alias": "basis", "path": "docs/basis.md", "ref": ref}}]
+        for node in json.loads((self.root / "knowledge/nodes/records.json").read_text()):
+            if node["type"] in {"Intent", "Outcome", "Model", "Requirement"}:
+                change = {"op": "update_record", "id": node["id"], "patch": {"metadata": {"evidence": ["basis:docs/basis.md#Basis"]}}}
+                if node.get("metadata", {}).get("authority", {}).get("kind") == "foundation":
+                    change["foundation_change"] = True
+                changes.append(change)
+        self.change("Declare a git-hosted basis", changes, T["shared"])
+        self.clock.now = T["late"]
+        source.write_text("# Rewritten\n\nGone.\n", encoding="utf-8")
+        dated = self.read("validate_model", as_of=at(10))
+        self.assertEqual(dated["status"], "ok", dated)
+        self.assertNotIn("not_checked_sources", dated["data"])
+
+    def test_scoped_validation_keeps_relationship_findings_inside_the_context(self):
+        self.journey()
+        links_path = self.root / "knowledge/relationships/links.json"
+        links = json.loads(links_path.read_text())
+        for link in links:
+            if link["id"] in ("requirement-research-local-depends_on-requirement-shared-term",
+                              "requirement-book-local-depends_on-requirement-shared-meaning"):
+                link["rationale"] = "too short"
+        links_path.write_text(json.dumps(links, indent=2) + "\n")
+        research = self.read("validate_model", realisation="realisation-research")
+        found = {(f["rule"], f["record_id"]) for f in research["findings"]}
+        self.assertIn(("rel.rationale", "requirement-research-local-depends_on-requirement-shared-term"), found)
+        self.assertNotIn(("rel.rationale", "requirement-book-local-depends_on-requirement-shared-meaning"), found)
+
+    def test_scoped_impact_refuses_outside_targets_and_scopes_domains(self):
+        self.journey()
+        outside = self.read("analyse_impact", record_id="requirement-research-local", change_kind="internal",
+                            realisation="realisation-book")
+        self.assertEqual(outside["findings"][0]["rule"], "revision.context")
+        scoped = self.read("analyse_impact", record_id="requirement-shared-meaning", change_kind="revision",
+                           realisation="realisation-book")["data"]
+        self.assertEqual(scoped["scope_domains"], ["domain-narrative", "domain-worship"])
+        for key in ("affected_domains", "unaffected_domains", "unknown_domains"):
+            self.assertTrue(set(scoped[key]) <= set(scoped["scope_domains"]), (key, scoped[key]))
+        self.assertNotIn("domain-scripture", scoped["affected_domains"] + scoped["unaffected_domains"] + scoped["unknown_domains"])
+
     def test_scoped_reads_do_not_write(self):
         self.journey()
         snapshot = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file() and not p.name == "lock"}

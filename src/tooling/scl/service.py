@@ -742,12 +742,16 @@ class ModelService:
                 error.findings = [Finding("context.incomplete", f"Unavailable in this context: {item}", realisation)
                                   for item in view["unavailable"]]
                 raise error
-            findings = [f for f in structural_findings(loaded) if f.record_id in view["ids"] or f.record_id == realisation]
+            findings, unchecked = self._relevant_findings(loaded, time, view, realisation)
             data["context"] = view_metadata(view)
+            if unchecked:
+                data["not_checked_sources"] = unchecked
         elif scope in (None, "", "model"):
             # The question register and metamodel files are current files; a
             # dated validation checks the recorded model only and says so.
-            findings = structural_findings(loaded)
+            findings, unchecked = self._relevant_findings(loaded, time)
+            if unchecked:
+                data["not_checked_sources"] = unchecked
             if as_of is None:
                 findings = metamodel_findings(self.root) + findings + question_findings(self.root)
             else:
@@ -760,6 +764,22 @@ class ModelService:
             raise error
         return {"validation_status": "valid", "scope": scope or ("realisation" if realisation else "model"),
                 "records": len(loaded.nodes), "questions": len(loaded.questions), **data}
+
+    @staticmethod
+    def _relevant_findings(loaded, time, view=None, realisation=None):
+        """Structural findings against the source bytes of the selected time.
+
+        For a context, keep findings on its records, on the relationships
+        inside it and model-wide findings; findings elsewhere are unrelated
+        (#69). Returns (findings, sources not checked)."""
+        from scl.foundations import historical_structural_findings
+
+        findings, unchecked = historical_structural_findings(loaded, time)
+        if view is not None:
+            edge_ids = {rel.get("id") for rel in view["edges"] if rel.get("from") in view["ids"]}
+            keep = view["ids"] | edge_ids | {realisation, ""}
+            findings = [f for f in findings if f.record_id in keep]
+        return findings, unchecked
 
     @staticmethod
     def _pack_findings(findings) -> dict:
@@ -800,9 +820,16 @@ class ModelService:
         if realisation is None:
             return report
         view = self._resolved_view(loaded, realisation, record_id, time)
+        if record_id not in view["ids"]:
+            raise ServiceError("revision.context", "The record is outside this realisation context; scoped impact is not reported for it.", record_id)
         keep = view["ids"] | {realisation}
         for key in ("affected", "invalid", "unknown"):
             report[key] = [item for item in report[key] if item in keep]
+        # Only domains that own records in this context are in scope (#69).
+        in_scope = {owner for record in view["ids"] for owner in view["owners"].get(record, [])}
+        for key in ("affected_domains", "unaffected_domains", "unknown_domains"):
+            report[key] = [domain for domain in report[key] if domain in in_scope]
+        report["scope_domains"] = sorted(in_scope)
         if not view["complete"]:
             report["uncertainty"] = sorted(set(report["uncertainty"]) | {
                 "The context is incomplete at this time: " + ", ".join(view["unavailable"]) + "."})
@@ -865,10 +892,10 @@ class ModelService:
         view = None
         if realisation is not None:
             view = self._resolved_view(loaded, realisation, time=time)
-            findings = [f for f in structural_findings(loaded) if f.record_id in view["ids"] or f.record_id == realisation]
+            findings, _unchecked = self._relevant_findings(loaded, time, view, realisation)
             aliases = sorted(_cited_aliases(view["bodies"]))
         else:
-            findings = structural_findings(loaded) + (metamodel_findings(self.root) if as_of is None else [])
+            findings = self._relevant_findings(loaded, time)[0] + (metamodel_findings(self.root) if as_of is None else [])
             aliases = sorted(src["alias"] for src in loaded.sources if isinstance(src, dict) and "alias" in src)
         status = {}
         incomplete = list(view["unavailable"]) if view is not None else []

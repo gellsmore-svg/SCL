@@ -2096,17 +2096,31 @@ def migration_plan(loaded: Loaded, target: str) -> dict:
     rollback_blocked = target == "2.0.0" and bool(blocking) or (target == "2.1.0" and False)
     steps = [
         "This operation does not write. metamodel.json and imk.json are inside the signed snapshot.",
-        "A person edits both version fields together and reviews that edit as trusted configuration.",
+        "Propose migration_change on its own with propose_change, then preview, approve and commit it like any "
+        "change. It installs the shipped metamodel and sets the version (and model_id) in imk.json together, "
+        "with a receipt and journal entry that trusted replay verifies. Do not edit either file by hand.",
         "Record arrays are not rewritten. 2.0.0 records stay valid at 2.1.0.",
+        "Rebase any open proposal with update_proposal after the migration commits, and review it again.",
     ]
+    migration_change = {"op": "migrate_metamodel", "target": target}
+    if loaded.model_identity is not None:
+        migration_change["model_id"] = loaded.model_identity
+    elif target == "2.1.0":
+        steps.append("Add model_id to migration_change: a stable, unique identity for this model. It cannot change later.")
     steps.append(
         "metadata.statement equal to description is redundant: alias_migration.changes removes it in an ordinary "
         "proposal. A divergent statement is listed under review and is never chosen automatically."
     )
-    if target == "2.1.0" and semantic_projection(loaded) is None:
-        steps.append("Copy semantic_projection from the shipped 2.1.0 schema into metamodel.json before minting foundation revisions.")
+    if target == "2.1.0" and current == "2.1.0" and semantic_projection(loaded) is None:
+        steps.append("metamodel.json has no semantic_projection, so it differs from the shipped 2.1.0 metamodel and "
+                     "migrate_metamodel will not replace it. Restoring it is a customised-metamodel change: design it "
+                     "and take it through the exceptional, reviewed trust-root route.")
     if target == "2.0.0" and blocking:
         steps.append("Remove or retire 2.1.0-only records before returning the project to 2.0.0: " + ", ".join(blocking))
+    if current == "2.1.0" and target == "2.0.0":
+        steps.append("After 2.1.0 writes, a record's current provenance holds only its latest event; earlier events are "
+                     "in the chronology journal. get_history still returns them after returning to 2.0.0, but tooling "
+                     "that reads only inline provenance will not.")
     return {
         "dry_run": True,
         "writes": False,
@@ -2116,11 +2130,12 @@ def migration_plan(loaded: Loaded, target: str) -> dict:
         "blocking_records": blocking if target == "2.0.0" else [],
         "rollback_blocked": bool(blocking) if current == "2.1.0" and target == "2.0.0" else rollback_blocked,
         "steps": steps,
+        "migration_change": migration_change,
         "alias_migration": alias_migration(loaded),
         "epistemic_migration": epistemic_migration(loaded),
         "linkage_migration": linkage_migration(loaded),
         "rollback": [
-            "Set imk.json and metamodel.json back together.",
+            "Propose migrate_metamodel back to the earlier version; never restore the files by hand.",
             "Rollback is safe when blocking_records is empty.",
             "Do not delete historical records. Retirement still needs a same-type successor.",
         ],

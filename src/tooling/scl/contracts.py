@@ -63,6 +63,7 @@ CHANGE_SCHEMA = {"oneOf": [
     {"type": "object", "required": ["op", "source", "content"], "properties": {"op": {"const": "capture_source"}, "source": {"type": "object", "required": ["alias", "path", "ref"], "properties": {k: {"type": "string"} for k in ("alias", "path", "ref")}}, "content": {"type": "string"}}},
     {"type": "object", "required": ["op", "question"], "properties": {"op": {"const": "add_question"}, "question": {"type": "object"}}},
     {"type": "object", "required": ["op", "id", "patch"], "properties": {"op": {"const": "update_question"}, "id": {"type": "string"}, "patch": {"type": "object"}}},
+    {"type": "object", "required": ["op", "target"], "additionalProperties": False, "properties": {"op": {"const": "migrate_metamodel"}, "target": {"type": "string", "enum": ["2.0.0", "2.1.0"]}, "model_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$"}}},
 ]}
 
 

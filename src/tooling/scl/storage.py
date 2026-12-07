@@ -147,9 +147,21 @@ class JsonStorage:
             for record in records:
                 buckets[owners.get(record["id"], target)].append(record)
             writes.update({name: json_bytes(items) for name, items in buckets.items()})
+        config = deepcopy(self.config)
         if candidate.sources != self.config.get("sources", []):
-            config = deepcopy(self.config)
             config["sources"] = candidate.sources
+        if candidate.config_changed:
+            from scl.bootstrap import shipped_metamodel
+
+            version = candidate.metamodel["version"]
+            config["metamodel"] = candidate.metamodel["name"]
+            config["metamodelVersion"] = version
+            if candidate.model_identity is not None:
+                config["model_id"] = candidate.model_identity
+            # The shipped bytes, not a re-serialisation, so the file stays
+            # identical to the packaged metamodel it names.
+            writes[(self.model / "metamodel.json").relative_to(self.root).as_posix()] = shipped_metamodel(version)
+        if config != self.config:
             writes["imk.json"] = json_bytes(config)
         for source in candidate.sources:
             self.source_path(source)

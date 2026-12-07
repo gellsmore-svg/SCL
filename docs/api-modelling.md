@@ -67,6 +67,13 @@ for stdin, or `--json @request.json` for a coherent request stored outside canon
 
 ## Project configuration and compatibility
 
+Generated documents default to `TRACEABILITY.md` and `docs/REQUIREMENTS-*.md`. A product
+repository can place them elsewhere with `"generated": {"traceability": "model-docs/TRACEABILITY.md",
+"requirements": "model-docs/roles"}`. Commit, preview, regenerate, drift checks, protection and
+the trusted replay all use that layout. A path outside the project, inside the model, `meta/`,
+`.scl/` or `.git/`, or over a declared source is refused with `storage.path`. Moving the layout
+does not delete earlier generated files; remove them in the same reviewed change.
+
 Existing `imk.json` files continue to work. The `model` location may be project-specific;
 metamodel validation now respects it. Canonical `nodes/*.json` and `relationships/*.json`
 retain their existing owners and order. New records go to the first sorted canonical file,

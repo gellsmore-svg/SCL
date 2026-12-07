@@ -18,7 +18,7 @@ import tempfile
 from typing import Protocol
 
 from scl.contracts import ServiceError
-from scl.export import ROLES, generated_texts
+from scl.export import ROLES, generated_layout, generated_paths, generated_texts, role_paths
 from scl.model import Loaded, contained_path, load_model, metamodel_findings
 
 
@@ -113,12 +113,11 @@ class JsonStorage:
                 if not p.name.startswith("slice-")]
 
     def protected_paths(self) -> set[str]:
-        paths = {"imk.json", self.model.relative_to(self.root).as_posix() + "/metamodel.json", "TRACEABILITY.md", "meta/open-questions.md"}
+        paths = {"imk.json", self.model.relative_to(self.root).as_posix() + "/metamodel.json", "meta/open-questions.md"}
+        paths.update(generated_paths(generated_layout(self.config)))
         paths.update(self.model_paths("nodes"))
         paths.update(self.model_paths("relationships"))
         paths.update(source["path"] for source in self.config.get("sources", []))
-        for role in ROLES:
-            paths.update((f"docs/REQUIREMENTS-{role}.md", f"docs/REQUIREMENTS-{role}-appendix.md"))
         revision_dir = self.root / "revisions"
         if revision_dir.is_dir() and not revision_dir.is_symlink():
             for path in sorted(revision_dir.glob("*.json")):
@@ -167,10 +166,11 @@ class JsonStorage:
             from scl.questions import render_questions
 
             writes["meta/open-questions.md"] = render_questions(candidate.questions).encode()
-        texts = generated_texts(candidate)
+        layout = generated_layout(self.config)
+        texts = generated_texts(candidate, layout)
         writes.update({name: text.encode() for name, text in texts.items()})
         for role in ROLES:
-            name = f"docs/REQUIREMENTS-{role}-appendix.md"
+            name = role_paths(layout, role)[1]
             if name not in texts:
                 writes[name] = None
         return writes
@@ -178,11 +178,9 @@ class JsonStorage:
     def source_path(self, source):
         path = self.path(source["path"])
         relative = path.relative_to(self.root)
-        generated_paths = {"TRACEABILITY.md"}
-        for role in ROLES:
-            generated_paths.update((f"docs/REQUIREMENTS-{role}.md", f"docs/REQUIREMENTS-{role}-appendix.md"))
+        generated = generated_paths(generated_layout(self.config))
         if (relative.parts[0] in {".git", ".scl"} or relative.as_posix() == "imk.json"
-                or relative.as_posix() in generated_paths
+                or relative.as_posix() in generated
                 or path.is_relative_to(self.model / "nodes")
                 or path.is_relative_to(self.model / "relationships")
                 or path.is_relative_to(self.model / "history")):

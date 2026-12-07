@@ -1,0 +1,15 @@
+{
+  "purpose": "#79: appended to the open proposal-5dbad8f809ee533e576b07d8 after its earlier changes; not a replacement.",
+  "changes": [
+    {
+      "op": "update_record",
+      "id": "requirement-model-is-source-of-truth",
+      "patch": {
+        "metadata": {
+          "acceptance": "Given TRACEABILITY.md and the role narratives, when export runs again, then the bytes match. Hand edits fail validation. A product project may set where they are written (imk.json generated.traceability and generated.requirements); every writer, protector and checker uses that layout, the defaults are unchanged, and a layout outside the project, inside the model, meta/, .scl/ or .git/, or over a declared source is refused.",
+          "inference": "Acceptance extended for #79: the location of generated documents is project configuration, found when bootstrapping the Tirzah product model; the source-of-truth rule itself is unchanged."
+        }
+      }
+    }
+  ]
+}

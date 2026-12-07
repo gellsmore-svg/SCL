@@ -1,0 +1,5 @@
+{
+  "purpose": "#68: amends the acceptance of requirement-recoverable-semantic-chronology inside the open proposal-5dbad8f809ee533e576b07d8 (the record is uncommitted there).",
+  "requirement": "requirement-recoverable-semantic-chronology",
+  "appended_acceptance": "At the trusted boundary, each reviewed model transition appends exactly one matching entry; a history-only change, an extra or forged entry, truncation or rewriting of recorded history is refused, without requiring signatures or Git as temporal authority."
+}

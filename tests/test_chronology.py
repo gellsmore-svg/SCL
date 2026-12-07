@@ -275,6 +275,43 @@ class ChronologyTests(unittest.TestCase):
         segment.write_text("\n".join(map(json.dumps, entries)) + "\n")
         self.assertEqual(verify_transition(base, self.root, self.service.approval)[0].rule, "governance.history")
 
+    def test_trusted_boundary_refuses_history_added_without_its_reviewed_transition(self):
+        """#68: a history-only change, or an extra entry riding on a real one, never passes the boundary."""
+        import shutil
+        from scl.chronology import _canonical, _digest
+        from scl.governance import verify_transition
+
+        self.change("Recorded edit", [{"op": "update_record", "id": "requirement-book-local",
+                                       "patch": {"description": "Book note recorded through the service."}}],
+                    datetime(2026, 12, 7, 10, tzinfo=UTC))
+        base = Path(self.tmp.name) / "base"
+        shutil.copytree(self.root, base)
+        segment = Journal(JsonStorage(self.root)).segments()[0]
+        original = segment.read_text()
+
+        def fabricated(after):
+            entry = dict(after)
+            entry.update(seq=after["seq"] + 1, previous=_digest(after), recorded_at="2026-12-07T11:00:00.000000Z",
+                         proposal_id="proposal-000000000000000000000000", title="Fabricated", reviewer="nobody",
+                         prior_state_digest=after["state_digest"], changes=[])
+            return _canonical(entry).decode()
+
+        # History only: a well-chained entry appended with no model change.
+        last = json.loads(original.splitlines()[-1])
+        segment.write_text(original + fabricated(last) + "\n")
+        self.assertEqual(verify_transition(base, self.root, self.service.approval)[0].rule, "governance.history")
+        segment.write_text(original)
+        self.assertEqual(verify_transition(base, self.root, self.service.approval), [])
+
+        # A real reviewed transition with one fabricated entry riding on it.
+        self.change("Second edit", [{"op": "update_record", "id": "requirement-book-local",
+                                     "patch": {"description": "Book note, edited again."}}],
+                    datetime(2026, 12, 7, 10, 30, tzinfo=UTC))
+        self.assertEqual(verify_transition(base, self.root, self.service.approval), [])
+        extended = segment.read_text()
+        segment.write_text(extended + fabricated(json.loads(extended.splitlines()[-1])) + "\n")
+        self.assertEqual(verify_transition(base, self.root, self.service.approval)[0].rule, "governance.history")
+
     def test_trusted_boundary_checks_classification_history_and_file(self):
         import shutil
         from scl.governance import verify_transition

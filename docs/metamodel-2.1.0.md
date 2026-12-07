@@ -345,8 +345,13 @@ fall inside it.
 
 Recorded time is when the model knew something. A correction is recorded
 when it was made and does not rewrite what an earlier date returns.
-Effective time (when a claim applies) is a separate assertion and is not
-implemented yet.
+Effective time (when a claim applies) is not implemented and is not needed
+unless an actual requirement emerges (#69).
+
+A current read names the last transaction only when the live files are the
+ones it committed. After an edit made outside the service, `time` has
+`transaction: null`, `unrecorded_changes: true` and `last_recorded`. The
+unrecorded state is never attributed to recorded history.
 
 A read is refused with `history.unavailable`, never answered from the current
 model, when the cutoff is before the first recorded transaction, when the
@@ -394,9 +399,17 @@ nor the current meaning is substituted. `as_of` with `revision` is
 Validation, classification and impact use the same state and view.
 `validate_model` takes `as_of` and `realisation`. A dated whole-model
 validation checks the recorded model and lists the current files it did
-not check (`not_checked`). A realisation validation refuses an incomplete
+not check (`not_checked`). Historical metamodel validation is not provided;
+upgraded current models are validated and the limit is disclosed. Evidence
+is checked against the source bytes of the selected time: the working file
+when its digest is the recorded one, the bytes of an explicit git ref when
+they match, and otherwise not at all, listed under `not_checked_sources`. A
+realisation validation keeps findings on its records, on the relationships
+inside it and model-wide findings. A realisation validation refuses an incomplete
 context with `context.incomplete`, because conformance is never certified
-on a partial context. `analyse_impact` takes `as_of` and `realisation`.
+on a partial context. `analyse_impact` takes `as_of` and `realisation`. A scoped analysis
+refuses a target outside the context (`revision.context`) and reports only
+domains that own records in it (`scope_domains`).
 Under `revision`, a realisation with an ordinary reference is affected when
 its view at that time contains the record, because it follows current
 meaning. Its exposure is unknown when its context is not complete.
@@ -404,7 +417,9 @@ meaning. Its exposure is unknown when its context is not complete.
 `put_classification` records each written document whole, with its time,
 in `{model}/history/classification/`. Consumer documents are small and
 written rarely. `get_classification` and `validate_classification` take
-`as_of`. A dated validation judges the classification recorded at that time
+`as_of`. Each recorded write keeps the digest of the file it replaced. A
+later write that finds a different file exposes an edit made outside the
+service between the two, and dated reads in that interval are unavailable. A dated validation judges the classification recorded at that time
 against the model at that time (`time` and `classification_as_of` in the
 result). Before the first recorded write, or after an edit made outside the
 service (which has no known time), the classification is

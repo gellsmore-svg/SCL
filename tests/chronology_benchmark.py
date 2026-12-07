@@ -1,6 +1,6 @@
 """Measure chronology growth and read cost over many real service commits.
 
-Not a unit test. Run: python tests/chronology_benchmark.py [count]
+Not a unit test. Run: python tests/chronology_benchmark.py [count] [local|foundation]
 Each commit goes through propose, approve and commit on the coherent example.
 Edits rotate over five records, so some records accumulate long provenance.
 Prints one JSON object with timings in milliseconds and sizes in bytes.
@@ -27,7 +27,10 @@ TARGETS = ["requirement-book-local", "requirement-research-local", "requirement-
            "requirement-delivery-local", "requirement-verification-local"]
 
 
-def main(count: int) -> dict:
+FOUNDATION_TARGETS = ["requirement-shared-meaning"]
+
+
+def main(count: int, target: str = "local") -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "project"
         write_project(root)
@@ -40,10 +43,14 @@ def main(count: int) -> dict:
             clock["now"] = start + timedelta(minutes=index)
             revision = service.execute("get_model_revision")["model_revision"]
             began = time.perf_counter()
+            change = {"op": "update_record", "id": TARGETS[index % len(TARGETS)],
+                      "patch": {"description": f"Edited meaning number {index} of this note."}}
+            if target == "foundation":
+                # Hot foundation edits: every commit changes shared meaning (#69).
+                change = {"op": "update_record", "id": FOUNDATION_TARGETS[index % len(FOUNDATION_TARGETS)],
+                          "foundation_change": True, "patch": {"description": f"Shared meaning, wording number {index}."}}
             proposal = service.execute("propose_change", title=f"Edit {index}", expected_revision=revision,
-                                       origin="human-authored", author="benchmark", changes=[{
-                                           "op": "update_record", "id": TARGETS[index % len(TARGETS)],
-                                           "patch": {"description": f"Edited meaning number {index} of this note."}}])
+                                       origin="human-authored", author="benchmark", changes=[change])
             proposal_id = proposal["data"]["proposal_id"]
             service.execute("approve_change", proposal_id=proposal_id, identity="benchmark", expected_revision=revision)
             done = service.execute("commit_change", proposal_id=proposal_id, expected_revision=revision)
@@ -71,6 +78,8 @@ def main(count: int) -> dict:
         tenth = max(1, count // 10)
         return {
             "commits": count,
+            "target": target,
+            "revision_files": len(list((root / "revisions").glob("*.json"))) if (root / "revisions").is_dir() else 0,
             "model_bytes_at_start": model_bytes,
             "records_json_bytes_at_end": records.stat().st_size,
             "journal_bytes": sum(p.stat().st_size for p in segments),
@@ -85,4 +94,4 @@ def main(count: int) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(main(int(sys.argv[1]) if len(sys.argv) > 1 else 2000), indent=2))
+    print(json.dumps(main(int(sys.argv[1]) if len(sys.argv) > 1 else 2000, sys.argv[2] if len(sys.argv) > 2 else "local"), indent=2))

@@ -135,7 +135,7 @@
       "time_basis": "recorded UTC commit time",
       "date_only": "Inclusive end of requested local date, explicit timezone or documented UTC default.",
       "tie_break": "Deterministic transaction order; return actual resolved cutoff and ordering boundary.",
-      "effective_time": "Optional asserted applicability distinct from recorded knowledge; never backdate recorded history."
+      "effective_time": "Not implemented. Recorded time is the journey; add asserted applicability only if an actual requirement emerges. Never backdate recorded history."
     },
     "history": {
       "unit": "Atomic committed change set",

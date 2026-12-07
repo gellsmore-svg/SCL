@@ -111,7 +111,7 @@
     "default_view": "current",
     "historical_view": {
       "date_only": "Inclusive end of requested local date, explicit timezone or documented UTC default.",
-      "effective_time": "Optional asserted applicability distinct from recorded knowledge; never backdate recorded history.",
+      "effective_time": "Not implemented. Recorded time is the journey; add asserted applicability only if an actual requirement emerges. Never backdate recorded history.",
       "meaning": "Recorded understanding as of a date/time; no named baseline required.",
       "selector": "as_of",
       "tie_break": "Deterministic transaction order; return actual resolved cutoff and ordering boundary.",

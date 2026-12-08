@@ -7,12 +7,9 @@ import json
 from pathlib import Path
 import re
 
-from scl.contracts import ServiceError
+from scl.contracts import MAX_PROPOSAL_CHANGES, ServiceError
 from scl.findings import Finding
 from scl.model import BASIS, STATUS, TYPE_PREFIX, Loaded, structural_findings
-
-
-MAX_PROPOSAL_CHANGES = 256
 
 
 def canonical(value) -> bytes:

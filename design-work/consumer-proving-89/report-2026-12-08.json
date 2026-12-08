@@ -2,7 +2,7 @@
  "abigail": {
   "pr": 1,
   "branch": "design/initial-product-iomr",
-  "head": "c738d1aeb4cdde25a2522c2bbb6a72bd6e83ff8d",
+  "head": "18b53dfc7dfe6579a012e448b793b12e9025f1d4",
   "model_id": "abigail",
   "metamodel": "2.1.0",
   "revision": "368fe1d43b961799cad531c0979fbfdb01bcd9eb28ecb40865365ad3c71e8357",
@@ -215,7 +215,7 @@
  "deborah": {
   "pr": 23,
   "branch": "design/product-iomr",
-  "head": "bb224788d7bf9f86851e940a5fbb16901694f9e9",
+  "head": "6ec3ef6ba52d1a6d5cbba3e7b80950d2bc3c94fd",
   "model_id": "deborah",
   "metamodel": "2.1.0",
   "revision": "b397f135c232799781797ce206e8c04ad5774a1b5fd9b1876a962515f95223e6",
@@ -269,7 +269,7 @@
  "keturah": {
   "pr": 18,
   "branch": "design/product-iomr",
-  "head": "f489ded13b9f463d136407c791a40591ca896850",
+  "head": "830875b714f668f438eddb1d48806c09dbf17b09",
   "model_id": "keturah",
   "metamodel": "2.1.0",
   "revision": "3af8cf00e5b974a4823c30a4ab057866d1e509c8e1cb93ef7f885da8dca4549f",

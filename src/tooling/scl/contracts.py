@@ -7,6 +7,11 @@ from typing import TypedDict
 from scl.findings import Finding
 
 
+# Resource ceiling, not a semantic transaction-size prescription. Keep the
+# advertised schema and domain enforcement in agreement.
+MAX_PROPOSAL_CHANGES = 10_000
+
+
 class Result(TypedDict):
     status: str
     model_revision: str | None
@@ -95,7 +100,7 @@ def input_schema(method) -> dict:
         if name == "record":
             field = RECORD_SCHEMA
         elif name in {"changes", "related_changes"}:
-            field = {"type": "array", "items": CHANGE_SCHEMA, "maxItems": 200}
+            field = {"type": "array", "items": CHANGE_SCHEMA, "maxItems": MAX_PROPOSAL_CHANGES}
             if name == "related_changes":
                 field = {"anyOf": [field, {"type": "null"}]}
         field = dict(field)

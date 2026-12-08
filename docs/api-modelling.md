@@ -348,3 +348,7 @@ Every successful commit regenerates traceability and all role narratives, remove
 appendices, and stores them with the model transaction. Standalone exports remain read-only;
 `regenerate` remains a repair command for existing workflows. Trusted CI rejects unreviewed
 changes to generated artifacts even if normal local commands can write them.
+
+### Coherent proposal capacity
+
+A proposal may contain up to 10,000 change operations, including replacement of an existing proposal. The CLI/MCP input schema and domain normalization share this finite resource ceiling; the existing 40 MB service request guard remains independent. This is not a recommendation to split a coherent model at an arbitrary small operation count, nor a claim that every maximum-size graph can be processed within a particular time. Review, optimistic revision checks, full-candidate validation and atomic publication remain mandatory. Measure large graph preview and commit performance separately.

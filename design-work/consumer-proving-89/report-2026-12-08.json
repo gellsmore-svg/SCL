@@ -1,0 +1,375 @@
+{
+ "abigail": {
+  "pr": 1,
+  "branch": "design/initial-product-iomr",
+  "head": "18b53dfc7dfe6579a012e448b793b12e9025f1d4",
+  "model_id": "abigail",
+  "metamodel": "2.1.0",
+  "revision": "368fe1d43b961799cad531c0979fbfdb01bcd9eb28ecb40865365ad3c71e8357",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-028ef4af4248ea7e0ab80439",
+    "state": "proposed",
+    "changes": 183,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "proposal_revision": "56b7ca8d5f23a649a8c5c7a4d0a17e93cc5cc1106437880198c8d850d87e1c26",
+    "approval_verified": false,
+    "coverage_with_proposal": {
+     "intents": 9,
+     "traceable": 9,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "open-question": 38,
+      "uncommitted": 180
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-028ef4af4248ea7e0ab80439",
+      "proposal_revision": "56b7ca8d5f23a649a8c5c7a4d0a17e93cc5cc1106437880198c8d850d87e1c26",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "tirzah": {
+  "pr": 88,
+  "branch": "design/semantic-engine-iomr",
+  "head": "ca78711b5f6598dd12b18efec6bfda3337a7d895",
+  "model_id": "tirzah-semantic-engine",
+  "metamodel": "2.1.0",
+  "revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-7eca459bd88e5bb430904a14",
+    "state": "proposed",
+    "changes": 159,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "proposal_revision": "7bb4bdc88ad0eb0bc8591f2e636cd8e15166beb84875c7aa9acae352373e47a6",
+    "approval_verified": false,
+    "coverage_with_proposal": {
+     "intents": 6,
+     "traceable": 6,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 110
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-7eca459bd88e5bb430904a14",
+      "proposal_revision": "7bb4bdc88ad0eb0bc8591f2e636cd8e15166beb84875c7aa9acae352373e47a6",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "ellensuly": {
+  "pr": 9,
+  "branch": "design/risk-coherence-iomr",
+  "head": "07bd0f67b629fbfd7a438619328d4111182bf2db",
+  "model_id": "ellensuly",
+  "metamodel": "2.1.0",
+  "revision": "1b7d7a28c7376b3a2204396efb3c50898f415455ca0b85435501856148030015",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-6373a46a043314b2872c26d7",
+    "state": "proposed",
+    "changes": 118,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "proposal_revision": "7e816b078cdafa99f99f31bb1e39fa45b046a77481c8d683b677af9a6ba1dcbb",
+    "approval_verified": false,
+    "coverage_with_proposal": {
+     "intents": 6,
+     "traceable": 6,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 87
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-6373a46a043314b2872c26d7",
+      "proposal_revision": "7e816b078cdafa99f99f31bb1e39fa45b046a77481c8d683b677af9a6ba1dcbb",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "mahalath": {
+  "pr": 29,
+  "branch": "design/product-iomr",
+  "head": "1bf0bc30786c26b68de8cbcc42fbd1da2ba74a43",
+  "model_id": "mahalath",
+  "metamodel": "2.1.0",
+  "revision": "b0575c839cabaeec8d675b3c9060f628a9bef3816cb6f83d987985a2c61cca66",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-e3d250eb0f4b1b4aac457133",
+    "state": "proposed",
+    "changes": 83,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "proposal_revision": "882569109e0787905d09e1ea94f19d211c0f911ef6285d566456d669d6649dcb",
+    "approval_verified": false,
+    "coverage_with_proposal": {
+     "intents": 4,
+     "traceable": 4,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 51
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-e3d250eb0f4b1b4aac457133",
+      "proposal_revision": "882569109e0787905d09e1ea94f19d211c0f911ef6285d566456d669d6649dcb",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "deborah": {
+  "pr": 23,
+  "branch": "design/product-iomr",
+  "head": "6ec3ef6ba52d1a6d5cbba3e7b80950d2bc3c94fd",
+  "model_id": "deborah",
+  "metamodel": "2.1.0",
+  "revision": "b397f135c232799781797ce206e8c04ad5774a1b5fd9b1876a962515f95223e6",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-08a5bd5df371f920b8b9f34a",
+    "state": "proposed",
+    "changes": 70,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "proposal_revision": "46556929b50840fcd4f245dc5ebe998f336c085c733b3596fd8c47e0a8957de8",
+    "approval_verified": false,
+    "coverage_with_proposal": {
+     "intents": 4,
+     "traceable": 4,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "open-question": 2,
+      "uncommitted": 44
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-08a5bd5df371f920b8b9f34a",
+      "proposal_revision": "46556929b50840fcd4f245dc5ebe998f336c085c733b3596fd8c47e0a8957de8",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "keturah": {
+  "pr": 18,
+  "branch": "design/product-iomr",
+  "head": "830875b714f668f438eddb1d48806c09dbf17b09",
+  "model_id": "keturah",
+  "metamodel": "2.1.0",
+  "revision": "3af8cf00e5b974a4823c30a4ab057866d1e509c8e1cb93ef7f885da8dca4549f",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-674a997896e658dc92b04e03",
+    "state": "proposed",
+    "changes": 75,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "proposal_revision": "0124931636a2d1add7e10ec090a1b8be68f1d714065600e1993891e6f854e76e",
+    "approval_verified": false,
+    "coverage_with_proposal": {
+     "intents": 4,
+     "traceable": 4,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 46
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-674a997896e658dc92b04e03",
+      "proposal_revision": "0124931636a2d1add7e10ec090a1b8be68f1d714065600e1993891e6f854e76e",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ },
+ "milcah": {
+  "pr": 22,
+  "branch": "design/product-iomr",
+  "head": "9a175aae103a462f6d08d9904811d5b54fa9fd8f",
+  "model_id": "milcah",
+  "metamodel": "2.1.0",
+  "revision": "67ab9b579b58ca991bdcec86e04f6467fec5a4e1ea73cbcffb80270ef0f1d610",
+  "validate_model": {
+   "status": "ok",
+   "rules": {}
+  },
+  "questions": {
+   "status": "ok",
+   "count": 0,
+   "by_status": {}
+  },
+  "coverage_current": {
+   "intents": 0,
+   "traceable": 0,
+   "product_ready": 0,
+   "blocker_kinds": {},
+   "cycles": 0,
+   "proposal": null
+  },
+  "open_proposals": [
+   {
+    "id": "proposal-2fcadc68b8f220ff1975a940",
+    "state": "proposed",
+    "changes": 73,
+    "base_is_live": true,
+    "validation": "valid",
+    "rules": {},
+    "proposal_revision": "bb70b6c76584343cc9dda332892a2d1917055be301acc908d95693f6a544f05b",
+    "approval_verified": false,
+    "coverage_with_proposal": {
+     "intents": 4,
+     "traceable": 4,
+     "product_ready": 0,
+     "blocker_kinds": {
+      "uncommitted": 45
+     },
+     "cycles": 0,
+     "proposal": {
+      "proposal_id": "proposal-2fcadc68b8f220ff1975a940",
+      "proposal_revision": "bb70b6c76584343cc9dda332892a2d1917055be301acc908d95693f6a544f05b",
+      "state": "proposed",
+      "candidate_valid": true,
+      "candidate_findings": 0
+     }
+    }
+   }
+  ]
+ }
+}

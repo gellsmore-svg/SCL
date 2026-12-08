@@ -1,0 +1,261 @@
+{
+ "committed_in_scratch": {
+  "abigail": {
+   "proposal": "proposal-028ef4af4248ea7e0ab80439",
+   "changes": 125
+  },
+  "tirzah": {
+   "proposal": "proposal-7eca459bd88e5bb430904a14",
+   "changes": 159
+  },
+  "ellensuly": {
+   "proposal": "proposal-6373a46a043314b2872c26d7",
+   "changes": 118
+  },
+  "mahalath": {
+   "proposal": "proposal-e3d250eb0f4b1b4aac457133",
+   "changes": 72
+  },
+  "deborah": {
+   "proposal": "proposal-08a5bd5df371f920b8b9f34a",
+   "changes": 69
+  }
+ },
+ "roots": {
+  "abigail": [
+   "intent-evolving-understanding"
+  ],
+  "tirzah": [
+   "intent-constrained-semantic-memory"
+  ],
+  "ellensuly": [
+   "intent-coherent-risk-landscape"
+  ],
+  "mahalath": [
+   "intent-differentiated-meanings"
+  ],
+  "deborah": [
+   "intent-bounded-process-realisation"
+  ],
+  "scl": [
+   "intent-govern-framework",
+   "intent-externalise-context",
+   "intent-preserve-coherent-context-across-uses"
+  ]
+ },
+ "fixture_links": 9,
+ "collective_now": {
+  "status": "ok",
+  "seconds": 0.073,
+  "complete": false,
+  "truncated": [],
+  "node_count": 28,
+  "edge_count": 29,
+  "cycles": [
+   [
+    "abigail::intent-differentiate-meaning",
+    "tirzah-semantic-engine::intent-constrained-semantic-memory",
+    "abigail::intent-evolving-understanding",
+    "abigail::intent-differentiate-meaning"
+   ],
+   [
+    "tirzah-semantic-engine::intent-constrained-semantic-memory",
+    "abigail::intent-evolving-understanding",
+    "tirzah-semantic-engine::intent-constrained-semantic-memory"
+   ]
+  ],
+  "by_status": {
+   "local": [
+    9,
+    [
+     "abigail::intent-autonomous-understanding",
+     "abigail::intent-continuity",
+     "abigail::intent-differentiate-meaning",
+     "abigail::intent-discover-intentionality",
+     "abigail::intent-evolving-understanding",
+     "abigail::intent-preserve-dissonance"
+    ]
+   ],
+   "resolved": [
+    15,
+    [
+     "deborah::intent-bounded-process-realisation",
+     "deborah::intent-bounded-realisation",
+     "deborah::intent-checkable-frame",
+     "deborah::intent-two-views-one-process",
+     "mahalath::intent-differentiated-meanings",
+     "mahalath::intent-frames-and-hierarchy"
+    ]
+   ],
+   "retired": [
+    1,
+    [
+     "ellensuly::intent-coherent-risk-landscape"
+    ]
+   ],
+   "not-authorised": [
+    1,
+    [
+     "hoglah::intent-fixture-placeholder"
+    ]
+   ],
+   "missing": [
+    1,
+    [
+     "keturah::intent-fixture-placeholder"
+    ]
+   ],
+   "denied": [
+    1,
+    [
+     "milcah::intent-fixture-placeholder"
+    ]
+   ]
+  },
+  "findings": [],
+  "keys": [
+   "complete",
+   "consumer_time",
+   "cycles",
+   "edges",
+   "findings",
+   "nodes",
+   "note",
+   "paths_policy",
+   "root",
+   "sources",
+   "truncated"
+  ]
+ },
+ "collective_at_t0": {
+  "status": "ok",
+  "seconds": 0.083,
+  "complete": false,
+  "truncated": [],
+  "node_count": 33,
+  "edge_count": 34,
+  "cycles": [
+   [
+    "abigail::intent-differentiate-meaning",
+    "tirzah-semantic-engine::intent-constrained-semantic-memory",
+    "abigail::intent-evolving-understanding",
+    "abigail::intent-differentiate-meaning"
+   ],
+   [
+    "tirzah-semantic-engine::intent-constrained-semantic-memory",
+    "abigail::intent-evolving-understanding",
+    "tirzah-semantic-engine::intent-constrained-semantic-memory"
+   ]
+  ],
+  "by_status": {
+   "local": [
+    9,
+    [
+     "abigail::intent-autonomous-understanding",
+     "abigail::intent-continuity",
+     "abigail::intent-differentiate-meaning",
+     "abigail::intent-discover-intentionality",
+     "abigail::intent-evolving-understanding",
+     "abigail::intent-preserve-dissonance"
+    ]
+   ],
+   "resolved": [
+    21,
+    [
+     "deborah::intent-bounded-process-realisation",
+     "deborah::intent-bounded-realisation",
+     "deborah::intent-checkable-frame",
+     "deborah::intent-two-views-one-process",
+     "ellensuly::intent-authorised-candidate-submission",
+     "ellensuly::intent-coherent-risk-landscape"
+    ]
+   ],
+   "not-authorised": [
+    1,
+    [
+     "hoglah::intent-fixture-placeholder"
+    ]
+   ],
+   "missing": [
+    1,
+    [
+     "keturah::intent-fixture-placeholder"
+    ]
+   ],
+   "denied": [
+    1,
+    [
+     "milcah::intent-fixture-placeholder"
+    ]
+   ]
+  },
+  "findings": [],
+  "keys": [
+   "complete",
+   "consumer_time",
+   "cycles",
+   "edges",
+   "findings",
+   "nodes",
+   "note",
+   "paths_policy",
+   "root",
+   "sources",
+   "truncated"
+  ]
+ },
+ "review": {
+  "status": "ok",
+  "rows": [
+   [
+    "tirzah-semantic-engine::intent-constrained-semantic-memory",
+    "affected",
+    true
+   ],
+   [
+    "ellensuly::intent-coherent-risk-landscape",
+    "retired",
+    true
+   ],
+   [
+    "mahalath::intent-differentiated-meanings",
+    "unaffected",
+    null
+   ],
+   [
+    "deborah::intent-bounded-process-realisation",
+    "unaffected",
+    null
+   ],
+   [
+    "scl::intent-govern-framework",
+    "unaffected",
+    null
+   ],
+   [
+    "tirzah-semantic-engine::intent-constrained-semantic-memory",
+    "affected",
+    true
+   ],
+   [
+    "keturah::intent-fixture-placeholder",
+    "unknown",
+    null
+   ],
+   [
+    "milcah::intent-fixture-placeholder",
+    "unknown",
+    null
+   ],
+   [
+    "hoglah::intent-fixture-placeholder",
+    "unknown",
+    null
+   ]
+  ]
+ },
+ "abigail_validate": "ok",
+ "abigail_coverage_ready": 9,
+ "suppliers_unchanged_by_reads": true,
+ "t0": "2026-12-07T22:10:49+00:00"
+}

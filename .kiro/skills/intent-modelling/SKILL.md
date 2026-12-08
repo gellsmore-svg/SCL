@@ -50,7 +50,11 @@ Step endpoints must be participants. `refines` remains same-type with the existi
 - Use `scl_propose_change` for other coherent transactions. Supported changes:
   `add_record`, `update_record`, `add_relationship`, `remove_relationship`,
   `retire_record`, `declare_source`, `capture_source`, `add_question`,
-  `update_question`. No record deletion is exposed.
+  `update_question`, `migrate_metamodel`. No record deletion is exposed.
+- Change the metamodel version only with the `migration_change` that
+  `plan_metamodel_migration` returns, proposed on its own. Never edit `imk.json` or
+  `metamodel.json` by hand: the trusted boundary rejects it. `model_id` is required
+  for 2.1.0 and cannot change once set. Rebase open proposals afterwards.
 - `capture_source` copies a whole UTF-8 project file, up to 32 MB, into `{model}/sources/`
   and cites that copy. Line endings stay as they are in the file. It does not delete the original. `add_question` compiles one question into
   `meta/open-questions.md`, the only register inside the SCL project (`meta/` and the model
@@ -91,6 +95,10 @@ Use `implemented` only with evidence, `partial` with `metadata.gaps`, and `plann
 for agreed future work. Proposal lifecycle and a record's intended status are separate.
 On integration, inferred basis becomes `derived` and proposed record status becomes
 `planned`; original basis, inference, evidence and review identity remain in provenance.
+Each provenance entry also keeps `claimed_basis`, the basis the record carried as
+submitted. It is a claim, not authority: an owner-stated record carried in an
+`ai-inferred` proposal still integrates as `derived`, but stays distinguishable from
+the agent's own inferences without reading proposals.
 Retire through `retire_record` with a same-type successor. Never remove historical records.
 
 Do not hand-edit generated traceability or role narratives. Read-only exports remain available.

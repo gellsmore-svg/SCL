@@ -193,6 +193,39 @@ def _entity(source: Source, entity: str, cutoff: dict | None, *, intent_only: bo
     return "resolved", node, ""
 
 
+# A node in one of these states has no readable record, so a scope holding one
+# cannot be compared. Retired and type-mismatched records are read and compared.
+_UNREADABLE = {"missing", "denied", "unavailable", "not-authorised", "identity-mismatch", "absent"}
+
+
+def _supplier_scope(graph: dict, start: str, consumer: str | None):
+    """The supplier's own dependency scope in a collective graph, or None if unreadable.
+
+    Edges the consumer owns are the consumer's, not the supplier's, so the
+    scope is what the supplier Intent reaches without crossing them. A cycle
+    back through the consumer therefore never pulls the consumer's other
+    contributions (and their retirements or unavailable providers) into a
+    supplier's review.
+    """
+    if graph["truncated"] or any(f.get("rule") == "federation.catalogue" for f in graph["findings"]):
+        return None
+    edges = [edge for edge in graph["edges"] if edge["owner"] != consumer]
+    neighbours: dict[str, set[str]] = {}
+    for edge in edges:
+        neighbours.setdefault(edge["from"], set()).add(edge["to"])
+        neighbours.setdefault(edge["to"], set()).add(edge["from"])
+    reached, pending = {start}, [start]
+    while pending:
+        for other in neighbours.get(pending.pop(), ()):
+            if other not in reached:
+                reached.add(other)
+                pending.append(other)
+    nodes = [node for node in graph["nodes"] if node["id"] in reached]
+    if any(node["status"] in _UNREADABLE for node in nodes):
+        return None
+    return [edge for edge in edges if edge["from"] in reached and edge["to"] in reached], nodes
+
+
 def contributions(loaded, to: str | None = None) -> list[dict]:
     return [rel for rel in loaded.relationships if isinstance(rel, dict) and rel.get("type") == CONTRIBUTES
             and qualified(rel.get("from")) and (to is None or rel.get("to") == to)]
@@ -439,17 +472,18 @@ def review_contributions(loaded, entries: list[dict], consumer_root: Path, now, 
                 observations = {}
                 graph = resolve_collective(provider.loaded, consumer_root, when, now, entity,
                                            root_source=provider, authority=catalogue, consumer_source=consumer, observations=observations)
-                if not graph["complete"]:
+                scope = _supplier_scope(graph, rel["from"], loaded.model_identity)
+                if scope is None:
                     comparisons.append(None)
                     continue
+                dependencies, scoped_nodes = scope
                 meanings = {}
-                for item in graph["nodes"]:
+                for item in scoped_nodes:
                     if item["id"] in {rel["from"], f"{loaded.model_identity}::{rel['to']}"}:
                         continue
                     node_provider = observations[item["model"]]
                     meanings[item["id"]] = _meaning(node_provider.records[item["entity"]],
                                                      semantic_projection(node_provider.loaded))
-                dependencies = [edge for edge in graph["edges"] if edge["owner"] != loaded.model_identity]
                 comparisons.append((dependencies, meanings))
             if changed or (None not in comparisons and comparisons[0] != comparisons[1]):
                 row.update(result="affected", review=True,

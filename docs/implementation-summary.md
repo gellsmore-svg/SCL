@@ -30,7 +30,9 @@ identity. A detached ML-DSA signature is optional, through `SCL_ALLOWED_SIGNERS`
 the checkout, and is not required for ordinary review. Commit still requires that
 approval, the current revision, and a valid candidate. Original inference, basis, status, evidence, author
 claim, prior record digest and reviewer remain in provenance; approved inferred records
-project to derived basis. The unsafe legacy `integrate_slice` writer now fails closed.
+project to derived basis. Each entry also keeps the record's `claimed_basis` as
+submitted (#90), so an owner-stated record carried in an `ai-inferred` proposal is
+distinguishable from an inference after commit without being promoted. The unsafe legacy `integrate_slice` writer now fails closed.
 
 Optimistic revisions and OS locks prevent cooperative lost updates. Prepared JSON and
 documents use an undo journal, per-file replacement and recovery. Rollback includes the

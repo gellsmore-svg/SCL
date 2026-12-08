@@ -60,10 +60,11 @@ def normalize(changes: list[dict], origin: str) -> list[dict]:
             "capture_source",
             "add_question",
             "update_question",
+            "migrate_metamodel",
         }:
             raise ServiceError(
                 "change.operation",
-                "Use add_record, update_record, add_relationship, remove_relationship, retire_record, declare_source, capture_source, add_question or update_question.",
+                "Use add_record, update_record, add_relationship, remove_relationship, retire_record, declare_source, capture_source, add_question, update_question or migrate_metamodel.",
             )
     return output
 
@@ -71,6 +72,11 @@ def normalize(changes: list[dict], origin: str) -> list[dict]:
 def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | None,
                 authoring: dict[str, list[dict]] | None) -> None:
     metadata = record.setdefault("metadata", {})
+    # The basis this record carried as submitted, kept verbatim as a claim
+    # (#90). It never grants authority: committed basis and original_basis
+    # below are still normalised, so an agent-carried "stated" stays
+    # distinguishable from an agent inference without reading proposals.
+    claimed_basis = metadata.get("basis")
     # Record the basis and status from before this patch. A caller cannot
     # label a new inferred record as stated, and an update must not rewrite
     # the history of the record it replaced.
@@ -86,7 +92,7 @@ def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | No
         prior_status = original.get("status")
     entry = {"proposal_id": proposal["id"], "change_digest": digest(proposal["changes"]),
              "origin": proposal["origin"], "author_claim": proposal["author"],
-             "original_basis": prior_basis, "original_status": prior_status,
+             "original_basis": prior_basis, "claimed_basis": claimed_basis, "original_status": prior_status,
              "inference": metadata.get("inference"), "evidence": deepcopy(metadata.get("evidence", [])),
              "reviewer": reviewer, "previous_record_digest": digest(original) if original else None}
     # Never trust caller-supplied provenance, or erase historical changes on update.
@@ -112,6 +118,10 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
     nodes = candidate.by_id
     links = {r["id"]: r for r in candidate.relationships}
     affected, removed, destructive = set(), [], []
+    if any(change.get("op") == "migrate_metamodel" for change in proposal["changes"]):
+        _migrate_metamodel(candidate, proposal)
+        return candidate, {"affected_records": [], "removed_relationships": [], "destructive_changes": [],
+                           "dependants": []}
     for change in proposal["changes"]:
         from scl.foundations import foundation_violation
 
@@ -215,6 +225,52 @@ def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-revie
     return candidate, {"affected_records": sorted(affected), "removed_relationships": removed,
                        "destructive_changes": destructive,
                        "dependants": dependants(candidate, affected)}
+
+
+def _migrate_metamodel(candidate: Loaded, proposal: dict) -> None:
+    """Change the project's metamodel version as one reviewed transition (#89 B).
+
+    Records are not rewritten. The shipped metamodel for the target replaces
+    metamodel.json byte for byte, and imk.json gains the version and a stable
+    model_id. Trusted replay reproduces it with trusted code, so a proposal
+    cannot supply metamodel content of its own.
+    """
+    from scl.bootstrap import METAMODELS, shipped_metamodel
+    from scl.foundations import migration_plan
+    from scl.model import MODEL_ID, active_version
+
+    if len(proposal["changes"]) != 1:
+        raise ServiceError("metamodel.migration", "Propose migrate_metamodel on its own; review semantic changes separately.")
+    change = proposal["changes"][0]
+    unknown = set(change) - {"op", "target", "model_id"}
+    if unknown:
+        raise ServiceError("metamodel.migration", "migrate_metamodel accepts only target and model_id: " + ", ".join(sorted(unknown)))
+    target = change.get("target")
+    if target not in METAMODELS:
+        raise ServiceError("metamodel.identity", f"Migration target must be one of {', '.join(sorted(METAMODELS))}.")
+    current = active_version(candidate)
+    if candidate.metamodel != json.loads(shipped_metamodel(current)):
+        raise ServiceError("metamodel.customised",
+                           f"metamodel.json differs from the shipped iomr-evolved {current} metamodel. "
+                           "A customised metamodel needs a designed migration, not a replacement.")
+    if target == current:
+        raise ServiceError("metamodel.migration", f"The project already uses {target}; nothing to migrate.")
+    blocking = migration_plan(candidate, target)["blocking_records"]
+    if blocking:
+        raise ServiceError("metamodel.rollback", f"Records need {current}: retire or remove them before migrating to {target}: "
+                           + ", ".join(blocking))
+    model_id = change.get("model_id")
+    if model_id is not None and (not isinstance(model_id, str) or not MODEL_ID.fullmatch(model_id)):
+        raise ServiceError("metamodel.model_id", "model_id must be lowercase letters, digits, dots and hyphens.")
+    if candidate.model_identity is not None and model_id not in (None, candidate.model_identity):
+        raise ServiceError("metamodel.model_id",
+                           f"model_id is a stable identity; this project is already {candidate.model_identity!r}.")
+    if target == "2.1.0" and candidate.model_identity is None and model_id is None:
+        raise ServiceError("metamodel.model_id", "Name the project's stable model_id when migrating to 2.1.0.")
+    candidate.metamodel = json.loads(shipped_metamodel(target))
+    if model_id is not None:
+        candidate.model_identity = model_id
+    candidate.config_changed = True
 
 
 def _check_record(node):

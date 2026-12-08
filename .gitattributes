@@ -1,0 +1,12 @@
+# SCL hashes these files byte for byte. Never convert their line endings.
+/imk.json -text
+/meta/iomr-model/** -text
+/meta/open-questions.md -text
+/.scl/** -text
+/TRACEABILITY.md -text
+/docs/REQUIREMENTS-developer-appendix.md -text
+/docs/REQUIREMENTS-developer.md -text
+/docs/REQUIREMENTS-power-user-appendix.md -text
+/docs/REQUIREMENTS-power-user.md -text
+/docs/REQUIREMENTS-tester-appendix.md -text
+/docs/REQUIREMENTS-tester.md -text

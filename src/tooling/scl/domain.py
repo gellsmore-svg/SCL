@@ -12,6 +12,9 @@ from scl.findings import Finding
 from scl.model import BASIS, STATUS, TYPE_PREFIX, Loaded, structural_findings
 
 
+MAX_PROPOSAL_CHANGES = 256
+
+
 def canonical(value) -> bytes:
     return (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
 
@@ -37,8 +40,8 @@ def relationship(kind: str, source: str, target: str, rationale: str | None = No
 def normalize(changes: list[dict], origin: str) -> list[dict]:
     if origin not in {"human-authored", "ai-inferred"}:
         raise ServiceError("proposal.origin", "Origin must be human-authored or ai-inferred; neither grants approval.")
-    if not isinstance(changes, list) or not changes or len(changes) > 200:
-        raise ServiceError("request.shape", "Supply between 1 and 200 changes.")
+    if not isinstance(changes, list) or not changes or len(changes) > MAX_PROPOSAL_CHANGES:
+        raise ServiceError("request.shape", f"Supply between 1 and {MAX_PROPOSAL_CHANGES} changes.")
     output = deepcopy(changes)
     for change in output:
         op = change.get("op")

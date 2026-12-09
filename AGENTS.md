@@ -1,3 +1,9 @@
+# Current execution direction — 9 December 2026
+
+M1: persistent cognitive continuity. Read [BUILD-NEXT.md](https://github.com/gellsmore-svg/SCL/blob/main/BUILD-NEXT.md) (first CURRENT NEXT TRANCHE) and execute its bounded implementation and acceptance criteria. Preserve work; no reset/force-push. Earlier routing below is historical where superseded. Keep existing governance constraints, use your own authorised frontier model, maintain IOMR via reviewed SCL, commit/push runnable code/tests/evidence, no fabricated approval.
+
+---
+
 # SCL development
 
 Use `.kiro/skills/intent-modelling/SKILL.md` for modelling work. Discover the service

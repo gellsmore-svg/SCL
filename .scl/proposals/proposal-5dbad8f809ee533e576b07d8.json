@@ -4,6 +4,14 @@
     {
       "op": "declare_source",
       "source": {
+        "alias": "owner-decisions-20261207",
+        "path": "design-work/owner-decisions-20261207/decisions.md",
+        "ref": "2026-12-07-scl-89"
+      }
+    },
+    {
+      "op": "declare_source",
+      "source": {
         "alias": "chronological-understanding-20261207",
         "path": "design-work/chronological-understanding/design-basis.md",
         "ref": "2026-12-07-chronology-owner-direction"
@@ -525,7 +533,7 @@
             "chronology-consolidation-20261207:design-work/chronology-consolidation/design-basis.md#Current provenance and historical retention"
           ],
           "category": "governance",
-          "acceptance": "Given a no-Git project with edits, relationship removals, retirement, warrant and ownership changes, restart and reconstruct current and every supported earlier cutoff from retained history. Concurrent or tied-time transactions have unambiguous atomic ordering; date-only timezone and cutoff are explicit; a later correction does not backdate earlier knowledge. Unavailable pre-migration history is diagnosed; no ordinary read or edit requires snapshots, no full model copy per change is required. Audit provenance survives excluded semantic fields. Representative many-change test records performance and storage growth. Given repeated changes to a frequently edited local and foundation entity, current records do not grow by accumulated editing history, no automatic full foundation snapshot is generated, and complete author/review/evidence history and prior states remain accessible after restart and deliberate migration. Measure representative 2,000+ changes and report size, timings and historical fidelity. Given an out-of-band semantic or classification edit followed by normal validated write, report the uncertain interval without inventing earlier states. A future explicit reconciliation, if supplied, validates and records observed accepted changes at actual reconciliation time with provenance and uncertainty. At the trusted boundary, each reviewed model transition appends exactly one matching entry; a history-only change, an extra or forged entry, truncation or rewriting of recorded history is refused, without requiring signatures or Git as temporal authority."
+          "acceptance": "Given a no-Git project with edits, relationship removals, retirement, warrant and ownership changes, restart and reconstruct current and every supported earlier cutoff from retained history. Concurrent or tied-time transactions have unambiguous atomic ordering; date-only timezone and cutoff are explicit; a later correction does not backdate earlier knowledge. Unavailable pre-migration history is diagnosed; no ordinary read or edit requires snapshots, no full model copy per change is required. Audit provenance survives excluded semantic fields. Representative many-change test records performance and storage growth. Given repeated changes to a frequently edited local and foundation entity, current records do not grow by accumulated editing history, no automatic full foundation snapshot is generated, and complete author/review/evidence history and prior states remain accessible after restart and deliberate migration. Measure representative 2,000+ changes and report size, timings and historical fidelity. Given an out-of-band semantic or classification edit followed by normal validated write, report the uncertain interval without inventing earlier states. A future explicit reconciliation, if supplied, validates and records observed accepted changes at actual reconciliation time with provenance and uncertainty. At the trusted boundary, each reviewed model transition appends exactly one matching entry; a history-only change, an extra or forged entry, truncation or rewriting of recorded history is refused, without requiring signatures or Git as temporal authority. The journal is a storage capability for 2.0.0 and 2.1.0 projects alike: it changes no released metamodel semantics, records nothing before the first journaled commit, and states that gap explicitly."
         }
       }
     },
@@ -574,16 +582,18 @@
       "op": "update_question",
       "id": "OQ-004",
       "patch": {
-        "Resolution": "Unresolved. Candidate direction under review (owner direction, 7 December 2026): chronology of evolving understanding is the temporal primitive. References carry no compulsory pin; current is the default and a recorded date or time is an ordinary read; legacy pins migrate explicitly. See decision-oq004-independent-foundations. Implementation evidence: design-work/chronological-understanding/step-1 to step-4b evidence and REVIEW.md. The question's pin wording predates the correction; the owner decides closure.",
-        "Evidence": "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Temporal semantics"
+        "Resolution": "Resolved (owner direction, 7 December 2026, SCL#89): chronology of evolving understanding is the temporal primitive. References carry no compulsory pin; current is the default and a recorded date or time is an ordinary read; legacy pins migrate explicitly. See decision-oq004-independent-foundations.",
+        "Evidence": "owner-decisions-20261207:design-work/owner-decisions-20261207/decisions.md#Open questions",
+        "Status": "resolved"
       }
     },
     {
       "op": "update_question",
       "id": "OQ-002",
       "patch": {
-        "Resolution": "Unresolved. Candidate direction under review (owner answer to review question 19, 7 December 2026): a consumer-owned execution adapter; SCL defines the input (criteria by date or validated export) and the evidence contract, with no general execution engine or path finding. Evidence: design-work/chronological-understanding/step-4a-product-evidence.md. The owner decides closure.",
-        "Evidence": "chronological-understanding-20261207:design-work/chronological-understanding/design-basis.md#Questions and approval"
+        "Resolution": "Resolved (owner direction, 7 December 2026, SCL#89): the consumer owns the execution adapter; SCL supplies the criteria (by date or validated export) and the evidence contract, with no general path finding or execution engine. Specific adapter composition stays open only where genuinely material.",
+        "Evidence": "owner-decisions-20261207:design-work/owner-decisions-20261207/decisions.md#Open questions",
+        "Status": "resolved"
       }
     },
     {
@@ -1040,6 +1050,47 @@
         "to": "model-contextual-reasoning",
         "rationale": "Creating the project is how a repository first gets a place to record why its work exists.",
         "id": "requirement-bootstrap-empty-project-specifies-model-contextual-reasoning"
+      }
+    },
+    {
+      "op": "update_question",
+      "id": "OQ-006",
+      "patch": {
+        "Status": "resolved",
+        "Evidence": "owner-decisions-20261207:design-work/owner-decisions-20261207/decisions.md#Open questions",
+        "Resolution": "Resolved (owner direction, 7 December 2026, SCL#89): an omitted dimension is unrestricted, an explicit empty list matches nothing, null is invalid, dimensions combine with AND and values with OR, and closure is the default. Acceptance evidence verified clause by clause in tests/test_scope_semantics.py."
+      }
+    },
+    {
+      "op": "update_question",
+      "id": "OQ-003",
+      "patch": {
+        "Evidence": "owner-decisions-20261207:design-work/owner-decisions-20261207/decisions.md#Open questions",
+        "Resolution": "Open (owner direction, 7 December 2026, SCL#89): the candidate linkage principle (decision-oq003-linkage-pair) is retained pending real relational and consumer evidence."
+      }
+    },
+    {
+      "op": "update_question",
+      "id": "OQ-005",
+      "patch": {
+        "Evidence": "owner-decisions-20261207:design-work/owner-decisions-20261207/decisions.md#Open questions",
+        "Resolution": "Open (owner direction, 7 December 2026, SCL#89): pending real consumer evidence for lossless epistemic dimensions; candidate decision-oq005-semantic-dimensions retained."
+      }
+    },
+    {
+      "op": "update_question",
+      "id": "OQ-007",
+      "patch": {
+        "Evidence": "owner-decisions-20261207:design-work/owner-decisions-20261207/decisions.md#Open questions",
+        "Resolution": "Open (owner direction, 7 December 2026, SCL#89): pending real consumer evidence for lossless vocabulary mapping; candidate decision-oq007-vocabulary-mapping retained."
+      }
+    },
+    {
+      "op": "update_question",
+      "id": "OQ-001",
+      "patch": {
+        "Evidence": "owner-decisions-20261207:design-work/owner-decisions-20261207/decisions.md#Open questions",
+        "Resolution": "Open (owner direction, 7 December 2026, SCL#89): distinguish a genuine violation from an unnecessarily restrictive constraint; no invented threshold."
       }
     }
   ],

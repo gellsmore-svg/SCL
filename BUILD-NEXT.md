@@ -1,3 +1,11 @@
+# OWNER MODEL DIRECTION — 9 December 2026 — position and coherence
+
+Owner direction recorded in https://github.com/gellsmore-svg/Abigail/blob/5fff25a870e92cf8644a44b3e7addc7f239c01a2/design-work/initial-product-iomr/POSITION-COHERENCE-20261209.md . SCL governs authoritative model adoption and scope, not permission to hold or develop a cognitive position. Assist actual service amendment of Abigail/Milcah staged requests with exact expected revisions; preserve distinction between epistemic commitment and governing authority. No generic schema change without an evidenced need and reviewed migration. Purpose-relative sufficiency remains an open question.
+
+This is conceptual owner direction and staged amendment, not approval of canonical records or new data retention/operational authority. Continue current integration tranche below.
+
+---
+
 # CURRENT NEXT TRANCHE — 9 December 2026 — M2 integration follow-up
 
 ## P1 governance in parallel — actual migration and approval path, don't block interactive shell

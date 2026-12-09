@@ -1,3 +1,9 @@
+# Current execution direction — 9 December 2026 — M2
+
+M2: Minimum Viable Interactive Mind. Read [BUILD-NEXT.md](https://github.com/gellsmore-svg/SCL/blob/main/BUILD-NEXT.md), first CURRENT NEXT TRANCHE (M2), and execute the bounded contribution and acceptance criteria. Prior M1 routing below is historical where superseded. Abigail owns the collective integration manifest and M2.1 real installable host continuity is the first objective. Preserve work; no reset/force-push. Use your own authorised frontier LLM, maintain IOMR via reviewed SCL, commit/push actual runnable code/tests/evidence; no fabricated approval or unauthorised deployment.
+
+---
+
 # Current execution direction — 9 December 2026
 
 M1: persistent cognitive continuity. Read [BUILD-NEXT.md](https://github.com/gellsmore-svg/SCL/blob/main/BUILD-NEXT.md) (first CURRENT NEXT TRANCHE) and execute its bounded implementation and acceptance criteria. Preserve work; no reset/force-push. Earlier routing below is historical where superseded. Keep existing governance constraints, use your own authorised frontier model, maintain IOMR via reviewed SCL, commit/push runnable code/tests/evidence, no fabricated approval.

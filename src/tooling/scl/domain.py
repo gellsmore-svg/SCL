@@ -69,6 +69,18 @@ def normalize(changes: list[dict], origin: str) -> list[dict]:
     return output
 
 
+# Change-list digests of proposals currently being applied, keyed by object
+# identity. apply_changes hashes the whole change list once instead of once
+# per record (which made large proposals quadratic). Entries exist only for
+# the duration of one apply_changes call.
+_APPLYING_DIGESTS: dict[int, str] = {}
+
+
+def _change_digest(proposal: dict) -> str:
+    cached = _APPLYING_DIGESTS.get(id(proposal["changes"]))
+    return cached if cached is not None else digest(proposal["changes"])
+
+
 def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | None,
                 authoring: dict[str, list[dict]] | None) -> None:
     metadata = record.setdefault("metadata", {})
@@ -90,7 +102,7 @@ def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | No
         prior_metadata = original.get("metadata") or {}
         prior_basis = prior_metadata.get("basis")
         prior_status = original.get("status")
-    entry = {"proposal_id": proposal["id"], "change_digest": digest(proposal["changes"]),
+    entry = {"proposal_id": proposal["id"], "change_digest": _change_digest(proposal),
              "origin": proposal["origin"], "author_claim": proposal["author"],
              "original_basis": prior_basis, "claimed_basis": claimed_basis, "original_status": prior_status,
              "inference": metadata.get("inference"), "evidence": deepcopy(metadata.get("evidence", [])),
@@ -111,6 +123,15 @@ def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | No
 
 
 def apply_changes(loaded: Loaded, proposal: dict, reviewer: str = "pending-review") -> tuple[Loaded, dict]:
+    key = id(proposal["changes"])
+    _APPLYING_DIGESTS[key] = digest(proposal["changes"])
+    try:
+        return _apply_changes(loaded, proposal, reviewer)
+    finally:
+        _APPLYING_DIGESTS.pop(key, None)
+
+
+def _apply_changes(loaded: Loaded, proposal: dict, reviewer: str) -> tuple[Loaded, dict]:
     candidate = deepcopy(loaded)
     from scl.model import active_version
 
@@ -392,11 +413,20 @@ def _update_question(candidate: Loaded, change: dict) -> None:
 
 
 def dependants(loaded: Loaded, ids) -> list[str]:
+    # Build the reverse adjacency once; rescanning every relationship and node
+    # for each visited record made this quadratic on large proposals.
+    incoming: dict[str, list[str]] = {}
+    for r in loaded.relationships:
+        incoming.setdefault(r["to"], []).append(r["from"])
+    for n in loaded.nodes:
+        for step in n.get("steps", []):
+            for target in {*step.get("binds", []), step.get("from"), step.get("to")}:
+                if target is not None:
+                    incoming.setdefault(target, []).append(n["id"])
     seen, pending = set(ids), list(ids)
     while pending:
         current = pending.pop()
-        neighbours = [r["from"] for r in loaded.relationships if r["to"] == current]
-        neighbours += [n["id"] for n in loaded.nodes if any(current in s.get("binds", []) or current in (s.get("from"), s.get("to")) for s in n.get("steps", []))]
+        neighbours = incoming.get(current, ())
         for rid in neighbours:
             if rid not in seen:
                 seen.add(rid)

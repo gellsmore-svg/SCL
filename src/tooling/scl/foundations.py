@@ -803,7 +803,7 @@ def projection_findings(loaded: Loaded) -> list[Finding]:
             return [Finding(
                 "projection.missing",
                 "metamodel.json has no usable semantic_projection, so foundation meaning cannot be revisioned. "
-                "Copy it from the shipped 2.1.0 schema as a reviewed configuration edit.",
+                "Use plan_metamodel_migration to assess the governed projection patch.",
             )]
         return []
     findings = []
@@ -2113,8 +2113,8 @@ def migration_plan(loaded: Loaded, target: str) -> dict:
     )
     if target == "2.1.0" and current == "2.1.0" and semantic_projection(loaded) is None:
         steps.append("metamodel.json has no semantic_projection, so it differs from the shipped 2.1.0 metamodel and "
-                     "migrate_metamodel will not replace it. Restoring it is a customised-metamodel change: design it "
-                     "and take it through the exceptional, reviewed trust-root route.")
+                     "migrate_metamodel will not replace it. Review projection_patch for an add-only amendment "
+                     "and any compatibility findings.")
     if target == "2.0.0" and blocking:
         steps.append("Remove or retire 2.1.0-only records before returning the project to 2.0.0: " + ", ".join(blocking))
     if current == "2.1.0" and target == "2.0.0":

@@ -105,7 +105,8 @@ class JsonStorage:
         if findings:
             raise ServiceError(findings[0].rule, findings[0].message)
         loaded = load_model(self.root)
-        loaded.metamodel = json.loads((self.model / "metamodel.json").read_text(encoding="utf-8"))
+        loaded.metamodel_bytes = self.path(f"{self.model_location}/metamodel.json").read_bytes()
+        loaded.metamodel = json.loads(loaded.metamodel_bytes.decode("utf-8"))
         return loaded
 
     def model_paths(self, group: str) -> list[str]:
@@ -151,16 +152,12 @@ class JsonStorage:
         if candidate.sources != self.config.get("sources", []):
             config["sources"] = candidate.sources
         if candidate.config_changed:
-            from scl.bootstrap import shipped_metamodel
-
-            version = candidate.metamodel["version"]
             config["metamodel"] = candidate.metamodel["name"]
-            config["metamodelVersion"] = version
+            config["metamodelVersion"] = candidate.metamodel["version"]
             if candidate.model_identity is not None:
                 config["model_id"] = candidate.model_identity
-            # The shipped bytes, not a re-serialisation, so the file stays
-            # identical to the packaged metamodel it names.
-            writes[(self.model / "metamodel.json").relative_to(self.root).as_posix()] = shipped_metamodel(version)
+        if candidate.metamodel_write is not None:
+            writes[(self.model / "metamodel.json").relative_to(self.root).as_posix()] = candidate.metamodel_write
         if config != self.config:
             writes["imk.json"] = json_bytes(config)
         for source in candidate.sources:

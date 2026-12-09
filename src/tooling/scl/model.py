@@ -135,8 +135,8 @@ class Loaded:
     model_identity: str | None = None
     authoring: dict[str, list[dict]] = field(default_factory=dict)
     unchecked_sources: set[str] = field(default_factory=set)
-    # Set only by a reviewed migrate_metamodel change; storage then writes
-    # imk.json and metamodel.json from the shipped metamodel.
+    metamodel_bytes: bytes | None = None
+    metamodel_write: bytes | None = None
     config_changed: bool = False
 
     @property

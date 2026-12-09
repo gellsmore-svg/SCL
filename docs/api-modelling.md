@@ -309,6 +309,32 @@ Forged receipt JSON, changed canonical files, changed evidence and changed gener
 cannot pass this check without a matching reviewed receipt. Non-model code changes still
 need normal protected human review because they can affect future trusted behaviour.
 
+## Add a missing 2.1.0 semantic projection
+
+Call `./imk api plan_metamodel_migration` on the consumer checkout. For a
+customised 2.1.0 metamodel with no `semantic_projection` member,
+`data.projection_patch` gives the allowlisted change or compatibility findings.
+The planner is read-only.
+
+Submit the returned `change` as the sole operation in `propose_change`. Supply
+the current model revision. Review `foundations` and compare the exact old
+and new `metamodel.json` SHA-256 digests with the preview's approval payload.
+The service copies only the shipped projection. The operation keeps each
+existing schema member, record, attribution, warrant, pin and archive.
+It reports unclassified fields, divergent aliases and invalid epistemic
+shapes through normal candidate validation.
+
+An exact pin proceeds only when the resolved context, including its identity,
+is equal on both sides. A compatible pin needs separate review because the
+old model lacks the projection needed to establish equivalent comparison.
+An existing projection, including a malformed one, requires separate review.
+
+After review, use `approve_change` and `commit_change`. The receipt and
+chronology entry cover the patch. An interrupted commit restores the
+previous bytes. A published patch requires trusted CI with this operation
+already available in the protected base. Suspending that check would remove
+the authority boundary.
+
 ## Transactions and recovery
 
 Revisions hash managed file paths and bytes, including relevant configuration/evidence

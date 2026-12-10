@@ -1,17 +1,22 @@
 # Read-only context for a cognitive consumer
 
-Use `read_domain_context.py` to read a bounded projection of records and questions
-granted by the host at one exact SCL model revision. Supply the expected revision and
-the approved record IDs. Question grants are separate. A caller can also supply the
-actual realisation identity when the model has one. The host owns the grants and installs
-the example as a local process. Model-generated arguments alone confer no authority.
+Use `read_domain_context.py` to read records and questions granted by the host
+at one exact SCL model revision. Record and question grants are independent.
+The caller can supply a realisation identity if the model has one. The
+host supplies the grants and decides which actor can invoke the adapter.
 
-The service resolves records. The adapter only returns the approved projection and
-refuses stale or incomplete context. Running the adapter requires no approval operation.
+The adapter reads through SCL and returns only the fields in its projection.
+It refuses stale revisions and incomplete contexts. The returned revision is
+the provenance of the snapshot. A host requiring record-level provenance can
+read a specifically granted record through `get_record` at that same model
+revision and choose which evidence and provenance fields it can disclose.
 
-The current SCL main suite ran 292 tests with three skips after installing the optional
-cryptography library into a temporary dependency directory. At the exact PR heads,
-the four large-proposal end-to-end tests passed on `336567b3` (PR #99) and the nine
-migration tests passed on `32cfec82` (PR #91). These runs exercise the existing service and
-review paths. The generic customised trust-root transition needed by RS remains a
-separate change requiring a reviewed protocol and genuine approval.
+This example is runnable against SCL's own model at revision
+`ea35d4086e97303e862e32cfa5b1794f2d4f06d00a397bfaa10bf7828de2449c`.
+
+```bash
+PYTHONPATH=src/tooling python examples/read_domain_context.py . \
+  --revision ea35d4086e97303e862e32cfa5b1794f2d4f06d00a397bfaa10bf7828de2449c \
+  --allow-record intent-externalise-context --allow-record requirement-versioned \
+  --allow-question OQ-001 intent-externalise-context requirement-versioned
+```

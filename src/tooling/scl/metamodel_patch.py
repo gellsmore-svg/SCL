@@ -7,7 +7,7 @@ import json
 
 from scl.bootstrap import shipped_metamodel
 from scl.contracts import ServiceError
-from scl.foundations import PROJECTION_KEY, context_view
+from scl.foundations import PROJECTION_KEY, context_view, resolve_revision
 from scl.model import Loaded, active_version
 from scl.storage import json_bytes
 
@@ -50,8 +50,19 @@ def _projection_patch(loaded: Loaded) -> tuple[Loaded, dict]:
     return candidate, change
 
 
-def _unresolvable(view) -> bool:
-    return isinstance(view, dict) and view.get("rule") == "revision.partial"
+def _unchanged_legacy_refusal(loaded, links, old, new) -> bool:
+    if any(view is None or view.get("rule") != "revision.partial" or view.get("complete") is not False
+           for view in (old, new)):
+        return False
+    for link in links:
+        doc, rule, _ = resolve_revision(loaded.root, link["pin"]["revision"])
+        if rule or doc is None or not doc.get("legacy"):
+            return False
+        if doc["records"].get(link["to"], {}).get("type") != "Foundation":
+            return False
+    bookkeeping = {"identity", "local_revision"}
+    return ({k: v for k, v in old.items() if k not in bookkeeping}
+            == {k: v for k, v in new.items() if k not in bookkeeping})
 
 
 def _check_pins(before: Loaded, candidate: Loaded) -> list[str]:
@@ -70,7 +81,8 @@ def _check_pins(before: Loaded, candidate: Loaded) -> list[str]:
     unresolvable = []
     for realisation in realisations:
         old, new = context_view(before, realisation), context_view(candidate, realisation)
-        if _unresolvable(old) and _unresolvable(new):
+        links = [link for link in pinned if link["from"] == realisation]
+        if _unchanged_legacy_refusal(before, links, old, new):
             unresolvable.append(realisation)
             continue
         if realisation in compatible:

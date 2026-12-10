@@ -66,6 +66,25 @@ class MetamodelProjectionPatchTests(unittest.TestCase):
         self.assertEqual(reply["status"], "ok", reply)
         return reply["data"], revision
 
+    def test_projection_rebaseline_packet_is_read_only_and_binds_exact_bytes(self):
+        self.customise()
+        previous = self.metamodel.read_bytes()
+        result = self.call("review_projection_rebaseline")
+        self.assertEqual(result["status"], "ok", result)
+        body = result["data"]
+        self.assertFalse(body["authorised"])
+        self.assertFalse(body["writes"])
+        self.assertEqual(body["model_revision"], self.call("get_model_revision")["model_revision"])
+        self.assertEqual(body["metamodel_base_sha256"], hashlib.sha256(previous).hexdigest())
+        verified = self.call("review_projection_rebaseline", packet=body)
+        self.assertEqual(verified["data"], {"matches": True, "authorised": False, "writes": False})
+        corrupt = deepcopy(body)
+        corrupt["references"].append({"reference": "not-reviewed"})
+        self.assertNotEqual("ok", self.call("review_projection_rebaseline", packet=corrupt)["status"])
+        self.assertEqual(previous, self.metamodel.read_bytes())
+        self.metamodel.write_bytes(previous + b" ")
+        self.assertNotEqual("ok", self.call("review_projection_rebaseline", packet=body)["status"])
+
     def test_signed_replay_preserves_legacy_warrant_attribution_and_existing_records(self):
         from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 

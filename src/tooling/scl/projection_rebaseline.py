@@ -19,15 +19,21 @@ def _serialisable(value):
 
 
 def _comparison(before, after):
-    if not before or not after or not before["complete"] or not after["complete"]:
+    if before is None or after is None:
         return {"status": "unresolved"}
     changed = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
     dimensions = {
         key: {"before": digest(_serialisable(before.get(key))), "after": digest(_serialisable(after.get(key)))}
         for key in sorted(before.keys() | after.keys()) if key not in {"identity", "local_revision"}
     }
+    comparable = before["complete"] and after["complete"]
     return {
-        "status": "identity-only" if set(changed) <= {"identity", "local_revision"} else "context-changed",
+        "status": "identity-only" if comparable and set(changed) <= {"identity", "local_revision"}
+        else "context-changed" if comparable else "incomplete-context",
+        "complete_before": before["complete"],
+        "complete_after": after["complete"],
+        "unavailable_before": before["unavailable"],
+        "unavailable_after": after["unavailable"],
         "different_fields": changed,
         "before_identity": before["identity"],
         "after_identity": after["identity"],

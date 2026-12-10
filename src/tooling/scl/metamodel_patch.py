@@ -33,9 +33,12 @@ def _projection_patch(loaded: Loaded) -> tuple[Loaded, dict]:
 
     # Insert a single member before the closing brace. Keep the original bytes
     # of every member, including number spellings and consumer formatting.
+    # Use the file's own line terminator, so a CRLF metamodel does not acquire
+    # bare LF lines that git normalisation would rewrite after review.
+    newline = b"\r\n" if b"\r\n" in original else b"\n"
     offset = len(original.rstrip()[:-1].rstrip())
-    member = b"".join(json_bytes({PROJECTION_KEY: projection}).splitlines(keepends=True)[1:-1]).rstrip()
-    candidate_bytes = original[:offset] + b",\n" + member + original[offset:]
+    member = newline.join(json_bytes({PROJECTION_KEY: projection}).splitlines()[1:-1]).rstrip()
+    candidate_bytes = original[:offset] + b"," + newline + member + original[offset:]
     candidate = replace(loaded, metamodel=metamodel, metamodel_write=candidate_bytes)
     change = {
         "op": "amend_metamodel",

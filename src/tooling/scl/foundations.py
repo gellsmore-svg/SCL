@@ -800,6 +800,16 @@ def projection_findings(loaded: Loaded) -> list[Finding]:
     projection = semantic_projection(loaded)
     if projection is None:
         if any(isinstance(node, dict) and foundation_governed(node, loaded.by_id) for node in loaded.nodes):
+            meta = loaded.metamodel if isinstance(loaded.metamodel, dict) else {}
+            if PROJECTION_KEY in meta:
+                # The add-only patch cannot replace an existing member; do not
+                # direct owners to a planner that will refuse.
+                return [Finding(
+                    "projection.unusable",
+                    "metamodel.json has a semantic_projection member that is not usable, so foundation meaning cannot "
+                    "be revisioned. The governed patch only adds a missing projection; replacing an existing member "
+                    "needs a designed metamodel review.",
+                )]
             return [Finding(
                 "projection.missing",
                 "metamodel.json has no usable semantic_projection, so foundation meaning cannot be revisioned. "

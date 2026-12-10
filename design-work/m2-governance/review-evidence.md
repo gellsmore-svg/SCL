@@ -21,12 +21,15 @@ proposal and approval payload before executing the last two commands.
 set -e
 scl_proposal=proposal-5dbad8f809ee533e576b07d8
 scl_base=ea35d4086e97303e862e32cfa5b1794f2d4f06d00a397bfaa10bf7828de2449c
+scl_request() {
+  python3 -c 'import json, sys; print(json.dumps(dict(arg.split("=", 1) for arg in sys.argv[1:])))' "$@"
+}
 ./imk api get_context
-./imk api get_proposal --json "$(jq -nc --arg id "$scl_proposal" '{proposal_id:$id}')"
-./imk api preview_change --json "$(jq -nc --arg id "$scl_proposal" --arg reviewer "${SCL_REVIEWER:?Set the authorised reviewer identity}" '{proposal_id:$id,reviewer:$reviewer}')"
+./imk api get_proposal --json "$(scl_request "proposal_id=$scl_proposal")"
+./imk api preview_change --json "$(scl_request "proposal_id=$scl_proposal" "reviewer=${SCL_REVIEWER:?Set the authorised reviewer identity}")"
 
-./imk api approve_change --json "$(jq -nc --arg id "$scl_proposal" --arg identity "$SCL_REVIEWER" --arg base "$scl_base" '{proposal_id:$id,identity:$identity,expected_revision:$base}')"
-./imk api commit_change --json "$(jq -nc --arg id "$scl_proposal" --arg base "$scl_base" '{proposal_id:$id,expected_revision:$base}')"
+./imk api approve_change --json "$(scl_request "proposal_id=$scl_proposal" "identity=$SCL_REVIEWER" "expected_revision=$scl_base")"
+./imk api commit_change --json "$(scl_request "proposal_id=$scl_proposal" "expected_revision=$scl_base")"
 ```
 
 The local preview reported `signature_required=false`. If the review

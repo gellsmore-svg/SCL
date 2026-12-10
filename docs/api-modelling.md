@@ -319,8 +319,9 @@ The planner is read-only.
 Submit the returned `change` as the sole operation in `propose_change`. Supply
 the current model revision. Review `foundations` and compare the exact old
 and new `metamodel.json` SHA-256 digests with the preview's approval payload.
-The service copies only the shipped projection. The operation keeps each
-existing schema member, record, attribution, warrant, pin and archive.
+The service inserts only the shipped projection and preserves the exact
+bytes of the existing schema members, records, attributions, warrants,
+pins and archives.
 It reports unclassified fields, divergent aliases and invalid epistemic
 shapes through normal candidate validation.
 

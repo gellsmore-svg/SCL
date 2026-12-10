@@ -24,11 +24,19 @@ def _unique_json_members(pairs):
 def _projection_patch(loaded: Loaded) -> tuple[Loaded, dict]:
     if active_version(loaded) != "2.1.0" or loaded.metamodel_bytes is None:
         raise ServiceError("metamodel.patch", "The projection patch needs an existing iomr-evolved 2.1.0 metamodel.")
-    metamodel = json.loads(loaded.metamodel_bytes.decode("utf-8"), object_pairs_hook=_unique_json_members)
+    original = loaded.metamodel_bytes
+    metamodel = json.loads(original.decode("utf-8"), object_pairs_hook=_unique_json_members)
     if PROJECTION_KEY in metamodel:
         raise ServiceError("metamodel.patch", "The projection patch requires the semantic_projection member to be absent.")
-    metamodel[PROJECTION_KEY] = json.loads(shipped_metamodel("2.1.0"))[PROJECTION_KEY]
-    candidate = replace(loaded, metamodel=metamodel, metamodel_write=json_bytes(metamodel))
+    projection = json.loads(shipped_metamodel("2.1.0"))[PROJECTION_KEY]
+    metamodel[PROJECTION_KEY] = projection
+
+    # Insert a single member before the closing brace. Keep the original bytes
+    # of every member, including number spellings and consumer formatting.
+    offset = len(original.rstrip()[:-1].rstrip())
+    member = b"".join(json_bytes({PROJECTION_KEY: projection}).splitlines(keepends=True)[1:-1]).rstrip()
+    candidate_bytes = original[:offset] + b",\n" + member + original[offset:]
+    candidate = replace(loaded, metamodel=metamodel, metamodel_write=candidate_bytes)
     change = {
         "op": "amend_metamodel",
         "patch": PATCH,

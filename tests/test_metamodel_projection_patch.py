@@ -70,6 +70,13 @@ class MetamodelProjectionPatchTests(unittest.TestCase):
         from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 
         metamodel = self.customise()
+        literal = b"0.123456789012345678901234567890"
+        base_bytes = self.metamodel.read_bytes().replace(
+            b'"example":"Consumer-specific terminology."',
+            b'"example":"Consumer-specific terminology.","precision":' + literal,
+        )
+        self.metamodel.write_bytes(base_bytes)
+        metamodel = json.loads(base_bytes)
         private = MLDSA65PrivateKey.generate()
         public = base64.b64encode(private.public_key().public_bytes_raw()).decode("ascii")
         signers = self.directory / "allowed_signers"
@@ -104,8 +111,11 @@ class MetamodelProjectionPatchTests(unittest.TestCase):
         committed = self.call("commit_change", proposal_id=pid, expected_revision=revision)
         self.assertEqual(committed["status"], "ok", committed)
         metamodel["semantic_projection"] = self.projection
-        self.assertEqual(json.loads(self.metamodel.read_bytes()), metamodel)
-        self.assertEqual(hashlib.sha256(self.metamodel.read_bytes()).hexdigest(), change["candidate_sha256"])
+        candidate_bytes = self.metamodel.read_bytes()
+        self.assertEqual(json.loads(candidate_bytes), metamodel)
+        self.assertTrue(candidate_bytes.startswith(base_bytes.removesuffix(b"}\n") + b","))
+        self.assertIn(literal, candidate_bytes)
+        self.assertEqual(hashlib.sha256(candidate_bytes).hexdigest(), change["candidate_sha256"])
         for path in ("imk.json", "knowledge/nodes/records.json", "knowledge/relationships/links.json"):
             self.assertEqual(storage.snapshot()[path], before[path])
         self.assertTrue(self.call("get_history")["data"]["verified"])

@@ -1,0 +1,61 @@
+{
+ "planner": {
+  "change": {
+   "op": "amend_metamodel",
+   "patch": "add_shipped_semantic_projection",
+   "base_sha256": "49664fe1bcedb5760a908da4e293c3bed2f4b98ff22552dbb8ce6c3cebe8c0b5",
+   "candidate_sha256": "15944da87a365ca4689f3d2f08c9d57564fe61445ece98406e403806f64fed5d",
+   "foundations": [
+    "foundation-relational-substrate"
+   ]
+  },
+  "unresolvable_pins": [
+   "realisation-book",
+   "realisation-delivery",
+   "realisation-research",
+   "realisation-verification"
+  ],
+  "findings": []
+ },
+ "preview": "valid",
+ "commit": [
+  "ok",
+  "ec45a60e73f1ca622b330fe9b6046d97712ecdba4ebc86e851aa2d96540e735e"
+ ],
+ "validate_after": [],
+ "views_unchanged": true,
+ "views": {
+  "realisation-book": [
+   "error",
+   [
+    "revision.partial"
+   ]
+  ],
+  "realisation-research": [
+   "error",
+   [
+    "revision.partial"
+   ]
+  ],
+  "realisation-verification": [
+   "error",
+   [
+    "revision.partial"
+   ]
+  ],
+  "realisation-delivery": [
+   "error",
+   [
+    "revision.partial"
+   ]
+  ]
+ },
+ "replay": [],
+ "hand_edit_rejected": true,
+ "input_443": {
+  "status": "ok",
+  "validation": "valid",
+  "proposal_revision": "3c11df3ac7babcde58d44898b4a52829322adc191bd1e85b7d5ee312ae765695",
+  "findings": []
+ }
+}

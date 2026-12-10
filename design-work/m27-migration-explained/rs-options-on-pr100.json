@@ -1,0 +1,142 @@
+{
+ "1_pins": {
+  "realisation-book": {
+   "revision": "b44a19a995b9f783e5c9359477151b6be8c7576fbba195a8b9ba12e5274f1334",
+   "compatibility": "compatible"
+  },
+  "realisation-research": {
+   "revision": "d71d549807703d1052271b6bb3689ee200f55d5a2c67fa17fe9b511eb7f95726",
+   "compatibility": "exact"
+  },
+  "realisation-verification": {
+   "revision": "b44a19a995b9f783e5c9359477151b6be8c7576fbba195a8b9ba12e5274f1334",
+   "compatibility": "exact"
+  },
+  "realisation-delivery": {
+   "revision": "b44a19a995b9f783e5c9359477151b6be8c7576fbba195a8b9ba12e5274f1334",
+   "compatibility": "exact"
+  }
+ },
+ "1_views": {
+  "realisation-book": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  },
+  "realisation-research": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  },
+  "realisation-verification": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  },
+  "realisation-delivery": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  }
+ },
+ "1_validate": [
+  "projection.missing"
+ ],
+ "A_current_planner": {
+  "change": false,
+  "findings": [
+   [
+    "metamodel.pin_semantics",
+    "realisation-book"
+   ]
+  ]
+ },
+ "B_validate": [],
+ "B_views": {
+  "realisation-book": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  },
+  "realisation-research": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  },
+  "realisation-verification": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  },
+  "realisation-delivery": {
+   "status": "error",
+   "findings": [
+    "revision.partial"
+   ],
+   "context_status": null,
+   "context_rule": null,
+   "message": "",
+   "revision": null
+  }
+ },
+ "B_input_443": {
+  "status": "ok",
+  "validation": "valid",
+  "findings": []
+ },
+ "C1_unpin": {
+  "proposed": "ok",
+  "validation": "invalid",
+  "findings": [
+   [
+    "projection.missing",
+    "",
+    "metamodel.json has no usable semantic_projection, so foundation meaning cannot be revisioned. Use plan_metamodel_migrati"
+   ]
+  ]
+ },
+ "C2_planner": {
+  "change": false,
+  "findings": [
+   [
+    "metamodel.pin_semantics",
+    "realisation-book"
+   ]
+  ]
+ }
+}

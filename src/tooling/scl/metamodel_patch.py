@@ -50,24 +50,42 @@ def _projection_patch(loaded: Loaded) -> tuple[Loaded, dict]:
     return candidate, change
 
 
-def _check_pins(before: Loaded, candidate: Loaded) -> None:
+def _unresolvable(view) -> bool:
+    return isinstance(view, dict) and view.get("rule") == "revision.partial"
+
+
+def _check_pins(before: Loaded, candidate: Loaded) -> list[str]:
+    """Refuse a patch that could change what an existing pin resolves to.
+
+    A legacy pin whose pinned revision already cannot be resolved (revision.partial:
+    the snapshot lacks relationships and later fields, so no historical view is
+    returned) resolves to nothing before and after the patch. The patch cannot change
+    that, so such pins are reported, not treated as a change of meaning. Every pin that
+    does resolve keeps the existing protection. Returns the unresolvable pins.
+    """
     pinned = [link for link in before.relationships if isinstance(link, dict) and link.get("type") == "references"
               and isinstance(link.get("pin"), dict) and isinstance(link.get("from"), str)]
     realisations = sorted({link["from"] for link in pinned})
     compatible = {link["from"] for link in pinned if link["pin"].get("compatibility") == "compatible"}
+    unresolvable = []
     for realisation in realisations:
+        old, new = context_view(before, realisation), context_view(candidate, realisation)
+        if _unresolvable(old) and _unresolvable(new):
+            unresolvable.append(realisation)
+            continue
         if realisation in compatible:
             raise ServiceError(
                 "metamodel.pin_semantics",
                 "Without the current projection, the model cannot establish that a compatible pin keeps the same comparison semantics. Review it separately.",
                 realisation,
             )
-        if context_view(before, realisation) != context_view(candidate, realisation):
+        if old != new:
             raise ServiceError(
                 "metamodel.pin_semantics",
                 "The projection would change a pinned context. Review the existing pin separately.",
                 realisation,
             )
+    return unresolvable
 
 
 def projection_patch_plan(loaded: Loaded) -> dict:
@@ -76,7 +94,7 @@ def projection_patch_plan(loaded: Loaded) -> dict:
     plan = {"change": None, "findings": [], "writes": False}
     try:
         candidate, change = _projection_patch(loaded)
-        _check_pins(loaded, candidate)
+        plan["unresolvable_pins"] = _check_pins(loaded, candidate)
         findings = candidate_findings(candidate)
     except ServiceError as exc:
         findings = exc.findings

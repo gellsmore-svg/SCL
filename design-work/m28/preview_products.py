@@ -46,7 +46,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("products", type=Path, nargs="+")
     args = parser.parse_args()
-    results = {path.name.removeprefix("m28-"): preview(path.resolve()) for path in args.products}
+    results = {path.resolve().name.removeprefix("m28-"): preview(path.resolve()) for path in args.products}
     print(json.dumps({"service": revision(ROOT), "products": results}, indent=2))
 
 

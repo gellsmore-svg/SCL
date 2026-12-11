@@ -1,0 +1,140 @@
+{
+  "service": "582330474192f9e8fc53a819bc0105fd175cc2cb",
+  "products": {
+    "Abigail": {
+      "product_revision": "fe8e7fbcaf21e026387ed70709271cc481f4ba59",
+      "model_revision": "368fe1d43b961799cad531c0979fbfdb01bcd9eb28ecb40865365ad3c71e8357",
+      "context_status": "ok",
+      "proposals": [
+        {
+          "proposal_id": "proposal-028ef4af4248ea7e0ab80439",
+          "proposal_revision": "90a093f88d163651e4caf0a2dfbf755c7d7fa671a26affba08ba20bd2c90bb3d",
+          "candidate": "c97ce2f2650f2e0b7b416043e4ce0c8135dd8bc4a729662cc028f9ab946f2921",
+          "validation": "valid",
+          "findings": [],
+          "approval_verified": false,
+          "coverage_status": "ok",
+          "intents": 9
+        }
+      ]
+    },
+    "Tirzah": {
+      "product_revision": "70110eec62d65c0b5bf320491d0df5318b2734e2",
+      "model_revision": "63455f372f2b9dc91080243d2c26ade4a8d8cec8416666209e1f1dbed170cccb",
+      "context_status": "ok",
+      "proposals": [
+        {
+          "proposal_id": "proposal-7eca459bd88e5bb430904a14",
+          "proposal_revision": "51e33467ecf99c5f806a3541e0e7afc5a4eb38bdff049ed809afc83d9817433c",
+          "candidate": "88f79b13df9b0e836c72008235b3535c0f28f5e19716f625554af0f61b80db29",
+          "validation": "valid",
+          "findings": [],
+          "approval_verified": false,
+          "coverage_status": "ok",
+          "intents": 6
+        }
+      ]
+    },
+    "Mahalath": {
+      "product_revision": "f1a9d7b1f8a605fd8d1f362d3c2a5dc5747c6172",
+      "model_revision": "b0575c839cabaeec8d675b3c9060f628a9bef3816cb6f83d987985a2c61cca66",
+      "context_status": "ok",
+      "proposals": [
+        {
+          "proposal_id": "proposal-e3d250eb0f4b1b4aac457133",
+          "proposal_revision": "354615a5cbcb746fa3efe444229d2fdb6f004cfb0cac1509649b9ca9d97b7913",
+          "candidate": "25c309c3abf04a134d743bacb4f4397a3f283ab84ecfaae07eb4356cc69d6ee5",
+          "validation": "valid",
+          "findings": [],
+          "approval_verified": false,
+          "coverage_status": "ok",
+          "intents": 4
+        }
+      ]
+    },
+    "Milcah": {
+      "product_revision": "2d3e493852d5b0800113b8555e0f7b02964db1f1",
+      "model_revision": "67ab9b579b58ca991bdcec86e04f6467fec5a4e1ea73cbcffb80270ef0f1d610",
+      "context_status": "ok",
+      "proposals": [
+        {
+          "proposal_id": "proposal-2fcadc68b8f220ff1975a940",
+          "proposal_revision": "67e04a075b47a6e49e45fff98f9c38ebf75ea947cf869f9036c4f338ceaf00d8",
+          "candidate": "106895c5913336fc9102c7e5d7e640b4bc0e37bff081c7593ad9d1fb761f2808",
+          "validation": "valid",
+          "findings": [],
+          "approval_verified": false,
+          "coverage_status": "ok",
+          "intents": 4
+        }
+      ]
+    },
+    "Keturah": {
+      "product_revision": "406238f129f1f7f183cf8b739e0fadb5917e40f1",
+      "model_revision": "3af8cf00e5b974a4823c30a4ab057866d1e509c8e1cb93ef7f885da8dca4549f",
+      "context_status": "ok",
+      "proposals": [
+        {
+          "proposal_id": "proposal-674a997896e658dc92b04e03",
+          "proposal_revision": "b419708a89ee92517a9102440d3ec5b4cd5ae7cb1ba5e2a87c70983eaa800911",
+          "candidate": "fd8d2fe2ac12d8d02da4c4745730b75f5c30a073f3d409ee335085c06c4dd9a4",
+          "validation": "valid",
+          "findings": [],
+          "approval_verified": false,
+          "coverage_status": "ok",
+          "intents": 4
+        }
+      ]
+    },
+    "Deborah": {
+      "product_revision": "0cb0b950637757266aa6b71521c4caaed74acf38",
+      "model_revision": "b397f135c232799781797ce206e8c04ad5774a1b5fd9b1876a962515f95223e6",
+      "context_status": "ok",
+      "proposals": [
+        {
+          "proposal_id": "proposal-08a5bd5df371f920b8b9f34a",
+          "proposal_revision": "3a803f1b9a0f4a9cb59dea33e58361ac73379bddfc35a55fa2688b53b808ac9b",
+          "candidate": "b2b9e68e82cfd66b2ddf9c33ac3d49acf779ff67dd9de32827222ad8e38ecde6",
+          "validation": "valid",
+          "findings": [],
+          "approval_verified": false,
+          "coverage_status": "ok",
+          "intents": 4
+        }
+      ]
+    },
+    "": {
+      "product_revision": "582330474192f9e8fc53a819bc0105fd175cc2cb",
+      "model_revision": "ea35d4086e97303e862e32cfa5b1794f2d4f06d00a397bfaa10bf7828de2449c",
+      "context_status": "ok",
+      "proposals": [
+        {
+          "proposal_id": "proposal-5dbad8f809ee533e576b07d8",
+          "proposal_revision": "13352b691d773968beedc1d3e047c097432f98a0028b0b949547ed534df94e68",
+          "candidate": "379429ff5cdee17128602ca85823fe7d3f244912d49a5ceebeb9b99884cc33b2",
+          "validation": "valid",
+          "findings": [],
+          "approval_verified": false,
+          "coverage_status": "ok",
+          "intents": 3
+        },
+        {
+          "proposal_id": "proposal-c62f6d6c2c6a837f93e3d620",
+          "proposal_revision": "e2e0036c87953b0f54370e5712677512c68c35b63d455b5dc6cd869414b8e6c3",
+          "candidate": null,
+          "validation": "invalid",
+          "findings": [
+            {
+              "rule": "revision.conflict",
+              "message": "Model changed. Read current context, then update_proposal against this revision and review again.",
+              "record_id": ""
+            }
+          ],
+          "approval_verified": false,
+          "coverage_status": "error",
+          "intents": null
+        }
+      ]
+    }
+  }
+}

@@ -60,11 +60,11 @@ def normalize(changes: list[dict], origin: str) -> list[dict]:
             "capture_source",
             "add_question",
             "update_question",
-            "migrate_metamodel",
+            "migrate_metamodel", "amend_metamodel",
         }:
             raise ServiceError(
                 "change.operation",
-                "Use add_record, update_record, add_relationship, remove_relationship, retire_record, declare_source, capture_source, add_question, update_question or migrate_metamodel.",
+                "Use add_record, update_record, add_relationship, remove_relationship, retire_record, declare_source, capture_source, add_question, update_question, migrate_metamodel or amend_metamodel.",
             )
     return output
 
@@ -139,8 +139,16 @@ def _apply_changes(loaded: Loaded, proposal: dict, reviewer: str) -> tuple[Loade
     nodes = candidate.by_id
     links = {r["id"]: r for r in candidate.relationships}
     affected, removed, destructive = set(), [], []
-    if any(change.get("op") == "migrate_metamodel" for change in proposal["changes"]):
-        _migrate_metamodel(candidate, proposal)
+    metamodel_ops = {"migrate_metamodel", "amend_metamodel"}
+    if any(change.get("op") in metamodel_ops for change in proposal["changes"]):
+        if len(proposal["changes"]) != 1:
+            raise ServiceError("metamodel.migration", "Propose a metamodel change on its own; review record changes separately.")
+        if proposal["changes"][0]["op"] == "migrate_metamodel":
+            _migrate_metamodel(candidate, proposal["changes"][0])
+        else:
+            from scl.metamodel_patch import amend_metamodel
+
+            amend_metamodel(candidate, proposal["changes"][0])
         return candidate, {"affected_records": [], "removed_relationships": [], "destructive_changes": [],
                            "dependants": []}
     for change in proposal["changes"]:
@@ -248,7 +256,7 @@ def _apply_changes(loaded: Loaded, proposal: dict, reviewer: str) -> tuple[Loade
                        "dependants": dependants(candidate, affected)}
 
 
-def _migrate_metamodel(candidate: Loaded, proposal: dict) -> None:
+def _migrate_metamodel(candidate: Loaded, change: dict) -> None:
     """Change the project's metamodel version as one reviewed transition (#89 B).
 
     Records are not rewritten. The shipped metamodel for the target replaces
@@ -260,9 +268,6 @@ def _migrate_metamodel(candidate: Loaded, proposal: dict) -> None:
     from scl.foundations import migration_plan
     from scl.model import MODEL_ID, active_version
 
-    if len(proposal["changes"]) != 1:
-        raise ServiceError("metamodel.migration", "Propose migrate_metamodel on its own; review semantic changes separately.")
-    change = proposal["changes"][0]
     unknown = set(change) - {"op", "target", "model_id"}
     if unknown:
         raise ServiceError("metamodel.migration", "migrate_metamodel accepts only target and model_id: " + ", ".join(sorted(unknown)))
@@ -288,7 +293,8 @@ def _migrate_metamodel(candidate: Loaded, proposal: dict) -> None:
                            f"model_id is a stable identity; this project is already {candidate.model_identity!r}.")
     if target == "2.1.0" and candidate.model_identity is None and model_id is None:
         raise ServiceError("metamodel.model_id", "Name the project's stable model_id when migrating to 2.1.0.")
-    candidate.metamodel = json.loads(shipped_metamodel(target))
+    candidate.metamodel_write = shipped_metamodel(target)
+    candidate.metamodel = json.loads(candidate.metamodel_write)
     if model_id is not None:
         candidate.model_identity = model_id
     candidate.config_changed = True

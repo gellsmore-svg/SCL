@@ -69,6 +69,10 @@ CHANGE_SCHEMA = {"oneOf": [
     {"type": "object", "required": ["op", "question"], "properties": {"op": {"const": "add_question"}, "question": {"type": "object"}}},
     {"type": "object", "required": ["op", "id", "patch"], "properties": {"op": {"const": "update_question"}, "id": {"type": "string"}, "patch": {"type": "object"}}},
     {"type": "object", "required": ["op", "target"], "additionalProperties": False, "properties": {"op": {"const": "migrate_metamodel"}, "target": {"type": "string", "enum": ["2.0.0", "2.1.0"]}, "model_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$"}}},
+    {"type": "object", "required": ["op", "patch", "base_sha256", "candidate_sha256", "foundations"], "additionalProperties": False,
+     "properties": {"op": {"const": "amend_metamodel"}, "patch": {"const": "add_shipped_semantic_projection"},
+                    "base_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "candidate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                    "foundations": {"type": "array", "uniqueItems": True, "items": {"type": "string"}}}},
 ]}
 
 

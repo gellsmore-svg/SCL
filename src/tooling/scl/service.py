@@ -54,11 +54,12 @@ OPERATIONS = {
     "validate_model": "Validate a product model and its question register, without framework release checks. as_of validates the recorded model at that date or time; realisation validates one complete context.",
     "validate_scopes": "Report domain, linkage, global and whole-model validity separately.",
     "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
-    "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move. This does not write.",
+    "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move, or plan the missing 2.1.0 semantic projection. This does not write.",
     "get_intent_coverage": "Report how each Intent is covered (direct, through subordinate Intents, both or none), uncovered leaves, declared gaps, untraced Outcomes, refinement cycles and product readiness, kept apart from structural validity. intent narrows it to one subtree; as_of reads the recorded graph; proposal_id reports an open proposal's candidate without writing.",
     "resolve_collective": "Resolve the collective intent view: the consumer's own contributes_to links, followed recursively into catalogued read-only providers, each read at the requested time through its own history. Reports qualified nodes with every path, edges, per-source status and time, cycles, truncation and integration findings. Never writes to any model.",
     "review_contributions": "For each consumer-owned contribution, compare the supplier Intent when the link was recorded (or since) with now: unaffected, affected (with changed fields and local dependants), retired (with successor) or unknown. Changes nothing.",
     "export_model": "Return an optional validated portable JSON export of the model, or one realisation's context, at current or a recorded date. Refuses an invalid model or incomplete context. Ordinary reads never create one; this does not write.",
+    "review_projection_rebaseline": "Read exact before/after projection and pin evidence. Never authorises a transition.",
     "plan_pin_migration": "Dry-run the explicit migration of legacy pinned references: archive status, meaning compared with current, recorded dates if any, and the changes to propose. This does not write.",
     "get_classification": "Read consumer label groups and assignments. as_of reads the classification recorded at that date or time.",
     "validate_classification": "Validate label configuration and assignments without changing the model. as_of validates the recorded classification against the model at that date or time.",
@@ -67,7 +68,7 @@ OPERATIONS = {
 READ_OPERATIONS = {"get_api_schema", "get_context", "get_metamodel", "find_records", "get_record", "get_trace",
                    "get_dependants", "get_model_revision", "get_history", "diff_history", "get_proposal", "preview_change", "validate_proposal",
                    "list_questions", "validate_model", "validate_scopes", "analyse_impact",
-                   "plan_metamodel_migration", "plan_pin_migration", "export_model", "get_intent_coverage", "resolve_collective", "review_contributions", "get_classification", "validate_classification"}
+                   "plan_metamodel_migration", "review_projection_rebaseline", "plan_pin_migration", "export_model", "get_intent_coverage", "resolve_collective", "review_contributions", "get_classification", "validate_classification"}
 
 
 def proposal_revision(proposal):
@@ -171,7 +172,7 @@ class ModelService:
                 "Intent refinement": "refines child -> parent; acyclic, multiple parents, no fixed depth; an Intent is covered by a direct Outcome, a refining Intent, or a declared gap (metadata.gaps); get_intent_coverage reports intent coverage readiness",
             })
             meta["experimental"] = "2.1.0 is an additive candidate. 2.0.0 projects remain valid. It is not a release approval."
-        meta["change_operations"] = ["add_record", "update_record", "add_relationship", "remove_relationship", "retire_record", "declare_source", "capture_source", "add_question", "update_question", "migrate_metamodel"]
+        meta["change_operations"] = ["add_record", "update_record", "add_relationship", "remove_relationship", "retire_record", "declare_source", "capture_source", "add_question", "update_question", "migrate_metamodel", "amend_metamodel"]
         return meta
 
     @staticmethod
@@ -983,9 +984,23 @@ class ModelService:
         realisation = self._realisation_param(realisation)
         return pin_migration_plan(self.storage.load(), Journal(self.storage).entries(), realisation)
 
+    def _review_projection_rebaseline(self, packet: dict | None = None):
+        from scl.projection_rebaseline import review_packet, verify_packet
+
+        loaded = self.storage.load()
+        if packet is None:
+            return review_packet(loaded, self.revision)
+        return verify_packet(loaded, self.revision, packet)
+
     def _plan_metamodel_migration(self, target: str = "2.1.0"):
         from scl.foundations import migration_plan
-        return migration_plan(self.storage.load(), target)
+        from scl.metamodel_patch import projection_patch_plan
+
+        loaded = self.storage.load()
+        plan = migration_plan(loaded, target)
+        if target == plan["from_version"] == "2.1.0":
+            plan["projection_patch"] = projection_patch_plan(loaded)
+        return plan
 
     def _classification_file(self):
         from scl.foundations import classification_digest, classification_relative

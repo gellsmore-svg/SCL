@@ -1,0 +1,36 @@
+{
+ "change_preview": {
+  "base_sha256": "49664fe1bcedb5760a908da4e293c3bed2f4b98ff22552dbb8ce6c3cebe8c0b5",
+  "candidate_sha256": "15944da87a365ca4689f3d2f08c9d57564fe61445ece98406e403806f64fed5d",
+  "foundations": [
+   "foundation-relational-substrate"
+  ]
+ },
+ "pins": [
+  {
+   "realisation": "realisation-book",
+   "compatibility": "compatible",
+   "context_unchanged_by_projection": false,
+   "error": null
+  },
+  {
+   "realisation": "realisation-research",
+   "compatibility": "exact",
+   "context_unchanged_by_projection": false,
+   "error": null
+  },
+  {
+   "realisation": "realisation-verification",
+   "compatibility": "exact",
+   "context_unchanged_by_projection": false,
+   "error": null
+  },
+  {
+   "realisation": "realisation-delivery",
+   "compatibility": "exact",
+   "context_unchanged_by_projection": false,
+   "error": null
+  }
+ ],
+ "candidate_findings": []
+}

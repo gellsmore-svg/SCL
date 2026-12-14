@@ -56,7 +56,7 @@ OPERATIONS = {
     "analyse_impact": "Report affected, invalid and unknown ids for an internal, contract or revision change. as_of and realisation select the time and context.",
     "plan_metamodel_migration": "Dry-run a 2.0.0 or 2.1.0 metamodel move, or plan the missing 2.1.0 semantic projection. This does not write.",
     "get_intent_coverage": "Report how each Intent is covered (direct, through subordinate Intents, both or none), uncovered leaves, declared gaps, untraced Outcomes, refinement cycles and product readiness, kept apart from structural validity. intent narrows it to one subtree; as_of reads the recorded graph; proposal_id reports an open proposal's candidate without writing.",
-    "resolve_collective": "Resolve the collective intent view: the consumer's own contributes_to links, followed recursively into catalogued read-only providers, each read at the requested time through its own history. Reports qualified nodes with every path, edges, per-source status and time, cycles, truncation and integration findings. Never writes to any model.",
+    "resolve_collective": "Resolve the collective intent view: the consumer's own contributes_to links, followed recursively into catalogued read-only providers, each read at the requested time through its own history. proposal_id applies the consumer's open proposal in memory, and supplier_proposals does the same for named providers. Neither is written. as_of cannot be combined with either. Reports qualified nodes with every path, edges, per-source status and time, cycles, truncation and integration findings. Never writes to any model.",
     "review_contributions": "For each consumer-owned contribution, compare the supplier Intent when the link was recorded (or since) with now: unaffected, affected (with changed fields and local dependants), retired (with successor) or unknown. Changes nothing.",
     "export_model": "Return an optional validated portable JSON export of the model, or one realisation's context, at current or a recorded date. Refuses an invalid model or incomplete context. Ordinary reads never create one; this does not write.",
     "review_projection_rebaseline": "Read exact before/after projection and pin evidence. Never authorises a transition.",
@@ -869,7 +869,8 @@ class ModelService:
         return report
 
     def _resolve_collective(self, intent: str | None = None, as_of: str | None = None, timezone: str = "UTC",
-                            max_depth: int = 8, max_nodes: int = 200):
+                            max_depth: int = 8, max_nodes: int = 200, proposal_id: str | None = None,
+                            supplier_proposals: dict[str, str] | None = None):
         from scl.chronology import parse_cutoff
         from scl.federation import resolve_collective
         from scl.foundations import _public_time
@@ -877,15 +878,59 @@ class ModelService:
         for name, value, top in (("max_depth", max_depth, 64), ("max_nodes", max_nodes, 5000)):
             if type(value) is not int or not 1 <= value <= top:
                 raise ServiceError("query.bounds", f"{name} must be an integer from 1 to {top}.")
-        loaded, time = self._temporal(as_of, timezone)
+        if supplier_proposals is not None:
+            self._supplier_proposal_map(supplier_proposals)
+            if not supplier_proposals:
+                supplier_proposals = None
+        if (proposal_id is not None or supplier_proposals) and as_of is not None:
+            raise ServiceError("history.scope", "A proposal applies to the current model; omit as_of. Nothing was read.")
+        proposal_info = None
+        if proposal_id is not None:
+            from scl.domain import apply_changes, candidate_findings
+
+            proposal = self.storage.read_proposal(proposal_id)
+            if proposal["state"] not in {"proposed", "approved"}:
+                raise ServiceError("proposal.state", "Only an open proposal has a candidate to inspect.", proposal_id)
+            if proposal["base_revision"] != self.revision:
+                raise ServiceError("revision.conflict",
+                                   "The proposal's base is not the live model; rebase it with update_proposal, then inspect it.",
+                                   proposal_id, retryable=True)
+            loaded, _impact = apply_changes(self.storage.load(), proposal, "pending-review")
+            findings = candidate_findings(loaded)
+            time = {"mode": "proposal", "base_revision": self.revision}
+            proposal_info = {"proposal_id": proposal_id, "proposal_revision": proposal_revision(proposal),
+                             "state": proposal["state"], "candidate_valid": not findings,
+                             "candidate_findings": len(findings)}
+        else:
+            loaded, time = self._temporal(as_of, timezone)
         if intent is not None:
             self._absent(loaded, intent, time)
             if loaded.by_id[intent].get("type") != "Intent":
                 raise ServiceError("record.type", "intent must name a local Intent.", intent)
         cutoff = parse_cutoff(as_of, timezone) if as_of is not None else None
-        report = resolve_collective(loaded, self.root, cutoff, self.clock(), intent, max_depth, max_nodes)
+        report = resolve_collective(loaded, self.root, cutoff, self.clock(), intent, max_depth, max_nodes,
+                                    supplier_proposals=supplier_proposals)
+        if proposal_info is not None:
+            report["proposal"] = proposal_info
         report["consumer_time"] = _public_time(time)
         return report
+
+    def _supplier_proposal_map(self, value: dict) -> None:
+        import re
+
+        from scl.model import MODEL_ID
+
+        if not isinstance(value, dict):
+            raise ServiceError("request.shape", "supplier_proposals must be an object of model_id to proposal_id.")
+        own = self.storage.load().model_identity
+        for model_id, named in value.items():
+            if not isinstance(model_id, str) or not MODEL_ID.fullmatch(model_id):
+                raise ServiceError("federation.identity", "supplier_proposals needs a valid model_id.", str(model_id))
+            if model_id == own:
+                raise ServiceError("federation.overlay", "Name the consumer proposal with proposal_id.", model_id)
+            if not isinstance(named, str) or not re.fullmatch(r"proposal-[a-f0-9]{24}", named):
+                raise ServiceError("proposal.identity", "Use the proposal_id returned by propose_change.",
+                                   named if isinstance(named, str) else None)
 
     def _review_contributions(self, since: str | None = None, timezone: str = "UTC"):
         from scl.chronology import Journal, parse_cutoff

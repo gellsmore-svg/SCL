@@ -32,6 +32,8 @@ A scoped read uses the verified foundation slice for that pin. It does not fill 
 
 A pinned revision is returned only after its SHA-256, envelope and embedded identity match. A symlink path is rejected. The current contract keeps foundation meaning, touching relationships, endpoint authority and cited sources; status and provenance stay outside it. Realisation scope follows `depends_on` unless the realisation sets `context_selection` to `foundation`. A verified pin keeps that historical context. `role` and `applicability` are free strings, and a `contrary` warrant needs grounds. A retired linkage endpoint is reported. The pair check stays opt-in. `tests/historical_harness.py` runs an acceptance check against one resolved revision and is not a general execution adapter. OQ-003 through OQ-007 stay open.
 
+`resolve_collective` can apply an open consumer proposal and named open supplier proposals in memory. The overlay is not written, not approved, and cannot be combined with `as_of`. A supplier proposal that does not match the live provider leaves that source unavailable. Committed files remain the default read.
+
 ## 0.3.0
 
 The model can be read as a Cairn process with stable step names. A Cairn document can be checked against requirement ids, and a named process can be proposed as a slice that stays out of the model until a person approves it.

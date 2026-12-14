@@ -395,6 +395,62 @@ class FederationTests(unittest.TestCase):
         found = self.findings("a", [contribution("beta::intent-core")])
         self.assertTrue(any(rule == "rel.legality" for rule, _ in found), found)
 
+    def test_open_proposals_resolve_only_when_named_and_are_never_written(self):
+        extra = {"op": "add_record", "record": {
+            "id": "intent-extra", "type": "Intent", "name": "beta extra purpose",
+            "description": "A purpose that exists only in an open proposal.",
+            "status": "partial", "metadata": {"basis": "stated", "gaps": "No outcome yet."}}}
+        self.clock.now = at(10)
+        beta = self.service["b"]
+        revision_b = beta.execute("get_model_revision")["model_revision"]
+        proposed_b = beta.execute("propose_change", title="Extra intent", changes=[extra], expected_revision=revision_b,
+                                  origin="human-authored", author="test")
+        self.assertEqual(proposed_b["status"], "ok", proposed_b)
+        alpha = self.service["a"]
+        revision_a = alpha.execute("get_model_revision")["model_revision"]
+        proposed_a = alpha.execute("propose_change", title="Link the extra intent", changes=[contribution("beta::intent-extra")],
+                                   expected_revision=revision_a, origin="human-authored", author="test")
+        self.assertEqual(proposed_a["data"]["validation_status"], "valid", proposed_a)
+        before = {name: fingerprint(self.roots[name]) for name in ("a", "b")}
+        _hidden, hidden_nodes = self.collective()
+        self.assertNotIn("beta::intent-extra", hidden_nodes)
+        shown = alpha.execute("resolve_collective", proposal_id=proposed_a["data"]["proposal_id"],
+                              supplier_proposals={"beta": proposed_b["data"]["proposal_id"]})
+        self.assertEqual(shown["status"], "ok", shown)
+        nodes = {node["id"]: node for node in shown["data"]["nodes"]}
+        self.assertEqual(nodes["beta::intent-extra"]["status"], "resolved")
+        self.assertEqual(nodes["beta::intent-extra"]["description"], "A purpose that exists only in an open proposal.")
+        self.assertEqual(shown["data"]["sources"]["beta"]["time"]["proposal_id"], proposed_b["data"]["proposal_id"])
+        self.assertTrue(shown["data"]["proposal"]["candidate_valid"])
+        self.assertEqual({name: fingerprint(self.roots[name]) for name in ("a", "b")}, before)
+        missing = alpha.execute("resolve_collective", proposal_id=proposed_a["data"]["proposal_id"])
+        missing_nodes = {node["id"]: node for node in missing["data"]["nodes"]}
+        self.assertEqual(missing_nodes["beta::intent-extra"]["status"], "absent")
+        self.assertFalse(missing["data"]["complete"])
+        dated = alpha.execute("resolve_collective", proposal_id=proposed_a["data"]["proposal_id"], as_of=iso(at(10)))
+        self.assertEqual(dated["findings"][0]["rule"], "history.scope")
+        self.clock.now = at(10, 30)
+        revision_b = beta.execute("get_model_revision")["model_revision"]
+        moved = beta.execute("propose_change", title="A later question", changes=[{"op": "add_question", "question": {
+            "Question": "Does the extra purpose stay?", "Context": "A change that moves the live model on.",
+            "Raised by": "test", "Date raised": "2026-12-09", "Status": "open", "Risk Level": "Low",
+            "Owner": "test", "Blocks": "nothing", "Resolution": "unresolved", "Evidence": "none yet"}}],
+            expected_revision=revision_b, origin="human-authored", author="test")
+        self.assertEqual(moved["status"], "ok", moved)
+        beta.execute("approve_change", proposal_id=moved["data"]["proposal_id"], identity="test-reviewer",
+                     expected_revision=revision_b)
+        self.assertEqual(beta.execute("commit_change", proposal_id=moved["data"]["proposal_id"],
+                                      expected_revision=revision_b)["status"], "ok")
+        stale = alpha.execute("resolve_collective", proposal_id=proposed_a["data"]["proposal_id"],
+                              supplier_proposals={"beta": proposed_b["data"]["proposal_id"]})
+        stale_nodes = {node["id"]: node for node in stale["data"]["nodes"]}
+        self.assertEqual(stale_nodes["beta::intent-extra"]["status"], "unavailable")
+        self.assertIn("base", stale_nodes["beta::intent-extra"]["message"])
+        self.assertFalse(stale["data"]["complete"])
+        unused = alpha.execute("resolve_collective", supplier_proposals={"delta": proposed_b["data"]["proposal_id"]})
+        self.assertTrue(any(item["rule"] == "federation.overlay" and item.get("record") == "delta"
+                            for item in unused["data"]["findings"]), unused["data"]["findings"])
+
     def test_cli_matches_the_service(self):
         self.link_all()
         service = self.service["a"].execute("resolve_collective")

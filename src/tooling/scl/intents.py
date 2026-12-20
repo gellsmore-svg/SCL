@@ -13,7 +13,8 @@ things apart:
 - readiness: traceable, and nothing blocks the subtree's chain (its Intents,
   their Outcomes, the Models serving them and the Requirements specifying
   those): no unresolved open question names a record in it in `Blocks`, and
-  no record in it is still `proposed` (#78). Blockers are listed with reasons.
+  no record is an uncommitted change in a preview. Informational entity status
+  labels are not blockers. Blockers are listed with reasons.
 
 Reachability is evidence of traceability, not proof that a parent's purpose
 is sufficiently fulfilled; that stays a matter for review. Retired records
@@ -128,7 +129,6 @@ def intent_coverage(loaded, root: str | None = None, pending: set[str] | None = 
         is_traceable = not (uncovered or declared or untraced or blocked)
         blockers = [{"kind": "open-question", "id": qid, "record": rid}
                     for rid in records for qid in sorted(set(blocking.get(rid, [])))]
-        blockers += [{"kind": "proposed", "id": rid} for rid in records if by_id[rid].get("status") == "proposed"]
         blockers += [{"kind": "uncommitted", "id": rid, "proposal": proposal} for rid in records if rid in (pending or set())]
         blockers += [{"kind": "declared-gap", "id": rid} for rid in declared]
         blockers += [{"kind": "uncovered-leaf", "id": rid} for rid in uncovered]

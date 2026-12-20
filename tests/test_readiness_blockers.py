@@ -2,8 +2,8 @@
 
 traceable keeps the earlier meaning (every leaf has a traceable Outcome, no
 declared gap, no cycle). product_ready additionally needs no unresolved open
-question naming a record in the subtree's chain, and no record in it still
-proposed. Each blocker is listed with its reason.
+question naming a record in the subtree's chain, and no uncommitted change
+in a preview. Informational entity labels are not blockers.
 """
 
 from __future__ import annotations
@@ -63,6 +63,29 @@ class ReadinessBlockerTests(unittest.TestCase):
         self.commit(proposal_id)
         committed = self.root_row()
         self.assertEqual((committed["traceable"], committed["product_ready"], committed["blockers"]), (True, True, []))
+
+    def test_optional_labels_do_not_gate_integrated_records(self):
+        changes = first_proposal()
+        labels = {"intent-root": "under-review", "requirement-right": "proposed",
+                  "model-right": "partial", "outcome-left": "implemented"}
+        for change in changes:
+            if change["op"] == "add_record":
+                record = change["record"]
+                if record["id"] in labels:
+                    record["status"] = labels[record["id"]]
+                else:
+                    record.pop("status", None)
+        self.commit(self.propose(changes))
+        row = self.root_row()
+        self.assertTrue(row["product_ready"])
+        self.assertEqual(row["blockers"], [])
+        for rid, label in labels.items():
+            record = self.service.execute("get_record", record_id=rid)["data"]["record"]
+            self.assertEqual(record["status"], label)
+        self.assertNotIn("status", self.service.execute("get_record", record_id="intent-left")["data"]["record"])
+        self.commit(self.propose([{"op": "update_record", "id": "intent-root", "patch": {"status": None}}]))
+        self.assertNotIn("status", self.service.execute("get_record", record_id="intent-root")["data"]["record"])
+        self.assertTrue(self.root_row()["product_ready"])
 
     def test_an_unresolved_question_naming_a_record_in_the_chain_blocks(self):
         self.commit(self.propose(first_proposal(), "First model"))

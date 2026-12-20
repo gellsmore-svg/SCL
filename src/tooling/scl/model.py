@@ -45,7 +45,7 @@ LEGAL = {
 CHAIN = ("Intent", "Outcome", "Model", "Requirement")
 UP = {"delivers", "serves", "specifies", "refines"}
 BASIS = {"stated", "derived", "inferred"}
-STATUS = {"implemented", "partial", "planned", "proposed", "retired"}
+STATUS = {"implemented", "partial", "planned", "proposed", "work-in-progress", "under-review", "deprecated", "retired"}
 INTERACTION = {"human-system", "system-system"}
 SUPPORTED_METAMODEL = ("iomr-evolved", "2.0.0")
 SUPPORTED_METAMODELS = {("iomr-evolved", "2.0.0"), ("iomr-evolved", "2.1.0")}
@@ -446,10 +446,6 @@ def structural_findings(loaded: Loaded, *, check_archives: bool = True) -> list[
         status = node.get("status")
         if status is not None and status not in STATUS:
             findings.append(Finding("status.discipline", f"unknown status {status}", record_id))
-        if status == "partial" and not str(metadata.get("gaps") or "").strip():
-            findings.append(Finding("status.discipline", "partial records require metadata.gaps", record_id))
-        if status == "implemented" and not metadata.get("evidence"):
-            findings.append(Finding("status.discipline", "implemented records require evidence", record_id))
         if loaded.sources and node.get("type") in CHAIN and not metadata.get("evidence"):
             findings.append(Finding("ref.unevidenced", "chain record has no evidence", record_id))
         evidence = metadata.get("evidence") or []

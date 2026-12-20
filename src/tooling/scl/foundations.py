@@ -499,8 +499,8 @@ def _ground_ok(ground: str, loaded: Loaded) -> bool:
 def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
     """Stable semantic dimensions with a uniform warrant collection (OQ-005 candidate).
 
-    Current shape: statement_type, adoption, warrants (each with kind, grounds,
-    rationale, optional applicability and target), optional applicability,
+    Current shape: statement_type, warrants (each with kind, grounds,
+    rationale, optional applicability and target), optional adoption, applicability,
     namespaced roles and attribution. The earlier shape (warrant, optional
     warrants, free role) stays valid; plan_metamodel_migration maps it
     without loss. A citation listed as attribution (where the claim was
@@ -519,14 +519,14 @@ def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
         if isinstance(epistemic, dict) and "warrant" in epistemic:
             findings.extend(_legacy_epistemic_findings(epistemic, loaded, record_id))
             continue
-        if not isinstance(epistemic, dict) or not {"statement_type", "adoption", "warrants"} <= set(epistemic) or not set(epistemic) <= EPISTEMIC_KEYS:
+        if not isinstance(epistemic, dict) or not {"statement_type", "warrants"} <= set(epistemic) or not set(epistemic) <= EPISTEMIC_KEYS:
             findings.append(Finding(
                 "epistemic.shape",
-                "epistemic needs statement_type, adoption and warrants; applicability, roles and attribution are the only extra keys.",
+                "epistemic needs statement_type and warrants; adoption, applicability, roles and attribution are optional.",
                 record_id,
             ))
             continue
-        if epistemic.get("statement_type") not in STATEMENT_TYPES or epistemic.get("adoption") not in ADOPTION:
+        if epistemic.get("statement_type") not in STATEMENT_TYPES or ("adoption" in epistemic and epistemic.get("adoption") not in ADOPTION):
             findings.append(Finding("epistemic.vocabulary", "statement_type or adoption is outside the candidate vocabulary.", record_id))
         if "applicability" in epistemic and not _text(epistemic["applicability"]):
             findings.append(Finding("epistemic.shape", "applicability must be a non-empty string.", record_id))
@@ -568,14 +568,14 @@ def _epistemic_findings(loaded: Loaded, by_id: dict) -> list[Finding]:
 
 def _legacy_epistemic_findings(epistemic: dict, loaded: Loaded, record_id: str) -> list[Finding]:
     allowed = {"statement_type", "warrant", "adoption", "warrants", "role", "applicability"}
-    if not {"statement_type", "warrant", "adoption"} <= set(epistemic) or not set(epistemic) <= allowed:
+    if not {"statement_type", "warrant"} <= set(epistemic) or not set(epistemic) <= allowed:
         return [Finding(
             "epistemic.shape",
-            "The earlier epistemic shape needs statement_type, warrant and adoption; warrants, role and applicability are its only extra keys.",
+            "The earlier epistemic shape needs statement_type and warrant; adoption, warrants, role and applicability are optional.",
             record_id,
         )]
     findings = []
-    if epistemic.get("statement_type") not in STATEMENT_TYPES or epistemic.get("adoption") not in ADOPTION:
+    if epistemic.get("statement_type") not in STATEMENT_TYPES or ("adoption" in epistemic and epistemic.get("adoption") not in ADOPTION):
         findings.append(Finding("epistemic.vocabulary", "statement_type or adoption is outside the candidate vocabulary.", record_id))
     for key in ("role", "applicability"):
         if key in epistemic and not _text(epistemic.get(key)):

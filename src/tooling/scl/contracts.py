@@ -39,7 +39,8 @@ RECORD_SCHEMA = {
         "id": {"type": "string", "description": "Optional for semantic additions; generated from the name."},
         "type": {"type": "string", "enum": ["Intent", "Outcome", "Model", "Requirement", "Actor", "System", "Policy", "Decision", "Project", "Proposition", "Foundation", "Realisation", "Domain", "Linkage"]},
         "name": {"type": "string", "minLength": 1}, "description": {"type": "string", "minLength": 1},
-        "status": {"type": "string", "enum": ["planned", "proposed", "implemented", "partial", "retired"]},
+        "status": {"type": "string", "enum": ["planned", "proposed", "implemented", "partial", "work-in-progress", "under-review", "deprecated", "retired"],
+                   "description": "Optional informational label, never approval or a readiness gate. Retired is reserved for explicit retire_record."},
         "metadata": {"type": "object", "properties": {
             "basis": {"enum": ["stated", "derived", "inferred"]}, "inference": {"type": "string"},
             "evidence": {"type": "array", "items": {"type": "string"}},

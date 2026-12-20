@@ -201,9 +201,14 @@ both records and adds a same-type `supersedes` link. Retired records cannot be e
 Lifecycle: proposed → approved → committed, or proposed/approved → rejected.
 Validation is computed each time, independently of lifecycle. `get_proposal` reads the
 stored content; `preview_change`/`validate_proposal` evaluate the full candidate graph.
-A proposed record's `status` represents its intended integrated lifecycle status;
-proposal state is separate. Inferred records are projected as `derived` for candidate
-validation, without giving them approval. Proposed record status integrates as `planned`.
+Record `status` is an optional informational taxonomy label, not a lifecycle or approval gate.
+Omit it by default; it is preserved as supplied, and can be removed with a null status patch.
+An active entity applies according to its meaning, scope and explicit constraints regardless of its label.
+Do not refuse to reason about or implement an applicable entity because it has no label or is under review.
+Existing labels remain readable; work-in-progress, under-review and deprecated are also descriptive labels.
+The reserved legacy marker `retired` is set only by explicit `retire_record`, not by labelling.
+Inferred records are projected as `derived` for candidate validation, without giving them approval.
+Actual proposal and release governance, evidence and explicit gaps remain separate.
 
 Provenance records original basis/status, inference, evidence, author claim, origin,
 previous record digest, proposal/change identities and reviewer. Existing

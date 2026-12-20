@@ -155,7 +155,8 @@ class ModelService:
     def _get_metamodel(self):
         meta = deepcopy(self.storage.load().metamodel)
         meta["record_conventions"] = {"Requirement": "metadata.acceptance", "Outcome": "metadata.measure",
-                                      "Model": "interaction, involves participants, steps with from/to/message"}
+                                      "Model": "interaction, involves participants, steps with from/to/message",
+                                      "status": "Optional informational taxonomy, with no default or mandatory transition. An active record applies according to its meaning, context and explicit constraints regardless of its label. Status is not approval, evidence or a readiness gate. Retired is a reserved legacy marker of explicit retire_record; proposal/release governance is separate."}
         if meta.get("version") == "2.1.0":
             meta["record_conventions"].update({
                 "Foundation": "shared context addressed by metadata.authority",
@@ -163,7 +164,7 @@ class ModelService:
                 "Domain": "organisational context, not a truth value",
                 "Linkage": "metadata.endpoints and metadata.relations; domains are derived from ownership",
                 "Proposition": "a claim that is not forced into the Intent to Requirement chain",
-                "epistemic": "optional metadata.epistemic, orthogonal to basis, status and approval; warrants may list more than one warrant; role and applicability are free strings",
+                "epistemic": "optional metadata.epistemic, including optional adoption label, orthogonal to basis, status and approval; warrants may list more than one warrant; role and applicability are free strings",
                 "classification": "consumer file outside the semantic revision; labels are not authorisation",
                 "provenance": "current record keeps the latest authoring event; get_history with id returns earlier recorded events",
                 "context identity": "selected semantic records, relationships, interpretation and cited source digests",

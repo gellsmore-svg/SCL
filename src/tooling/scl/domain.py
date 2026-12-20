@@ -46,7 +46,6 @@ def normalize(changes: list[dict], origin: str) -> list[dict]:
             record = change["record"]
             if "id" not in record:
                 record["id"] = identifier(record["type"], record["name"])
-            record.setdefault("status", "planned")
             metadata = record.setdefault("metadata", {})
             metadata.setdefault("basis", "inferred" if origin == "ai-inferred" else "stated")
         elif op == "add_relationship":
@@ -116,8 +115,6 @@ def _provenance(record: dict, proposal: dict, reviewer: str, original: dict | No
         metadata["provenance"] = [entry]
     if proposal.get("origin") == "ai-inferred" or prior_basis == "inferred":
         metadata["basis"] = "derived"
-    if record.get("status") == "proposed":
-        record["status"] = "planned"
     if metadata.get("slice"):
         entry["slice"] = metadata.pop("slice")
 
@@ -226,6 +223,10 @@ def _apply_changes(loaded: Loaded, proposal: dict, reviewer: str) -> tuple[Loade
                 # JSON merge patch: a null value removes that metadata key.
                 merged = {**old.get("metadata", {}), **patch["metadata"]}
                 patch["metadata"] = {key: value for key, value in merged.items() if value is not None}
+            # A null status patch removes the optional label.
+            if "status" in patch and patch["status"] is None:
+                nodes[rid].pop("status", None)
+                patch.pop("status")
             nodes[rid].update(patch)
             _check_record(nodes[rid])
             _provenance(nodes[rid], proposal, reviewer, old, authoring)
@@ -308,7 +309,7 @@ def _check_record(node):
         if not isinstance(node.get(key), str) or not node[key].strip():
             raise ServiceError("record.shape", f"Record needs a non-empty {key}.", node.get("id", ""))
     if (node.get("status") is not None and node.get("status") not in STATUS) or metadata.get("basis") not in BASIS:
-        raise ServiceError("status.discipline", "Supply a supported status and basis.", node["id"])
+        raise ServiceError("status.discipline", "Supply a supported basis and, if present, a supported status label.", node["id"])
     if metadata.get("basis") == "inferred" and not str(metadata.get("inference", "")).strip():
         raise ServiceError("slice.inference", "Explain the original inference in metadata.inference.", node["id"])
 

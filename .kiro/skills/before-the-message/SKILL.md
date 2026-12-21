@@ -108,6 +108,45 @@ For every load-bearing phrase:
 Every surviving phrase is either *new and load-bearing* or a *minimal bridge*
 to what they already know.
 
+### 4a. Returning to something the recipient has met before
+
+When a message or passage depends on something the recipient has already
+encountered, decide how much of it to bring back. Choose one treatment:
+
+| Treatment | Use when | What it looks like |
+| --- | --- | --- |
+| **Assume** | They certainly have it and the step does not turn on its detail | No words |
+| **Cue** | They have met it, and a reminder of the right detail is enough | A phrase, a familiar image, the term they learnt, or an exact reference |
+| **Teach** | They have not met it in the form this step needs | A full explanation, at the first point it is needed and after its prerequisites |
+| **Reinforce** | It is pivotal and this is a deliberate return | A fresh example, implication, application or question, with a purpose you can state |
+| **Develop** | The step makes it do new work | Name it, then put the new work in the foreground |
+
+Rules for the wording:
+
+1. **Put the new thought in the foreground.** The reminder serves the new
+   step. Keep it to a clause or a sentence unless the inference needs the
+   whole earlier argument.
+2. **Retrieve the exact detail.** Use the term, image or scene the reader
+   learnt it by. Recognising a word is not recalling the distinction; cue
+   the distinction itself. When teaching, name the distinction where the
+   example that teaches it is given, so later cues can use the example.
+3. **Vary the encounter with pivotal ideas.** Return through a new example,
+   implication or application, or a familiar scene seen from another side,
+   rather than repeating the first explanation. Each return should do
+   something the earlier ones did not.
+4. **Keep essential reminders in the main text.** If the current inference
+   fails without the earlier distinction, the cue belongs in the line of the
+   argument, so the reader can follow it without leaving the page.
+5. **Offer optional reminders as a route back.** After a long gap, a fuller
+   reminder can go in a short note with the exact earlier location (chapter
+   and section, linked where the format allows) and enough of the
+   distinction to orient the reader. Place it so a reader who remembers can
+   keep going and one who does not can find the explanation without
+   searching.
+6. **Recall the bound with the claim.** A reminder carries the same
+   qualification and status as the original. A shortened reminder that
+   drops "the author's interpretation" or "not a thing" has changed the claim.
+
 ### 5. Recursive scoring loop
 
 1. Generate **2–4 candidate wordings** of the message (or of its lead CUV).
@@ -177,10 +216,13 @@ test, integrity set, or wasted-lifting check), then the revised message.
   comprehensive disclosure. A small message is useful only when it preserves
   the recipient's ability to judge responsibly; otherwise say so and write
   the complete version.
+- Never shorten a reminder by dropping a qualification, status or
+  uncertainty that the original carried.
 
 ## Checklist
 
-Outcome · Recipient · Context · Contrast · CUV · Dependencies · Integrity ·
+Outcome · Recipient · Context · Contrast · CUV · Dependencies · Returns ·
+Integrity ·
 Bandwidth · Adaptation.
 
 ## Worked illustration

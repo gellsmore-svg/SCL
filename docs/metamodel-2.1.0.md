@@ -302,6 +302,19 @@ With `as_of`, each model gives its own recorded transaction and cutoff.
 `observed_at` identifies when the query read it. Federation provides no
 global snapshot.
 
+`proposal_id` applies the consumer's open proposal in memory, the same way
+`get_intent_coverage` does, so uncommitted `contributes_to` links can be
+reviewed. `supplier_proposals` maps a catalogued `model_id` to one open
+proposal in that provider and applies it in memory when that provider is
+read. Neither argument writes, and neither approves. The committed files
+remain the default. `as_of` together with either argument is
+`history.scope`, because a proposal applies to the current model. A
+supplier proposal that is missing, closed, or based on a different
+revision leaves that source `unavailable` and the view incomplete. A named
+supplier that the traversal never opens is `federation.overlay`.
+`review_contributions` still compares committed history and does not take
+this overlay.
+
 `review_contributions` compares the supplier Intent and its scoped
 dependencies with the state reconstructed at the consumer's recorded link
 time or the explicit `since` cutoff. `affected` includes material

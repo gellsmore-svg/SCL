@@ -145,7 +145,32 @@ def _read_only_state(root: Path, cutoff: dict | None, now):
     return loaded_at(loaded, recorded["state"]), time, None
 
 
-def open_source(consumer_root: Path, catalogue: dict, model_id: str, cutoff: dict | None, now: datetime) -> Source:
+def _overlay_proposal(root: Path, loaded, proposal_id: str):
+    """Apply one open proposal in memory. Nothing is written."""
+    from scl.domain import apply_changes, digest
+    from scl.storage import JsonStorage
+
+    storage = JsonStorage(root)
+    before = _provider_fingerprint(storage)
+    try:
+        proposal = storage.read_proposal(proposal_id)
+    except ServiceError as exc:
+        return None, exc.findings[0].message
+    if proposal.get("state") not in {"proposed", "approved"}:
+        return None, "Only an open proposal has a candidate to inspect."
+    if proposal.get("base_revision") != digest(storage.snapshot()):
+        return None, "The proposal's base is not the live model; rebase it with update_proposal, then inspect it."
+    try:
+        candidate, _impact = apply_changes(loaded, proposal, "pending-review")
+    except ServiceError as exc:
+        return None, exc.findings[0].message
+    if before != _provider_fingerprint(storage):
+        return None, "The provider changed during the read; retry."
+    return candidate, None
+
+
+def open_source(consumer_root: Path, catalogue: dict, model_id: str, cutoff: dict | None, now: datetime,
+                proposal_id: str | None = None) -> Source:
     entry = catalogue.get(model_id)
     if entry is None:
         return Source(model_id, "not-authorised", "This model is not in the consumer's catalogue, so it is not read.")
@@ -168,6 +193,12 @@ def open_source(consumer_root: Path, catalogue: dict, model_id: str, cutoff: dic
     if loaded.model_identity != model_id:
         return Source(model_id, "identity-mismatch", f"The provider serves model {loaded.model_identity!r}, not {model_id!r}.",
                       location=location)
+    if proposal_id is not None:
+        overlaid, overlay_problem = _overlay_proposal(root, loaded, proposal_id)
+        if overlay_problem:
+            return Source(model_id, "unavailable", overlay_problem, time=time, location=location)
+        loaded = overlaid
+        time = {**time, "proposal_id": proposal_id}
     return Source(model_id, "resolved", loaded=loaded, time=time, location=location)
 
 
@@ -271,7 +302,8 @@ def _representative_paths(roots, adjacency, max_depth):
 
 
 def resolve_collective(loaded, consumer_root: Path, cutoff: dict | None, now, intent: str | None = None,
-                       max_depth: int = 8, max_nodes: int = 200, *, root_source: Source | None = None, authority: dict | None = None,
+                       max_depth: int = 8, max_nodes: int = 200, *, supplier_proposals: dict | None = None,
+                       root_source: Source | None = None, authority: dict | None = None,
                        consumer_source: Source | None = None, observations: dict | None = None) -> dict:
     own = loaded.model_identity
     if not own:
@@ -290,7 +322,8 @@ def resolve_collective(loaded, consumer_root: Path, cutoff: dict | None, now, in
 
     def source(model_id: str) -> Source:
         if model_id not in sources:
-            sources[model_id] = open_source(consumer_root, catalogue, model_id, cutoff, now)
+            proposal_id = (supplier_proposals or {}).get(model_id)
+            sources[model_id] = open_source(consumer_root, catalogue, model_id, cutoff, now, proposal_id=proposal_id)
         return sources[model_id]
 
     targets = [intent] if intent is not None else sorted({rel["to"] for rel in loaded.relationships
@@ -359,6 +392,12 @@ def resolve_collective(loaded, consumer_root: Path, cutoff: dict | None, now, in
             nodes[edge["from"]]["contributes_to"].append(edge["to"])
             nodes[edge["to"]]["contributors"].append(edge["from"])
     findings = [{"rule": "federation.catalogue", "message": problem} for problem in catalogue_problems]
+    for model_id, proposal_id in sorted((supplier_proposals or {}).items()):
+        opened = sources.get(model_id)
+        applied = opened is not None and opened.time.get("proposal_id") == proposal_id
+        if not applied and (opened is None or opened.status == "resolved"):
+            findings.append({"rule": "federation.overlay", "record": model_id,
+                             "message": "The requested proposal was not read because this model was not opened."})
     findings.extend(invalid_contributions)
     if intent is None and any(not isinstance(rel.get("to"), str) for rel in loaded.relationships
                               if isinstance(rel, dict) and rel.get("type") == CONTRIBUTES):

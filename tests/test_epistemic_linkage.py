@@ -76,6 +76,16 @@ class EpistemicLinkageTests(unittest.TestCase):
                     if record["metadata"].get("authority", {}).get("kind") == "foundation" else {})} for record in records]
         return self.commit(self.propose(title, changes + list(extra))["data"]["proposal_id"])
 
+    def test_epistemic_adoption_is_optional(self):
+        record = _claim("proposition-no-adoption", "A hypothesis remains a hypothesis.", "hypothesis",
+                        "undetermined", [_warrant("unresolved", [])])
+        record["metadata"]["epistemic"].pop("adoption")
+        record.pop("status")
+        self.add("Record a hypothesis without lifecycle labels", record)
+        found = self.service.execute("get_record", record_id=record["id"])["data"]["record"]
+        self.assertNotIn("status", found)
+        self.assertNotIn("adoption", found["metadata"]["epistemic"])
+
     def declare_manuscript(self):
         """A manuscript source; declaring one makes evidence mandatory on chain records."""
         (self.root / "docs").mkdir(exist_ok=True)

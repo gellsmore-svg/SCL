@@ -91,10 +91,12 @@ consequence, `inferred` for judgement. Record `metadata.inference` for inferred 
 Cite evidence as `alias:path#anchor` only after checking it. New source declarations
 can be proposed with `declare_source`; its file bytes are covered by review.
 
-Use `implemented` only with evidence, `partial` with `metadata.gaps`, and `planned`
-for agreed future work. Proposal lifecycle and a record's intended status are separate.
-On integration, inferred basis becomes `derived` and proposed record status becomes
-`planned`; original basis, inference, evidence and review identity remain in provenance.
+Use status only as an optional informational taxonomy label. Omit it unless useful.
+Do not infer approval, applicability or readiness from a label; follow the active model
+within its scope and explicit constraints. Do not use a label to block reasoning or work.
+Record actual gaps and evidence independently from labels. Proposal lifecycle is separate.
+On integration, inferred basis becomes `derived`; supplied record status is preserved.
+Original basis, inference, evidence and review identity remain in provenance.
 Each provenance entry also keeps `claimed_basis`, the basis the record carried as
 submitted. It is a claim, not authority: an owner-stated record carried in an
 `ai-inferred` proposal still integrates as `derived`, but stays distinguishable from
@@ -127,8 +129,8 @@ relation only for meaning that no pair states.
 In 2.1.0, refine an Intent into genuinely more specific purposes to any depth,
 with several parents where meaning requires, never in a cycle. Do not add a parent
 Outcome only because children exist. Give each leaf purpose its own Outcome, or say
-what is unknown in `metadata.gaps` while discovery continues (status `partial`).
-`get_intent_coverage` reports coverage, `traceable` and `product_ready` with its `blockers` (open questions naming a record in `Blocks`, uncommitted or proposed records, gaps), also for an open proposal (`proposal_id`) before approval. Name blocked record ids in a question's `Blocks`. Structural validity
+what is unknown in `metadata.gaps` while discovery continues (an optional `partial` label is informational).
+`get_intent_coverage` reports coverage, `traceable` and `product_ready` with its `blockers` (open questions naming a record in `Blocks`, uncommitted changes, gaps), also for an open proposal (`proposal_id`) before approval. Name blocked record ids in a question's `Blocks`. Structural validity
 and fulfilment need their own checks.
 To show that another model's purpose contributes to yours, declare your
 `model_id` in `imk.json`, list the supplier in your `federation.json`, and add

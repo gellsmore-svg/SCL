@@ -14,7 +14,8 @@ with `metamodel.identity`.
 
 The chain remains Intent → Outcome → Model → Requirement. Actor, System,
 Policy, Decision and Project keep their meanings. Participants, evidence,
-basis, status, refinement depth and trace-to-intent rules are unchanged.
+basis, refinement depth and trace-to-intent rules are unchanged. Record status is
+optional informational taxonomy in both versions (see the service metamodel conventions).
 2.0.0 projects reject Proposition, Foundation, Realisation, Domain and
 Linkage, and they reject `references` and `owned_by`. Same-type names still
 collide on 2.0.0.
@@ -44,8 +45,9 @@ Optional `metadata.authority` has exactly `context` and `kind`. `kind` is
 that type. Omitted authority is allowed.
 
 Optional `metadata.epistemic` holds stable semantic dimensions (OQ-005
-candidate): `statement_type`, `adoption` and `warrants` are required;
-`applicability` (scope or qualifier), `roles` and `attribution` are optional.
+candidate): `statement_type` and `warrants` are required;
+`adoption`, `applicability` (scope or qualifier), `roles` and `attribution` are optional.
+Adoption is not a permission gate for reasoning, using or refining an entity.
 No other key is accepted. It is checked only when present on a 2.1.0 project.
 Requirements do not need it. A Proposition can carry an observation, a
 definition or a hypothesis without being stored as a Requirement or a Decision.
@@ -80,7 +82,7 @@ adoption, status or basis, and coherence is not treated as proof. A status
 label cited as evidence is not that proof.
 
 Statement types: premise, observation, definition, inference, hypothesis, unknown.
-Adoption: adopted, provisional, undetermined, rejected.
+Optional adoption label: adopted, provisional, undetermined, rejected.
 Warrant kind: empirical, deduction, revelation, demonstration, coherence,
 compatibility, unresolved, contrary.
 `warrant.grounds` is a list of record ids or `alias:path#anchor` citations.
@@ -220,7 +222,7 @@ direct Outcome for every Intent.
 
 An Intent is structurally covered by a direct Outcome, by an active Intent
 that refines it (each leaf is then checked in its own right), or by a
-declared gap in `metadata.gaps` (with status `partial`). That is how a
+declared gap in `metadata.gaps` (an optional `partial` label is informational). That is how a
 purpose still in discovery is recorded honestly. A silent gap is
 `trace.coverage`. No parent needs an Outcome only because it has children.
 Only local `delivers` and `refines` count; an external contribution is not
@@ -242,7 +244,6 @@ it is traceable and nothing blocks the records in its chain (its Intents,
 their Outcomes, the Models serving them and the Requirements specifying
 those). `blockers` lists each one with its kind (#78):
 - `open-question`: an unresolved question whose `Blocks` names that record;
-- `proposed`: a record not yet integrated;
 - `uncommitted`: a record that an uncommitted proposal adds or changes;
 - `declared-gap`, `uncovered-leaf`, `untraced-outcome` and `cycle`.
 

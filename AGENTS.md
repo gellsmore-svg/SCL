@@ -1,22 +1,19 @@
-# Current execution direction — 9 December 2026 — merged M2 baseline / focused inquiry
+# Working on SCL
 
-The previous active development PR(s) have been merged. Begin from latest remote main; do not continue the closed PR branch or reset another agent's work. Read the first CURRENT NEXT TRANCHE in [BUILD-NEXT.md](https://github.com/gellsmore-svg/SCL/blob/main/BUILD-NEXT.md). Create a fresh implementation branch from latest main (or use an existing open branch for this tranche after checking its scope); implement, test, commit/push and open a new review PR. Preserve historical routing below as history only. Abigail owns the collective integration manifest. Real interactive Codex continuity is P0; focused inquiry and owner-confirmed purpose-relative commitment are the next cognitive capabilities. Use your own authorised frontier LLM, maintain the IOMR via actual reviewed SCL service, distinguish code integration from semantic adoption; no fabricated approval, unreviewed deployment or unattended spend.
+SCL keeps one governed model of why work exists, what it should achieve, and what constrains it. It is useful by itself. [Abigail](https://github.com/gellsmore-svg/Abigail) is one of its consumers.
 
----
+Read [BUILD-NEXT.md](BUILD-NEXT.md) for the current direction. It is the only one. [`docs/history/`](docs/history) holds earlier
+directions, which explain decisions and give no instructions.
 
-# Current execution direction — 9 December 2026 — M2
+## Principles
 
-M2: Minimum Viable Interactive Mind. Read [BUILD-NEXT.md](https://github.com/gellsmore-svg/SCL/blob/main/BUILD-NEXT.md), first CURRENT NEXT TRANCHE (M2), and execute the bounded contribution and acceptance criteria. Prior M1 routing below is historical where superseded. Abigail owns the collective integration manifest and M2.1 real installable host continuity is the first objective. Preserve work; no reset/force-push. Use your own authorised frontier LLM, maintain IOMR via reviewed SCL, commit/push actual runnable code/tests/evidence; no fabricated approval or unauthorised deployment.
+- The service is the way to change a model. Validation shows structure, not that a claim is true.
+- Record who approved what as it happened. Never present an AI review as a human one.
+- Start from the latest `main` and open a pull request. Graham decides merges to `main`. Do not force-push or reset others' work.
+- Change the product model only through SCL's model service. Never claim an approval that nobody gave.
+- Say what was really run, and keep failed attempts. Add no unattended work or recurring model cost without being asked.
 
----
-
-# Current execution direction — 9 December 2026
-
-M1: persistent cognitive continuity. Read [BUILD-NEXT.md](https://github.com/gellsmore-svg/SCL/blob/main/BUILD-NEXT.md) (first CURRENT NEXT TRANCHE) and execute its bounded implementation and acceptance criteria. Preserve work; no reset/force-push. Earlier routing below is historical where superseded. Keep existing governance constraints, use your own authorised frontier model, maintain IOMR via reviewed SCL, commit/push runnable code/tests/evidence, no fabricated approval.
-
----
-
-# SCL development
+## Modelling and checks
 
 Use `.kiro/skills/intent-modelling/SKILL.md` for modelling work. Discover the service
 with `./imk api get_context`; use the MCP `scl_*` tools when available. Canonical model
